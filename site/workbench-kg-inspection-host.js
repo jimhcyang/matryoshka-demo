@@ -1,4 +1,4 @@
-import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261128-polish1';
+import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261128-balance1';
 
 const abort = signal => { if(signal?.aborted)throw new DOMException('Inspection cancelled','AbortError'); };
 const hash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -54,22 +54,48 @@ function readyBridge(frame,signal){
   });
 }
 
+function inspectionDisplayTitle(action){
+  const title=action.title;
+  if(action.kind!=='SOURCE_CONNECTION'||title!==action.edge?.relation||!/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(title))return title;
+  const words=title.toLowerCase().replaceAll('_',' ');return words[0].toUpperCase()+words.slice(1);
+}
+
+function labelInspectionGuide(controller,guide){
+  controller.element.querySelector('.kg-guide-label').textContent='KG Navigator';
+  for(const button of controller.element.querySelectorAll('[data-inspection-step]')){
+    const index=Number(button.dataset.inspectionStep),action=guide.actions[index];
+    if(action.kind==='SOURCE_CONNECTION')button.textContent=`${index+1}. ${inspectionDisplayTitle(action)}`;
+  }
+  const status=controller.element.querySelector('.kg-guide-status');
+  const update=()=>{
+    for(const [index,action]of guide.actions.entries()){
+      const display=inspectionDisplayTitle(action);if(display===action.title)continue;
+      for(const prefix of ['Opening ',`${index+1} / ${guide.actions.length}: `]){
+        if(status.textContent===prefix+action.title)status.textContent=prefix+display;
+      }
+    }
+  };
+  const observer=new MutationObserver(update);observer.observe(status,{childList:true,characterData:true,subtree:true});update();
+  return ()=>observer.disconnect();
+}
+
 export async function mountEvidenceInspection(options){
   const {host,caseInfo,config,binding,facts,proof,sourcePolicy,getSourcePage,getNode,sourceIndex,
     signal,assertCurrent=()=>{},onSource}=options;
   if(typeof onSource!=='function')throw Error('Exact source callback required.');
-  const lifetime=new AbortController();let disposed=false,controller=null,observer=null,guide=null;
+  const lifetime=new AbortController();let disposed=false,controller=null,observer=null,guide=null,labelCleanup=null;
   const ensure=()=>{abort(lifetime.signal);abort(signal);assertCurrent();};ensure();
   const doc=host.ownerDocument;
   if(!doc.querySelector('link[data-kg-navigation-styles]')){
-    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261128-polish1',import.meta.url).href;
+    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261128-balance1',import.meta.url).href;
     css.dataset.kgNavigationStyles='';doc.head.append(css);
   }
   const layout=doc.createElement('div'),canvas=doc.createElement('div'),aside=doc.createElement('aside');
   layout.className='kg-inspection-layout';canvas.className='kg-inspection-canvas';aside.className='kg-inspection-details';
   aside.setAttribute('aria-label','Selected source details');
   const status=doc.createElement('p'),controls=doc.createElement('div'),frame=doc.createElement('iframe');
-  controls.className='kg-inspection-overlay';status.className='kg-inspection-summary';
+  controls.className='kg-inspection-navigation';controls.setAttribute('aria-label','Source inspection navigation');
+  status.className='kg-inspection-summary';
   const toolbar=doc.createElement('div');toolbar.className='kg-inspection-window-controls';
   const expand=doc.createElement('button'),fullscreen=doc.createElement('button');
   expand.type=fullscreen.type='button';expand.textContent='Expand';fullscreen.textContent='Fullscreen';
@@ -77,7 +103,7 @@ export async function mountEvidenceInspection(options){
   toolbar.append(expand,fullscreen);
   const drawer=host.closest('.detail-drawer');
   const destroy=()=>{
-    if(disposed)return;disposed=true;lifetime.abort();controller?.close();observer?.disconnect();frame.remove();
+    if(disposed)return;disposed=true;lifetime.abort();labelCleanup?.();controller?.close();observer?.disconnect();frame.remove();
     signal?.removeEventListener('abort',destroy);doc.removeEventListener('fullscreenchange',syncFullscreen);
     drawer?.classList.remove('workbench-kg-expanded');host.classList.remove('kg-inspection-expanded');
     if(doc.fullscreenElement===host)void doc.exitFullscreen().catch(()=>{});
@@ -103,10 +129,10 @@ export async function mountEvidenceInspection(options){
   const sourceTitle=doc.createElement('h3');sourceTitle.textContent='Selected source';
   const citation=doc.createElement('p');citation.className='kg-inspection-citation';citation.textContent=proof.document_id+' · '+proof.date;
   const quote=doc.createElement('blockquote');quote.textContent=proof.text;quote.dataset.testid='inspection-selected-quote';
-  const method=doc.createElement('details'),summary=doc.createElement('summary'),notice=doc.createElement('p');
-  summary.textContent='Navigation details';notice.textContent='Source inspection after selection, not the original retrieval path. Only recorded graph nodes and source connections are shown.';
-  method.append(summary,notice);aside.append(sourceTitle,citation,status,quote,readout,method);
-  canvas.append(frame,toolbar,controls);layout.append(canvas,aside);host.classList.add('kg-inspection');host.replaceChildren(layout);
+  const notice=doc.createElement('p');notice.className='kg-inspection-scope';
+  notice.textContent='Post-selection source inspection, not the original retrieval path.';
+  aside.append(controls,status,sourceTitle,citation,quote,readout,notice);
+  canvas.append(frame,toolbar);layout.append(canvas,aside);host.classList.add('kg-inspection');host.replaceChildren(layout);
   // Drawer replacement must stop autoplay and iframe work even without a parent abort.
   let connected=host.isConnected;
   if(typeof MutationObserver==='function'){
@@ -134,6 +160,7 @@ export async function mountEvidenceInspection(options){
       quote.dataset.testid='inspection-endpoint-quote';
       quote.textContent=selected.text;readout.focus({preventScroll:true});
     }});
+  labelCleanup=labelInspectionGuide(controller,guide);
   status.textContent=guide.graph_hop_count?`${guide.graph_hop_count} source connection${guide.graph_hop_count===1?'':'s'} · selected quotation`:
     guide.actions.some(a=>a.node_id)?'Source node and its community':'Selected source quotation';
   host.dataset.graphHops=String(guide.graph_hop_count);host.dataset.routeMode=guide.route_mode;

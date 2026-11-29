@@ -8,6 +8,7 @@ import argparse
 import hashlib
 from html.parser import HTMLParser
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -134,6 +135,56 @@ def validate_archive(site):
         assert any(c['source_variants'] for r in display['readings'] for c in r['candidates'])
         output.append(display)
     return dict(pin_count=len(values), exact_bytes_preserved=True, archived_not_current_evidence=True), output
+
+
+def study_native_candidates(saved, display, native, reading_id):
+    """Preserve the saved corpus/grammar/source controls, independent of its UI."""
+    assert native['public_case'] == saved['case']
+    assert native['native_checksum'] == digest(native['result']) == display['native_checksum']
+    # The saved public condition omits only the private candidate audit and
+    # appends its two presentation/navigation projections, not new native scores.
+    projection = {k:v for k,v in native['result'].items() if k != '_candidate_audit'}
+    assert set(display['result']) == set(projection) | {'flow_targets','retrieval'}
+    assert all(display['result'][k] == v for k,v in projection.items()), 'Study condition changed a native field'
+    assert display['native_checkpoint'] == saved['configurations']['llm_readings']['native_checkpoint']
+    assert display['result'].get('input_nomination') is None
+    matches = [r['candidates'] for r in display['result']['readings'] if r['reading']['id'] == reading_id]
+    assert len(matches) == 1
+    candidates = matches[0]
+    assert len(candidates) == 5 and len({c['id'] for c in candidates}) == 5
+    swedish = [(i,c) for i,c in enumerate(candidates) if c['fill'] == 'Swedish']
+    assert len(swedish) == 1
+    index, candidate = swedish[0]
+    assert candidate['rank'] == index+1
+    assert candidate['final_form_fit']['state'] == 'pass' and candidate['final_form_fit']['head']['pos'] == 'ADJ'
+    assert candidate['completed_head_kind_fit']['state'] == 'pass' and candidate['joint_slot_fit']['state'] == 'pass'
+    supplied = saved['configurations']['llm_readings']['source_view_policy']['id'] == 'supplied_documents_inclusive'
+    assert any('Swedes' in p.get('text','') and p['canonical_page_id'].startswith('supplied_page_') == supplied for p in candidate['sources'])
+    score = candidate['terminal_scorecard']['score']
+    assert type(score) in (int,float) and math.isfinite(score), 'Finite recorded native score required'
+    return candidates, index, candidate
+
+
+STUDY_NATIVE_VERDICT = r'''async ({saved,display,params})=>{
+ const check=(v,t)=>{if(!v)throw Error('Study CI: '+t);};
+ const M=await import('./local-decisions-v65.js');
+ const url='/api/current/condition-v6?'+new URLSearchParams(params);
+ const bytes=await PublicReplay.verified(url);
+ const condition=M.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(bytes.decoded)));
+ const record=condition.configurations.llm_readings;
+ check(M.canonicalGateJSON(record)===M.canonicalGateJSON(display),'current condition differs from pinned native display');
+ const packet=M.packetFor(record,saved.case),reading=document.querySelector('#case-view')?.dataset.reading;
+ const branch=record.result.readings.find(b=>b.reading.id===reading);check(packet&&branch,'verified native reading required');
+ const summary=M.verdictSummary(record,saved.case,reading),top=branch.candidates[0];
+ const label=top?M.decisionLabel(M.unitFor(packet,top,'redaction'),'redaction'):'';
+ const expected=summary.recommendation?.text?'Recommend: '+summary.recommendation.text:
+   top?(/context/i.test(label)?'Contextual lead; no evidence-backed answer':'Leading suggestion'):'Abstain';
+ const verdicts=[...document.querySelectorAll('#case-view .sw-local-verdict')];check(verdicts.length===1,'one shared Local Verdict required');
+ const verdict=verdicts[0];
+ check(verdict.previousElementSibling?.id==='stage-05'&&verdict.nextElementSibling?.id==='stage-06','verdict must precede Analyst Summary');
+ check(verdict.querySelector(':scope > [data-testid=local-verdict-title]')?.textContent===expected,'verdict differs from recorded native decision');
+ return {reading_id:reading,conclusion:expected,top_id:top?.id??null,recommendation:summary.recommendation?.id??null};
+}'''
 
 
 def public_cases(site, study):
@@ -644,42 +695,77 @@ def main():
                         for saved in cases:
                             if len(cases)==2:page.locator('[data-study-slot="'+saved['study_slot']+'"]').click()
                             page.wait_for_function("id=>new URLSearchParams(location.search).get('case')===id&&document.querySelector('#case-view')?.getAttribute('aria-busy')==='false'",arg=saved['case']['case_id'],timeout=60000)
-                            expect(page.get_by_test_id('compact-verdict')).to_be_visible()
+                            params=dict(case_id=saved['case']['case_id'],config='llm_readings',
+                                **{k:saved['resource_binding'][k] for k in ('resource_id','registry_sha256','index_sha256')})
+                            display=packet('/api/current/condition-v6',params)['configurations']['llm_readings']
+                            original=packet('/api/current/native-v6',params)['native']
+                            fresh=[e for e in fresh_inventory['entries'] if e['case']['case_id']==saved['case']['case_id'] or e['original_case_id']==saved['case']['case_id']]
+                            assert len(fresh)<=1, 'Ambiguous fresh study overlay'
+                            if fresh:
+                                # Check the unchanged baseline before validating the actual approved
+                                # overlay. Its own output may honestly be empty; no old fill is borrowed.
+                                baseline=[b for b in display['result']['readings'] if any(c['fill']=='Swedish' for c in b['candidates'])]
+                                assert len(baseline)==1
+                                _,_,baseline_candidate=study_native_candidates(saved,display,original,baseline[0]['reading']['id'])
+                                for proof in baseline_candidate['sources']:
+                                    source=packet('/api/current/source-v6',dict(params,source_id=proof['canonical_page_id']))
+                                    source_page=source.get('page',source)
+                                    assert_saved_source(saved,'llm_readings',source_page,full_page=True,execution=display,envelope=source)
+                                    assert digest(source_page['text'])==proof['page_sha256']
+                                    assert source_page['text'][proof['start']:proof['end']]==proof['text']
+                                fresh_source_smoke.check(page,row,fresh[0],fresh_inventory,base,[original['native_checksum']])
+                                assert not page.get_by_test_id('input-context-candidate').count()
+                                assert not page.get_by_test_id('study-primary-channel').count()
+                                row['cases'].append(dict(case_id=saved['case']['case_id'],displayed_case_id=fresh[0]['case']['case_id'],
+                                    position=saved['study_slot'],gold=None,ordinary_native_workbench=False,fresh_saved_checked=True))
+                                continue
+                            assert not page.locator('#case-view').get_attribute('data-source-method-sha'), 'Unbound fresh study overlay'
+                            expect(page.locator('.sw-local-verdict')).to_be_visible()
+                            verdict=page.evaluate(STUDY_NATIVE_VERDICT,dict(saved=saved,display=display,params=params))
                             expect(page.get_by_test_id('evidence-map')).to_have_count(1,timeout=90000)
                             assert page.locator('[data-study-slot]').count()==(2 if len(cases)==2 else 0)
                             assert {node.get_attribute('data-study-slot') for node in page.locator('[data-study-slot]').all()}==({case['study_slot'] for case in cases} if len(cases)==2 else set())
                             assert page.locator('#query-text').count()==0, 'No separate legacy study renderer'
                             if saved['configurations']['llm_readings']['source_view_policy']['id'] in {'supplied_documents_inclusive','later_release_inclusive'}:
-                                params=dict(case_id=saved['case']['case_id'],config='llm_readings',
-                                    **{k:saved['resource_binding'][k] for k in ('resource_id','registry_sha256','index_sha256')})
-                                display=packet('/api/current/condition-v6',params)['configurations']['llm_readings']
                                 assert display['result'].get('input_nomination') is None
                                 active=page.locator('#case-view').get_attribute('data-reading')
-                                native=next(r['candidates'] for r in display['result']['readings'] if r['reading']['id']==active)
+                                native,index,candidate=study_native_candidates(saved,display,original,active)
                                 cards=page.locator('#result-body > [data-testid="construction-grid"] > [data-testid="candidate-card"]')
                                 assert len(native)==cards.count()==5
                                 assert [c.get_attribute('data-proposal-id') for c in cards.all()]==[c['id'] for c in native]
                                 assert all(c.get_attribute('data-provenance')=='CORPUS' for c in cards.all())
-                                swedish=[(i,c) for i,c in enumerate(native) if c['fill']=='Swedish']
-                                assert len(swedish)==1
-                                index,candidate=swedish[0];card=cards.nth(index)
+                                card=cards.nth(index)
                                 assert card.locator('h3').text_content()=='Swedish' and candidate['rank']==index+1
                                 assert candidate['final_form_fit']['state']=='pass' and candidate['final_form_fit']['head']['pos']=='ADJ'
                                 assert candidate['completed_head_kind_fit']['state']=='pass' and candidate['joint_slot_fit']['state']=='pass'
                                 assert any('Swedes' in p.get('text','') and (p['canonical_page_id'].startswith('supplied_page_') == (saved['configurations']['llm_readings']['source_view_policy']['id']=='supplied_documents_inclusive')) for p in candidate['sources'])
+                                for proof in candidate['sources']:
+                                    source=packet('/api/current/source-v6',dict(params,source_id=proof['canonical_page_id']))
+                                    source_page=source.get('page',source)
+                                    assert_saved_source(saved,'llm_readings',source_page,full_page=True,execution=display,envelope=source)
+                                    assert digest(source_page['text'])==proof['page_sha256']
+                                    assert source_page['text'][proof['start']:proof['end']]==proof['text']
                                 assert page.get_by_test_id('proposal-pool-order').count()==0
                                 assert page.get_by_test_id('input-context-candidate').count()==0
                                 assert page.get_by_test_id('study-primary-channel').count()==0
                                 card.get_by_test_id('candidate-detail').wait_for(state='visible')
                                 card.get_by_role('button',name='Routes',exact=True).wait_for(state='visible')
+                                assert all('No comparable ranking points' in c.inner_text() for c in cards.all())
+                                assert cards.locator('[data-testid=context-priority-value],.sw-score-value').count()==0
+                                audit=page.locator('#result-body > details.original-score-audit')
+                                assert audit.count()==1 and not audit.evaluate('n=>n.open')
+                                assert audit.locator('summary').inner_text()=='Original method indices / not comparable across methods'
+                                audit.locator('summary').click()
                                 if candidate['terminal_scorecard']['version']=='terminal-evidence-fit/8':
-                                    score=page.locator('[data-candidate-id="'+candidate['id']+'"] [data-testid=context-priority-value]')
+                                    score=audit.locator('[data-candidate-id="'+candidate['id']+'"] [data-testid=context-priority-value]')
                                     assert score.text_content()==format(candidate['terminal_scorecard']['score'],'.4f')
                                 else:
-                                    score=page.locator('[data-score-candidate="'+candidate['id']+'"] [data-score-value]')
+                                    score=audit.locator('[data-score-candidate="'+candidate['id']+'"] [data-score-value]')
                                     assert float(score.get_attribute('data-score-value'))==candidate['terminal_scorecard']['score']
+                                expect(score).to_be_visible()
+                                audit.locator('summary').click()
                             row['cases'].append(dict(case_id=saved['case']['case_id'],position=saved['study_slot'],gold=None,
-                                ordinary_native_workbench=True))
+                                ordinary_native_workbench=True,shared_verdict=verdict['conclusion'],native_score_noncomparable=True))
                         assert not private_requests,private_requests
                         row.update(unknown_reference=True,ordinary_pipeline=True)
                         return
@@ -796,8 +882,18 @@ def main():
                     ascii_lower = str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
                     quote_rows = []
                     for q in quotes.all():
-                        visible=q.locator('blockquote').text_content()
-                        original=q.locator('blockquote').get_attribute('data-original-text')
+                        values=q.evaluate('''node=>{
+                          const preview=node.querySelector('[data-testid=quotation-preview]');
+                          const first=preview||node.querySelector('blockquote');
+                          const full=node.querySelector('.full-quotation blockquote');
+                          return {visible:full?.textContent??first?.textContent,
+                            original:first?.dataset.originalText??full?.textContent??first?.textContent,
+                            preview:preview?.textContent??null};
+                        }''')
+                        visible,original=values['visible'],values['original']
+                        assert isinstance(values['preview'],str), 'Bounded quotation preview missing'
+                        assert visible.startswith(values['preview'])
+                        assert len(values['preview'])<=400 and len(values['preview'].split())<=60
                         assert isinstance(original,str) and original
                         assert original.translate(ascii_lower)==visible.translate(ascii_lower), 'Reader changed source content beyond ASCII letter case'
                         if case['corpus']=='cib':assert original==visible, 'CIB quotations must remain unchanged'
@@ -814,6 +910,8 @@ def main():
                         assert digest(source_page['text']) == source_page.get('source_sha256', source_page.get('page_sha256'))
                         quotes.first.click()
                         page.locator('#detail-drawer[open] [data-testid="source-document"]').wait_for(state='visible', timeout=60000)
+                        for button in page.get_by_role('button', name='Show full highlight', exact=True).all():
+                            button.click()
                         source_view=page.get_by_test_id('source-document')
                         assert source_view.get_attribute('data-original-text')==source_page['text']
                         assert source_view.text_content().translate(ascii_lower)==source_page['text'].translate(ascii_lower)

@@ -4,7 +4,7 @@ import re
 
 LEGACY_VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-polish1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-balance1');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -66,8 +66,8 @@ LEGACY_VERIFY=r"""async ({row,config})=>{
 
 VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-polish1');
- const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261128-polish1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-balance1');
+ const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261128-balance1');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -77,7 +77,19 @@ VERIFY=r"""async ({row,config})=>{
  check(handle,'Verified current source-method handle is required');
  const view=handle.view,summary=ui.reviewedSourceSummary(handle),data=normalizeSourcePresentation(view,record,summary);
  check(document.querySelector('[data-testid=standard-summary]'),'Common saved-case presentation missing');
- check(document.querySelector('[data-testid=local-verdict-title]')?.textContent===summary.title,'Wrong source-method verdict');
+ const complete=data.units.filter(u=>u.complete===true).length;
+ const selectedId=document.querySelector('[data-testid=plan-reading-select]')?.value;
+ const selectedCandidates=data.readings.find(b=>b.id===selectedId)?.candidates??data.candidates;
+ const top=selectedCandidates[0],sourceBacked=top?.evidenceState==='DIRECT_TARGET_SOURCE'&&top.label==='Evidence-backed source suggestion'||
+   top?.evidenceState==='DIRECT_SOURCE_APPROVED'&&top.label==='Evidence-backed suggestion';
+ const contextual=['INFERENTIAL_CONTEXT','CONTEXT_ONLY'].includes(top?.evidenceState)||/context/i.test(top?.label||'');
+ const conclusion=data.task==='redaction'?summary.recommendation?.text?'Recommend: '+summary.recommendation.text:
+   top?(sourceBacked?'Evidence-backed leading suggestion':contextual?'Contextual lead; no evidence-backed answer':'Leading suggestion'):'Abstain':
+   data.task==='hypothesis'?({mixed:'Mixed evidence',supported:'Supported',opposed:'Opposed'})[summary.tone]||'Insufficient evidence':
+   data.units.length&&complete===data.units.length&&summary.tone==='supported'?'Reconstructible':complete>0?'Partially reconstructible':'Insufficient evidence';
+ check(document.querySelector('[data-testid=local-verdict-title]')?.textContent===conclusion,'Wrong source-method verdict');
+ const verdict=document.querySelector('.sw-local-verdict');
+ check(verdict?.previousElementSibling?.id==='stage-05'&&verdict?.nextElementSibling?.id==='stage-06','Wrong local verdict placement');
  const facts=[...document.querySelectorAll('#stage-02 [data-testid=plan-atom]')];
  check(facts.length===data.facts.length,'Changed fact inventory');
  facts.forEach((f,i)=>check(f.dataset.atomId===data.facts[i].id,'Changed fact identity'));
@@ -109,7 +121,9 @@ VERIFY=r"""async ({row,config})=>{
  const shown=[...document.querySelectorAll('#stage-04 [data-testid=used-source-quote]')].filter(e=>!e.closest('.sw-related-context'));
  check(shown.length===expectedQuotes.size,'Wrong deduplicated selected-quote inventory');
  const matched=new Set();let chosen;
- for(const q of shown){const text=q.querySelector('blockquote')?.dataset.originalText||q.querySelector('blockquote')?.textContent;
+ for(const q of shown){const preview=q.querySelector('[data-testid=quotation-preview]')?.textContent;
+   const text=q.querySelector('.full-quotation blockquote')?.textContent??q.querySelector('blockquote')?.textContent;
+   check(typeof preview==='string'&&typeof text==='string'&&text.startsWith(preview)&&Array.from(preview).length<=400&&(preview.match(/\S+/gu)||[]).length<=60,'Missing, altered or unbounded quotation preview');
    const p=[...expectedQuotes.values()].find(p=>p.canonical_page_id===q.dataset.sourceId&&p.document_id===q.dataset.documentId&&p.text===text);
    check(p,'Changed selected source/quotation');matched.add(sourceProofKey(p));chosen??=p;}
  check(matched.size===expectedQuotes.size&&chosen,'Missing original selected quotation');
@@ -122,7 +136,7 @@ VERIFY=r"""async ({row,config})=>{
 def check(page,row,saved,display,params,packet,assert_source,digest,checksums):
     page.locator('[data-testid=standard-summary]').wait_for(state='visible',timeout=90000)
     assert not page.locator('#page-error').inner_text().strip()
-    page.wait_for_function("document.querySelector('#case-view')?.getAttribute('aria-busy')==='false'",timeout=90000)
+    page.wait_for_function("()=>document.querySelector('#case-view')?.getAttribute('aria-busy')==='false'",timeout=90000)
     assert re.match(r'01\s+Input\s+02\s+Facts',page.locator('.workflow-nav').inner_text())
     result=page.evaluate(VERIFY,dict(row=saved,config=params['config']))
     proof=result['proof']
@@ -136,6 +150,8 @@ def check(page,row,saved,display,params,packet,assert_source,digest,checksums):
     control.evaluate("n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
     control.click()
     page.locator('#detail-drawer[open] [data-testid=source-document]').wait_for(state='visible',timeout=60000)
+    for button in page.get_by_role('button',name='Show full highlight',exact=True).all():
+        button.click()
     assert page.get_by_test_id('source-document').get_attribute('data-original-text')==source_page['text']
     marks=page.locator('#detail-drawer .source-document mark')
     assert proof['text'] in ''.join(marks.get_attribute('data-original-text') or marks.text_content() for marks in marks.all())

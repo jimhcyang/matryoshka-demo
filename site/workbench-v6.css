@@ -897,7 +897,26 @@ dialog.workbench-kg-drawer{width:min(1320px,96vw);max-width:96vw;}
 .matched-quotation-grid .exact-quote[data-evidence-roles=support]{background:#eef7f0}
 .matched-quotation-grid .exact-quote[data-evidence-roles=oppose]{background:#fbf0ec}
 .matched-quotation-grid .exact-quote[data-evidence-roles=context]{background:#fff8e8}
-.matched-quotation-grid .exact-quote[data-evidence-roles=support-context]{background:linear-gradient(125deg,#e7f3e9,#fff5d9)}
-.matched-quotation-grid .exact-quote[data-evidence-roles=support-oppose]{background:linear-gradient(125deg,#e7f3e9,#fae7df)}
-.matched-quotation-grid .exact-quote[data-evidence-roles=oppose-context]{background:linear-gradient(125deg,#fae7df,#fff5d9)}
-.matched-quotation-grid .exact-quote[data-evidence-roles=support-oppose-context]{background:linear-gradient(125deg,#e7f3e9,#fff5d9,#fae7df)}
+.matched-quotation-grid .exact-quote[data-evidence-roles=support-context]{background:#eef7f0}
+.matched-quotation-grid .exact-quote[data-evidence-roles=support-oppose],.matched-quotation-grid .exact-quote[data-evidence-roles=support-oppose-context]{background:#f2f3ee}
+.matched-quotation-grid .exact-quote[data-evidence-roles=oppose-context]{background:#fbf0ec}
+
+/* One reading scale for saved, recovery and Live content, not the host rail. */
+#case-view .workflow { font-size:20px; line-height:1.6; }
+#case-view .workflow :is(.note,.scope-line,.scope-note,.status-strip,.badge,.eyebrow,.scope-caveat-details,.evidence-wording-label) { font-size:16px; }
+#case-view .workflow :is(.construction-card h3,.atom-card h3,.reviewed-source-result>p) { font-size:24px; line-height:1.4; }
+#case-view .workflow :is(button,select,summary,.verdict-fact,.reviewed-method-controls) { font-size:18px; }
+#case-view .workflow :is(.stage-card>header h2,.workflow-section h2) { font-size:26px; }
+#case-view .workflow :is(.fact-card p,.reading-thought p,.source-document,.transcript-text,.analyst-digest>p) { font-size:21px; line-height:1.65; }
+#case-view .workflow :is(.fact-card p,.sw-fact p) { font-size:22px; }
+#case-view .workflow pre.sw-copy { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; font:22px/1.65 Georgia,"Times New Roman",serif; }
+#case-view .sw-local-verdict { width:100%; }
+#case-view .sw-local-verdict .construction-verdict { background:transparent; border:0; padding:0; margin:0; }
+#case-view .sw-local-verdict .construction-verdict h2 { font:550 28px/1.35 "Avenir Next","Trebuchet MS",sans-serif; }
+#case-view .sw-local-verdict .construction-verdict>.eyebrow { display:none; }
+#case-view .workflow .original-score-audit { margin:16px 0; }
+#case-view .exact-quotation button { font-size:17px; }
+#case-view .exact-quotation blockquote { font-size:22px; line-height:1.65; }
+#case-view .evidence-map .evidence-map-node[data-palette=support-context] { background:#ecf6ee; }
+#case-view .evidence-map .evidence-map-node[data-palette=oppose-context] { background:#fcf0eb; }
+#case-view .evidence-map .evidence-map-node:is([data-palette=support-oppose],[data-palette=support-oppose-context]) { background:#f2f3ee; }

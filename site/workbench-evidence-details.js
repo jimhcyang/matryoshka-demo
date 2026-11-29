@@ -19,7 +19,75 @@ export function evidenceRoles(directions = []) {
   }
   const ordered = ['support', 'oppose', 'context'].filter(tone => tones.has(tone));
   return {tones: ordered, palette: ordered.join('-') || 'unspecified',
+    primary: tones.has('support') && tones.has('oppose') ? 'mixed' : tones.has('support') ? 'support' : tones.has('oppose') ? 'oppose' : tones.has('context') ? 'context' : 'unspecified',
     description: ordered.length ? ['Support', 'Opposition', 'Context', 'Partial account'].filter(label => descriptions.has(label)).join(' + ') : 'Direction not recorded'};
+}
+
+// A display preview is not a replacement citation or a new proof span.
+export function exactExcerpt(value, {maxWords = 60, maxChars = 400} = {}) {
+  if (typeof value !== 'string' || !Number.isSafeInteger(maxWords) || maxWords < 0 ||
+      !Number.isSafeInteger(maxChars) || maxChars < 0) throw Error('Invalid exact excerpt boundary');
+  const chars = Array.from(value), words = [...value.matchAll(/\S+/gu)];
+  let end = Math.min(chars.length, maxChars);
+  if (words.length > maxWords) end = Math.min(end, Array.from(value.slice(0, words[maxWords].index)).length);
+  let preview = chars.slice(0, end).join('').trimEnd();
+  if (preview.length < value.length) {
+    const boundary = [...preview.matchAll(/[.!?;](?:["')\]]*)(?=\s|$)/g)].at(-1);
+    if (boundary) preview = preview.slice(0, boundary.index + boundary[0].length);
+    else if (end < chars.length && /\S/u.test(chars[end] || '')) preview = preview.replace(/\s+\S*$/u, '');
+  }
+  return {text: preview, truncated: preview !== value, words: [...preview.matchAll(/\S+/gu)].length};
+}
+
+export function renderExactQuotation(value, {onInspect, assertCurrent, inspectHost, maxWords = 60, maxChars = 400} = {}) {
+  const preview = exactExcerpt(value, {maxWords, maxChars}), host = el('div', null, 'exact-quotation');
+  const quote = el('blockquote', preview.text); quote.dataset.testid = 'quotation-preview'; host.append(quote);
+  if (preview.truncated) {
+    const full = el('details', null, 'full-quotation');
+    full.append(el('summary', 'Show full quotation'), el('blockquote', value));
+    host.append(el('p', 'Exact excerpt; open the complete quotation for all qualifications.', 'sw-note'), full);
+  }
+  if (typeof onInspect === 'function') {
+    const inspect = () => {
+      try { if (assertCurrent?.() !== false) onInspect(); } catch { /* Stale selections stay closed. */ }
+    };
+    const container = inspectHost ?? host;
+    container.addEventListener('click', event => {
+      const control = event.target.closest('details,summary,button,a,input,select,textarea');
+      if (control && container.contains(control)) return;
+      inspect();
+    });
+    quote.tabIndex = 0; quote.setAttribute('role', 'button'); quote.setAttribute('aria-label', 'Inspect source quotation');
+    quote.classList.add('quotation-inspectable');
+    quote.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(); }
+    });
+    const button = el('button', 'Inspect source', 'sw-button'); button.type = 'button';
+    button.addEventListener('click', inspect); host.append(button);
+  }
+  return host;
+}
+
+// The verified caller owns the method, value and scale. Never normalize an old
+// index by rank or infer evidence class from the magnitude of a number.
+export function rankingPointsPresentation(dto) {
+  if (dto == null) return null;
+  if (!object(dto) || dto.comparable !== true || typeof dto.method !== 'string' || !dto.method ||
+      typeof dto.formula !== 'string' || !dto.formula || typeof dto.value !== 'number' || !Number.isFinite(dto.value) ||
+      !object(dto.range) || typeof dto.range.min !== 'number' || typeof dto.range.max !== 'number' ||
+      !Number.isFinite(dto.range.min) || !Number.isFinite(dto.range.max) || dto.range.min >= dto.range.max ||
+      dto.value < dto.range.min || dto.value > dto.range.max) throw Error('Invalid supplied ranking-points DTO');
+  return {value: dto.value, label: 'Ranking points', method: dto.method, formula: dto.formula, range: {...dto.range}};
+}
+
+export function recordedSourceIndexPresentation(dto) {
+  if (dto == null) return null;
+  if (!object(dto) || dto.kind !== 'RECORDED_SOURCE_INDEX' || dto.probability !== false ||
+      typeof dto.method !== 'string' || !dto.method || typeof dto.formula !== 'string' || !dto.formula ||
+      typeof dto.value !== 'number' || !Number.isFinite(dto.value) || dto.value < 0 || dto.value > 1)
+    throw Error('Invalid recorded source-index DTO');
+  return {value: dto.value, label: 'Recorded source index', method: dto.method, formula: dto.formula,
+    range: {min: 0, max: 1}};
 }
 
 const fields = {
@@ -44,7 +112,8 @@ const states = {
   HOLD_SEMANTIC_REVIEW: 'Semantic review held', SUPPORT: 'Support', OPPOSE: 'Opposition',
   CONTEXT: 'Context', PARTIAL: 'Partial account', DOCUMENT_REPORTING_VOICE: 'Document reporting voice',
   NAMED_SOURCE: 'Named source', CONDITIONAL: 'Conditional', UNCERTAIN: 'Uncertain',
-  DIRECT_STANCE: 'Direct stance', REASONED_ARGUMENT: 'Reasoned argument', NONE: 'None recorded'
+  DIRECT_STANCE: 'Direct stance', REASONED_ARGUMENT: 'Reasoned argument', NONE: 'None recorded',
+  FITS: 'Compatible with the requested role', WEAKENS: 'Qualified reason to doubt the requested role'
 };
 const human = value => states[value] || null;
 
@@ -129,6 +198,21 @@ export function renderEvidenceDetails(value, {onSource, assertCurrent} = {}) {
   if (meaningful || text(data.status ?? data.stored_status)) section(host, 'Recorded decision', decision);
   checkFields(host, data.facets ?? data.fields);
   review(host, data.review);
+  if (object(data.role_compatibility)) {
+    const role=data.role_compatibility,body=el('dl');
+    row(body,'Requested role',human(role.state));row(body,'Reason',text(role.reason));
+    row(body,'Independently reviewed',role.verified===true?'Yes':'Not verified');
+    if(text(role.query_role_quote))row(body,'Exact input wording',role.query_role_quote);
+    row(body,'Scope','A qualified role assessment, not proof of impossibility, ignorance or non-initiation.');
+    section(host,'Role compatibility',body);
+  }
+  if (data.ranking_components?.version==='source-r-evidence-fit/2') {
+    const card=data.ranking_components,body=el('dl');row(body,'Method',card.version);
+    for(const [key,label]of Object.entries({evidence_class:'Source class (not the original evidence tier)',alignment:'Requested-field alignment',fill_source_lexical:'Fill/source lexical fit',focal_context_lexical:'Focal context lexical fit',role_factor:'Reviewed role factor',source_alignment_index:'Source fit',priority_index:'Original ranking index'}))
+      if(typeof card[key]==='number'&&Number.isFinite(card[key]))row(body,label,card[key].toFixed(4));
+    row(body,'Formula',text(card.formula));row(body,'Meaning','Recorded ranking arithmetic, not a correctness probability. Equal values stay equal.');
+    section(host,'Ranking method',body);
+  }
   const grammar = el('div'), g = data.grammar;
   if (typeof g === 'string') paragraph(grammar, g);
   else if (object(g)) {

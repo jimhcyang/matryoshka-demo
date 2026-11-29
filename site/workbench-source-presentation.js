@@ -1,8 +1,8 @@
 // Presentation adapter only. The caller must first verify the source-method handle.
 import {citation,check} from './r-contract.js';
 import {evidenceLabel,visibleReadingOptions} from './workbench-source-realized-r.js';
-import {reviewedSourceSummary,reviewedSourceRecord} from './workbench-reviewed-source.js?v=20261128-polish1';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-polish1';
+import {reviewedSourceSummary,reviewedSourceRecord} from './workbench-reviewed-source.js?v=20261128-balance1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-balance1';
 
 const list=value=>Array.isArray(value)?value:[];
 const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'
@@ -24,10 +24,12 @@ function focalFacts(facts,caseInfo){
 
 function redactionBranch(branch,facts,pages,allowed){
   const proofMetadata={},sourceLinks=[],graphItems=[],nativeCandidates=[];
-  const retain=(proof,factIds)=>{
+  const retain=(proof,factIds,direction,candidate)=>{
     allowed.push(proof);const key=sourceProofKey(proof);
     proofMetadata[key]??={fact_ids:[],directions:[]};
     proofMetadata[key].fact_ids=[...new Set([...proofMetadata[key].fact_ids,...factIds])];
+    if(direction)proofMetadata[key].directions.push(direction);
+    if(candidate){proofMetadata[key].candidates??=[];proofMetadata[key].candidates.push({label:candidate,direction});}
     return proof;
   };
   const candidates=branch.candidates.map(group=>{
@@ -37,11 +39,11 @@ function redactionBranch(branch,facts,pages,allowed){
     for(const variant of group.variants){
       const reader=variant.source_reader,page=pages.get(reader.canonical_page_id);
       check(page,'source page is absent from the verified view');
-      const main=retain(citation(page,reader.quote_span),facts.map(fact=>fact.id));proofRows.push(main);
-      for(const key of ['phrase_span','qualification_span'])retain(citation(page,reader[key]),facts.map(fact=>fact.id));
+      const main=retain(citation(page,reader.quote_span),facts.map(fact=>fact.id),'CONTEXT',group.fill);proofRows.push(main);
+      for(const key of ['phrase_span','qualification_span'])retain(citation(page,reader[key]),facts.map(fact=>fact.id),'CONTEXT',group.fill);
       const direction=variant.priority.evidence_state==='DIRECT_SOURCE_APPROVED'?'SUPPORT':'CONTEXT';
       const contexts=list(reader.focal_source_contexts).map(context=>{
-        const p=retain(citation(page,{...context.anchor,text:context.anchor.quote}),facts.map(fact=>fact.id));
+        const p=retain(citation(page,{...context.anchor,text:context.anchor.quote}),facts.map(fact=>fact.id),direction,group.fill);
         retain(citation(page,context.qualification_span),facts.map(fact=>fact.id));return p;
       });
       proofRows.push(...contexts);
@@ -51,14 +53,16 @@ function redactionBranch(branch,facts,pages,allowed){
         sources:[main],source_occurrences:[{source_wording:reader.phrase_span.text,
           source_span:[reader.phrase_span.start,reader.phrase_span.end],citation:main}]});
       for(const proof of [main,...contexts])for(const fact of facts){
-        proofMetadata[sourceProofKey(proof)].directions.push(direction);
-        sourceLinks.push({factId:fact.id,itemId:variant.id,proof,direction,
+        sourceLinks.push({factId:fact.id,itemId:variant.id,proof,direction:proof===main?'CONTEXT':direction,
           basis:'RECORDED_SOURCE_PROPOSAL_FOR_FOCAL_READING',readingId:branch.reading.id,
           source_graph_edge:false,original_retrieval_claimed:false});
       }
     }
     const reader=representative.source_reader;
     return {id:group.id,rank:group.rank,fill:group.fill,priority:group.priority.value,
+      recordedIndex:{kind:'RECORDED_SOURCE_INDEX',probability:false,value:group.priority.value,
+        method:group.priority.mode==='NOMINATION_ONLY'?'Recorded nomination context':'Recorded source-class priority',
+        formula:group.priority.formula+(group.priority.raw_source_alignment?.formula?' ; '+group.priority.raw_source_alignment.formula:'')},
       label:evidenceLabel(group.priority),evidenceState:group.priority.evidence_state,
       proofs:unique(proofRows),details:{completedInput:representative.completed_input,
         originalPhrase:reader.phrase_span.text,transformation:representative.transformation.description,
@@ -171,7 +175,8 @@ export function renderStandardSourceWorkspace(handle,options){
   };
   const proofMetadata=Object.entries(branch?.proofMetadata||{}).flatMap(([key,meta])=>{
     const proof=[...branch.proofs,...list(data.relatedProofs)].find(value=>sourceProofKey(value)===key);return proof?
-      (meta.directions.length?meta.directions:[null]).map(direction=>({proof,atom_ids:meta.fact_ids,direction})):[];
+      [...(meta.directions.length?meta.directions:[null]).map(direction=>({proof,atom_ids:meta.fact_ids,direction})),
+        ...list(meta.candidates).map(row=>({proof,atom_ids:meta.fact_ids,direction:row.direction,candidate_label:row.label}))]:[];
   });
   return renderStandardWorkbench({...data,...branch,...options,selectedReadingId:selectedId,
     proofMetadata,assertCurrent,onSource,renderDigest,

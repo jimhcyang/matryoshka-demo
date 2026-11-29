@@ -1,4 +1,5 @@
 // Display-only boundaries. Original verified text and code-point offsets stay unchanged.
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261128-balance1';
 export function physicalOriginPage(segment={}){
   const locator=segment.locator||{};
   const explicit=segment.physical_page??locator.physical_page_1based??locator.physical_pdf_page;
@@ -52,6 +53,20 @@ function mergeSpans(text,spans){
     else merged.push({...span});
   }
   return merged;
+}
+
+export function originPreviewHighlights(text, anchors, {totalWords = 120} = {}) {
+  if (!Number.isSafeInteger(totalWords) || totalWords < 0) throw Error('Invalid Origin preview budget');
+  const recorded = mergeSpans(text, anchors), spans = [];
+  let remaining = totalWords;
+  for (const span of recorded) {
+    const preview = exactExcerpt(span.text, {maxWords: Math.min(60, remaining), maxChars: 400});
+    if (preview.text) spans.push({start: span.start, end: span.start + Array.from(preview.text).length, text: preview.text});
+    remaining -= preview.words;
+  }
+  return {spans, words: totalWords - remaining, truncated: spans.length !== recorded.length ||
+    spans.some((span, i) => span.start !== recorded[i].start || span.end !== recorded[i].end),
+    fullSpans: recorded, sourceOrEvidenceAuthorityAdded: false};
 }
 const covers=(spans,span)=>spans.some(value=>value.start<=span.start&&value.end>=span.end);
 

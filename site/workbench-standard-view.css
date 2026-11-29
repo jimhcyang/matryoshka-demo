@@ -24,7 +24,7 @@
 .standard-workbench button:focus-visible, .standard-workbench select:focus-visible, .standard-workbench summary:focus-visible { outline: 3px solid #ab7d29; outline-offset: 4px; }
 .standard-workbench.sw-hero { margin: 16px 0 24px; padding: 24px 28px; border: 1px solid #b7cec2; border-left: 5px solid var(--sw-teal); border-radius: 8px; background: linear-gradient(110deg, #edf5ef, #fbfaf3); }
 .standard-workbench.sw-hero[data-tone=opposed], .standard-workbench.sw-hero[data-tone=mixed] { border-left-color: #9b4436; background: linear-gradient(110deg, #f7ece5, #fbfaf3); }
-.standard-workbench.sw-hero[data-tone=partial], .standard-workbench.sw-hero[data-tone=unresolved] { border-left-color: #8b6828; }
+.standard-workbench.sw-hero[data-tone=partial], .standard-workbench.sw-hero[data-tone=unresolved], .standard-workbench.sw-hero[data-tone=context] { border-left-color: #8b6828; background:#fbf5e6; }
 .standard-workbench.sw-hero[data-task=redaction][data-tone=mixed] { border-left-color: #8b6828; background: linear-gradient(110deg, #f5efde, #fbfaf3); }
 .standard-workbench.sw-hero h2 { margin: 4px 0 14px; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.25; font-weight: 550; }
 .standard-workbench .sw-kicker, .standard-workbench .sw-source-label { color: var(--sw-teal); font-size: 16px; font-weight: 600; }
@@ -49,13 +49,15 @@
 .standard-workbench .sw-source[data-palette=support] { background: #ecf6ee; border-color: #a8c9b4; }
 .standard-workbench .sw-source[data-palette=oppose] { background: #fcf0eb; border-color: #dbb6aa; }
 .standard-workbench .sw-source[data-palette=context] { background: #fcf6e4; border-color: #d6c590; }
-.standard-workbench .sw-source[data-palette=support-context] { background: linear-gradient(125deg, #ecf6ee, #fcf6e4); border-color: #bfc795; }
-.standard-workbench .sw-source[data-palette=support-oppose] { background: linear-gradient(125deg, #ecf6ee, #fcf0eb); border-color: #c6b4a3; }
-.standard-workbench .sw-source[data-palette=oppose-context] { background: linear-gradient(125deg, #fcf0eb, #fcf6e4); border-color: #d6bd9a; }
-.standard-workbench .sw-source[data-palette=support-oppose-context] { background: linear-gradient(125deg, #ecf6ee, #fcf0eb 52%, #fcf6e4); border-color: #c6bd9c; }
+.standard-workbench .sw-source[data-palette=support-context] { background: #ecf6ee; border-color: #a8c9b4; }
+.standard-workbench .sw-source[data-palette=support-oppose], .standard-workbench .sw-source[data-palette=support-oppose-context] { background: #f2f3ee; border-color: #aabbb1; }
+.standard-workbench .sw-source[data-palette=oppose-context] { background: #fcf0eb; border-color: #dbb6aa; }
 .standard-workbench .sw-source-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
 .standard-workbench .sw-source-header p { margin: 0; }
 .standard-workbench .sw-source-role { color: var(--sw-muted); font-size: 15px; line-height: 1.4; }
+.standard-workbench .sw-source-owners { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:10px; }
+.standard-workbench .sw-source-owners .sw-source-role { margin:0; }
+.standard-workbench .sw-all-roles { margin-top:12px; }
 .standard-workbench .sw-source-content { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .standard-workbench .sw-source-content:focus-visible { outline: 3px solid #ab7d29; outline-offset: 2px; }
 .standard-workbench .sw-quote { display: block; width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--sw-ink); text-align: left; }
@@ -100,10 +102,20 @@
 .exact-quote[data-evidence-roles=oppose] { background: #fcf0eb; }
 .exact-quote[data-evidence-roles=context] { background: #fcf6e4; }
 .exact-quote[data-evidence-roles=unspecified] { background: #fafbf7; }
-.exact-quote[data-evidence-roles=support-context], .evidence-map .evidence-map-node[data-palette=support-context] { background: linear-gradient(125deg, #ecf6ee, #fcf6e4); }
-.exact-quote[data-evidence-roles=support-oppose], .evidence-map .evidence-map-node[data-palette=support-oppose] { background: linear-gradient(125deg, #ecf6ee, #fcf0eb); }
-.exact-quote[data-evidence-roles=oppose-context], .evidence-map .evidence-map-node[data-palette=oppose-context] { background: linear-gradient(125deg, #fcf0eb, #fcf6e4); }
-.exact-quote[data-evidence-roles=support-oppose-context], .evidence-map .evidence-map-node[data-palette=support-oppose-context] { background: linear-gradient(125deg, #ecf6ee, #fcf0eb 52%, #fcf6e4); }
+.exact-quote[data-evidence-roles=support-context], .evidence-map .evidence-map-node[data-palette=support-context] { background: #ecf6ee; }
+.exact-quote[data-evidence-roles=support-oppose], .exact-quote[data-evidence-roles=support-oppose-context], .evidence-map .evidence-map-node[data-palette=support-oppose], .evidence-map .evidence-map-node[data-palette=support-oppose-context] { background: #f2f3ee; }
+.exact-quote[data-evidence-roles=oppose-context], .evidence-map .evidence-map-node[data-palette=oppose-context] { background: #fcf0eb; }
+.sw-local-verdict > h2.sw-kicker { font: 600 20px/1.4 "Avenir Next", "Trebuchet MS", sans-serif; text-transform: uppercase; letter-spacing: .07em; }
+.sw-local-verdict h3 { font-size: 28px; line-height: 1.35; margin: 12px 0; }
+.sw-verdict-lead { font-size: 23px; }
+.sw-local-verdict .sw-verdict-facts { font-size: 20px; padding-left: 24px; }
+.sw-local-verdict > meter { width: 100%; height: 16px; }
+.standard-workbench .sw-quote .sw-note, .standard-workbench .sw-quote summary { font-size: 16px; }
+.standard-workbench .sw-original-index { grid-column: 1 / -1; font-size: 17px; }
+.exact-quotation .full-quotation { margin-top: 12px; }
+.exact-quotation .quotation-inspectable { cursor:pointer; }
+.exact-quotation .quotation-inspectable:focus-visible { outline:3px solid #ab7d29; outline-offset:3px; }
+.standard-workbench .sw-local-verdict .sw-note { font-size: 18px; }
 /* Also usable in the parent-owned detail drawer without a standard stage. */
 .evidence-details { color: var(--ink, #16383d); font: 18px/1.6 "Avenir Next", "Trebuchet MS", sans-serif; overflow-wrap: anywhere; min-width: 0; }
 .evidence-details .evidence-detail-section { margin: 0 0 20px; }

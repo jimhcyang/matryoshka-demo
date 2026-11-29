@@ -1,7 +1,7 @@
 // Static publication transport only. The existing Live adapter owns all result semantics.
-import * as live from './live-result-adapter.js?v=20261128-polish1';
+import * as live from './live-result-adapter.js?v=20261128-balance1';
 import {parseRaw,hash,ascii,same,stable} from './r-contract.js';
-import {liveSourceSummary} from './workbench-live-source.js?v=20261128-polish1';
+import {liveSourceSummary} from './workbench-live-source.js?v=20261128-balance1';
 
 export const FRESH_SAVED_VERSION='fresh-saved-publication/1';
 const ROOT=new URL('./',import.meta.url),SHA=/^[a-f0-9]{64}$/,RUN=/^live_[a-f0-9]{32}$/;

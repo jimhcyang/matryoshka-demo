@@ -2,6 +2,45 @@
 import {currentPDFURL} from './local-decisions-v65.js';
 import pageLocators from './source-pdf-locators.js';
 import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261128-balance1';
+
+export function sourceHighlightPlan(text, proofs, {totalWords = 120} = {}) {
+  if (!Number.isSafeInteger(totalWords) || totalWords < 0) throw Error('Invalid source highlight budget');
+  const full = proofs.map(proof => exactSourceAnchor(text, proof)).sort((a,b)=>a.start-b.start||a.end-b.end);
+  const merged = [], chars = Array.from(text);
+  for (const proof of full) {
+    const prior = merged.at(-1);
+    if (prior && proof.start <= prior.end) { prior.end=Math.max(prior.end,proof.end);prior.text=chars.slice(prior.start,prior.end).join(''); }
+    else merged.push({...proof});
+  }
+  let left=totalWords; const preview=[];
+  for(const span of merged){
+    const excerpt=exactExcerpt(span.text,{maxWords:Math.min(60,left),maxChars:400});left-=excerpt.words;
+    if(excerpt.text)preview.push({start:span.start,end:span.start+Array.from(excerpt.text).length,text:excerpt.text});
+  }
+  return {full:merged,preview,words:totalWords-left,
+    truncated:JSON.stringify(preview)!==JSON.stringify(merged),sourceProofModified:false};
+}
+
+export function renderSourceText(text, proofs, {assertCurrent, expandable = true} = {}) {
+  const plan=sourceHighlightPlan(text,proofs),host=document.createElement('div'),body=document.createElement('div');
+  host.className='source-document';host.dataset.originalText=text;body.className='source-highlight-text';
+  const chars=Array.from(text),paint=anchors=>{
+    const nodes=[];let cursor=0;
+    for(const span of anchors){
+      nodes.push(document.createTextNode(chars.slice(cursor,span.start).join('')));
+      const mark=document.createElement('mark');mark.textContent=span.text;mark.dataset.originalText=span.text;nodes.push(mark);cursor=span.end;
+    }
+    nodes.push(document.createTextNode(chars.slice(cursor).join('')));body.replaceChildren(...nodes);
+  };
+  paint(plan.preview);host.append(body);
+  if(plan.truncated&&expandable){
+    const button=document.createElement('button');button.type='button';button.textContent='Show full highlight';button.dataset.testid='source-full-highlight';
+    button.addEventListener('click',()=>{try{if(assertCurrent?.()===false)return;paint(plan.full);button.remove();}catch{/* Stale source context stays closed. */}});
+    host.append(button);
+  }
+  return host;
+}
 
 export function exactSourceAnchor(text, proof) {
   const chars=Array.from(text);

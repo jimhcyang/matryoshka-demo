@@ -518,7 +518,7 @@ class GraphPanel {
     this.labelLayer=document.createElement('div');this.labelLayer.className='map-labels';this.canvas.after(this.labelLayer);
     this.showNeighborEdges=true; this.inducedNeighborEdges=[]; this.inducedLoadRevision=0; this.inducedLoading=false; this.inducedError=""; this.focusBands=[]; this.inspectionRevision=0;
     this.orbitFrame=null;this.orbitHoverId=null;this.fitScale=1;
-    this.motionFrame=null;this.motionJob=null;this.orbitEnabled=false;this.orbitPhase=0;this.flowElapsedMs=0;
+    this.motionFrame=null;this.motionJob=null;this.equilibrium=null;this.orbitEnabled=false;this.orbitPhase=0;this.flowElapsedMs=0;
     this.motionStats={frames:0,collisionPasses:0,maxFrameMs:0,maxStepPx:0};
     this.ringLegend=document.createElement('aside');this.ringLegend.className='neighborhood-legend';this.ringLegend.hidden=true;this.canvas.after(this.ringLegend);
     this.ringLegend.addEventListener('pointerenter',()=>clearTimeout(this.legendTimer));
@@ -848,7 +848,7 @@ class GraphPanel {
     this.matches=new Set([...this.pinnedFocusIds,...this.searchMatchIds].filter((id)=>this.nodeMap.has(id)));
     this.stopPhysics();this.stopOrbit();
     if(sameMembers&&this.compactHomes){
-      for(const node of this.nodes){const old=priorNodes.get(node.id);node.x=old.x;node.y=old.y;node.orbitAngle=old.orbitAngle;node.orbitRadius=old.orbitRadius;}
+      for(const node of this.nodes){const old=priorNodes.get(node.id);node.x=old.x;node.y=old.y;node.vx=old.vx;node.vy=old.vy;node.orbitAngle=old.orbitAngle;node.orbitRadius=old.orbitRadius;}
     }else{
       this.packedLayout=this.nodes.length>700&&!this.graph.focusMode;
       this.layout();
@@ -865,6 +865,7 @@ class GraphPanel {
         this.compactLayout();
       }
     }
+    this.equilibrium=GraphMotion.createEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
     if(this.graph.focusMode)this.reserveFocusLabelHole();
     this.renderInspector();this.updateChrome();
     if(this.graph.focusMode)this.showRingLegend();else this.ringLegend.hidden=true;
@@ -1003,53 +1004,36 @@ class GraphPanel {
     this.scheduleMotion();
   }
   scheduleMotion(){
-    if(this.motionFrame!==null||document.hidden||!this.canvas.getClientRects().length||(!this.motionJob&&!this.orbitEnabled&&!this.dragCollisionPending))return;
+    if(this.motionFrame!==null||document.hidden||!this.canvas.getClientRects().length||(!this.orbitEnabled&&!this.dragCollisionPending))return;
     let last=performance.now();
     const tick=now=>{
       this.motionFrame=null;this.physicsFrame=null;this.orbitFrame=null;
       if(document.hidden||state.guidePath||this.v64Busy||!this.canvas.getClientRects().length)return;
       const interval=now-last,elapsed=GraphMotion.elapsed(interval,GraphKG.MOTION.stallMs);last=now;
       const started=performance.now(),scale=displayScale(this.transform.scale);let changed=false;
-      if(this.dragCollisionPending&&this.drag?.node){
-        this.dragCollisionPending=false;
-        if(this.graph?.focusMode)this.resolveFocusCollisions(this.drag.node);else this.resolveCollisions(this.drag.node);
-        changed=true;
-      }
-      if(this.motionJob&&!this.drag){
-        const job=this.motionJob;job.elapsed+=elapsed;const progress=Math.min(1,job.elapsed/job.duration),ease=GraphMotion.ease(progress);
-        let remaining=0;
-        this.nodes.forEach((node,index)=>{const from=job.from[index],to=job.to[index];let x=from.x+(to.x-from.x)*ease,y=from.y+(to.y-from.y)*ease;
-          if(this.graph?.focusMode&&node.id!==this.graph.focusNodeId){
-            const startAngle=Math.atan2(from.y,from.x),endAngle=Math.atan2(to.y,to.x),angle=startAngle+Math.atan2(Math.sin(endAngle-startAngle),Math.cos(endAngle-startAngle))*ease;
-            const radius=Math.hypot(from.x,from.y)+(Math.hypot(to.x,to.y)-Math.hypot(from.x,from.y))*ease;
-            x=Math.cos(angle)*radius;y=Math.sin(angle)*radius;
-          }
-          const dx=x-node.x,dy=y-node.y,distance=Math.hypot(dx,dy);
-          this.motionStats.maxStepPx=Math.max(this.motionStats.maxStepPx,distance*scale);node.x=x;node.y=y;node.vx=0;node.vy=0;
-          remaining=Math.max(remaining,Math.hypot(node.x-to.x,node.y-to.y)*scale);
-          if(this.graph?.focusMode&&node.id!==this.graph.focusNodeId){node.orbitRadius=Math.hypot(node.x,node.y);node.orbitAngle=Math.atan2(node.y,node.x);}});
-        if(progress===1&&remaining<.05){this.motionStats.lastReturnWallMs=performance.now()-job.startedAt;this.motionStats.lastReturnDurationMs=job.duration;this.motionJob=null;delete this.canvas.dataset.settling;}
-        changed=true;
-      }
       this.orbitEnabled=Boolean(this.nodes.length&&state.neighborhoodMotion&&!guideReducedMotion());
-      const paused=this.motionJob||this.drag||this.drawerOpen||(this.hover&&!this.hover.source)||this.orbitHoverId;
-      this.canvas.dataset.orbitState=this.orbitEnabled?(paused?'paused':'moving'):'stopped';
-      this.canvas.dataset.motionKind=this.graph?.focusMode?'orbit-and-flow':'flow';
-      if(this.orbitEnabled&&!paused&&elapsed){
-        this.flowElapsedMs+=elapsed;
-        if(this.graph?.focusMode){
-          this.orbitPhase+=GraphMotion.orbitDelta(elapsed,0,GraphKG.MOTION);
-          for(const node of this.nodes){
-          if(node.id===this.graph.focusNodeId||!Number.isFinite(node.orbitAngle))continue;
-          node.orbitAngle+=GraphMotion.orbitDelta(elapsed,node.orbitBand||0,GraphKG.MOTION);
-          node.x=Math.cos(node.orbitAngle)*node.orbitRadius;node.y=Math.sin(node.orbitAngle)*node.orbitRadius;
-          }
+      this.canvas.dataset.orbitState=this.orbitEnabled?'moving':'stopped';
+      this.canvas.dataset.motionKind='local-force-equilibrium';
+      if((this.orbitEnabled||this.dragCollisionPending)&&elapsed){
+        this.equilibrium??=GraphMotion.createEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
+        for(const node of this.nodes){
+          node.motionRadius=(this.nodeRadius(node,0,3.5)+this.nodeStrokeRadius(node))/scale;
+          node.motionBand=this.graph?.focusMode?this.focusBands.find(band=>band.index===node.orbitBand):null;
         }
-        changed=true;
+        const result=this.equilibrium.step(elapsed,{scale,anchor:this.drag?.node?.id,
+          centerId:this.graph?.focusMode?this.graph.focusNodeId:null,
+          angularRate:this.graph?.focusMode?GraphKG.MOTION.orbitRate*GraphMotion.SETTINGS.orbitFactor:0,
+          spatialFlowPx:this.graph?.focusMode?0:.2});
+        this.canvas.dataset.angularRate=String(this.graph?.focusMode?GraphKG.MOTION.orbitRate*GraphMotion.SETTINGS.orbitFactor:0);
+        this.motionStats.forceSteps=result.steps;this.motionStats.pairChecks=result.pairChecks;
+        this.motionStats.maxStepPx=Math.max(this.motionStats.maxStepPx,result.maxStepPx);
+        this.dragCollisionPending=false;
+        this.flowElapsedMs+=elapsed;
+        changed=result.substeps>0;
       }
       if(changed){this.draw();this.motionStats.frames++;this.motionStats.maxFrameMs=Math.max(this.motionStats.maxFrameMs,performance.now()-started);}
-      if(this.motionJob||this.orbitEnabled||this.dragCollisionPending){
-        this.motionFrame=requestAnimationFrame(frame);this.physicsFrame=this.motionJob?this.motionFrame:null;this.orbitFrame=this.orbitEnabled?this.motionFrame:null;
+      if(this.orbitEnabled||this.dragCollisionPending){
+        this.motionFrame=requestAnimationFrame(frame);this.physicsFrame=this.motionFrame;this.orbitFrame=this.orbitEnabled?this.motionFrame:null;
       }
     };
     const frame=now=>{if(now-last<GraphKG.MOTION.frameMs-.5){this.motionFrame=requestAnimationFrame(frame);return;}tick(now);};
@@ -1067,33 +1051,12 @@ class GraphPanel {
     this.compactLayout();
   }
 
-  compactLayout({immediate=false,dragReturn=false}={}){
-    const slowReturn=dragReturn||this.motionJob?.dragReturn===true;
-    this.stopPhysics();
-    if(this.drag||state.guidePath||this.v64Busy||!this.nodes.length)return;
-    const scale=displayScale(this.transform.scale),homes=this.compactHomes;
-    let targets;
-    if(this.graph?.focusMode)targets=this.nodes.map(node=>{
-      if(node.id===this.graph.focusNodeId)return {x:0,y:0};
-      const angle=node.ringHomeAngle+this.orbitPhase/(1+(node.orbitBand||0)*.12);
-      return {x:Math.cos(angle)*node.ringHomeRadius,y:Math.sin(angle)*node.ringHomeRadius};
-    });
-    else if(this.packedLayout)targets=this.packedTargets(scale).points.map(point=>({x:point.x/scale,y:point.y/scale}));
-    else{
-      const points=this.motionPoints();
-      points.forEach(point=>{const home=homes?.get(point.id)||point;point.x=home.x;point.y=home.y;});
-      GraphKG.relax(points,{steps:32,pull:0,gap:2/scale,maxStep:24/scale});
-      if(GraphKG.overlaps(points,0,.4/scale)){this.packedLayout=true;targets=this.packedTargets(scale).points.map(point=>({x:point.x/scale,y:point.y/scale}));}
-      else targets=points;
-    }
-    const distance=Math.max(...this.nodes.map((node,index)=>Math.hypot(node.x-targets[index].x,node.y-targets[index].y)*scale));
-    if(immediate||guideReducedMotion()||!state.neighborhoodMotion||distance<.05){
-      this.nodes.forEach((node,index)=>{node.x=targets[index].x;node.y=targets[index].y;if(this.graph?.focusMode){node.orbitRadius=Math.hypot(node.x,node.y);node.orbitAngle=Math.atan2(node.y,node.x);}});this.draw();return;
-    }
-    const pathLength=Math.max(...this.nodes.map((node,index)=>GraphMotion.returnPathLength(node,targets[index],Boolean(this.graph?.focusMode&&node.id!==this.graph.focusNodeId))*scale));
-    const duration=GraphMotion.returnDuration(distance,GraphKG.MOTION,pathLength,slowReturn);
-    this.motionJob={from:this.nodes.map(node=>({x:node.x,y:node.y})),to:targets,elapsed:0,duration,dragReturn:slowReturn,startedAt:performance.now()};
-    this.canvas.dataset.settling='true';this.scheduleMotion();
+  compactLayout(){
+    // Resume from current coordinates and velocities; there is no remembered target layout.
+    this.motionJob=null;delete this.canvas.dataset.settling;
+    if(state.guidePath||this.v64Busy||!this.nodes.length)return;
+    if(guideReducedMotion()||!state.neighborhoodMotion){this.equilibrium?.resetClock();this.draw();return;}
+    this.startOrbit();
   }
 
   usableBounds(){
@@ -1476,8 +1439,8 @@ class GraphPanel {
     renderPanelCaption(this);
   }
 
-  screen(node) { const scale=displayScale(this.transform.scale),flow=GraphMotion.flow(this.flowElapsedMs);return {x:node.x*scale+this.transform.x+flow.x,y:node.y*scale+this.transform.y+flow.y}; }
-  world(point) { const scale=displayScale(this.transform.scale),flow=GraphMotion.flow(this.flowElapsedMs);return {x:(point.x-this.transform.x-flow.x)/scale,y:(point.y-this.transform.y-flow.y)/scale}; }
+  screen(node) { const scale=displayScale(this.transform.scale);return {x:node.x*scale+this.transform.x,y:node.y*scale+this.transform.y}; }
+  world(point) { const scale=displayScale(this.transform.scale);return {x:(point.x-this.transform.x)/scale,y:(point.y-this.transform.y)/scale}; }
   nodeRadius(node,padding=0,minimum=0) {
     const scale=displayScale(this.transform.scale),mobile=this.width<600,ceiling=mobile?38:58;
     const denseNeighbor=mobile&&this.graph?.focusMode&&this.nodes.length>96&&node.id!==this.graph.focusNodeId;
@@ -1505,9 +1468,10 @@ class GraphPanel {
   pointerDown(event) {
     if (event.button!==undefined&&event.button!==0) return;
     if(this.studyContext){pauseGuide();if(state.guidePath.busy)return;}
-    state.activePanelName=this.name;this.stopPhysics();this.stopOrbit();
+    state.activePanelName=this.name;
     const point=this.pointer(event),node=this.hitNode(point);try{this.canvas.setPointerCapture(event.pointerId);}catch(_error){}
     this.drag={pointerId:event.pointerId,start:point,last:point,node,moved:false};this.canvas.classList.add("dragging");this.clearHold();
+    if(node){node.vx=0;node.vy=0;}this.startOrbit();
     if (this.canEnter(node)) this.holdTimer=window.setTimeout(()=>{ this.holdTimer=null;if(!this.drag||this.drag.moved)return;this.drag=null;this.canvas.classList.remove("dragging");this.enterNode(node); },650);
   }
   pointerMove(event) {
@@ -1516,6 +1480,7 @@ class GraphPanel {
       const dx=point.x-this.drag.last.x,dy=point.y-this.drag.last.y;if(Math.hypot(point.x-this.drag.start.x,point.y-this.drag.start.y)>5){this.drag.moved=true;this.clearHold();}
       if(this.drag.node&&!(this.graph?.focusMode&&this.drag.node.id===this.graph.focusNodeId)){
         const scale=displayScale(this.transform.scale);this.drag.node.x+=dx/scale;this.drag.node.y+=dy/scale;
+        this.drag.node.vx=0;this.drag.node.vy=0;
         if(!state.guidePath){this.dragCollisionPending=true;this.scheduleMotion();}
       }else{this.transform.x+=dx;this.transform.y+=dy;}this.drag.last=point;this.draw();return;
     }
@@ -1541,7 +1506,7 @@ class GraphPanel {
   }
   pointerCancel() { const dragReturn=Boolean(this.drag?.moved&&this.drag.node);this.clearHold();this.drag=null;this.dragCollisionPending=false;this.canvas.classList.remove("dragging");this.compactLayout({dragReturn});this.startOrbit(); }
   zoomFloor(){return Math.max(.000001,Math.min(.12,this.fitScale||.12)/16);}
-  wheel(event) { event.preventDefault();if(this.studyContext)pauseGuide();const point=this.pointer(event),before=this.world(point),flow=GraphMotion.flow(this.flowElapsedMs),scale=Math.max(this.zoomFloor(),Math.min(3.2,this.transform.scale*Math.exp(-event.deltaY*.0012)));this.transform.scale=scale;this.transform.x=point.x-before.x*scale-flow.x;this.transform.y=point.y-before.y*scale-flow.y;this.compactLayout();this.draw(); }
+  wheel(event) { event.preventDefault();if(this.studyContext)pauseGuide();const point=this.pointer(event),before=this.world(point),scale=Math.max(this.zoomFloor(),Math.min(3.2,this.transform.scale*Math.exp(-event.deltaY*.0012)));this.transform.scale=scale;this.transform.x=point.x-before.x*scale;this.transform.y=point.y-before.y*scale;this.compactLayout();this.draw(); }
 
   toggleLabel(node){
     const shown=this.labelButtons.has(node.id),next=!shown;
@@ -2257,6 +2222,28 @@ function focalSourceText(value, terms, slotId, revealText="", markerSlotId=slotI
   return GraphKG.literalMarkup(value,revealText?[revealText]:terms,{focalSlot:markerSlotId});
 }
 
+function graphSourceHighlightAnchors(text,terms,{slotId='',revealText='',markerSlotId=slotId}={}){
+  // Same literal boundaries as GraphKG; never derive raw offsets through HTML parsing.
+  const markers=slotId?[...text.matchAll(/\[\[REDACTION_SLOT:\d+:([^\]]+)\]\]/g)]
+    .filter(match=>match[1]===markerSlotId).map(match=>match[0]):[];
+  const selected=slotId&&revealText?[revealText]:terms,spans=[];
+  const word=char=>Boolean(char&&/[\p{L}\p{N}_]/u.test(char));
+  for(const term of [...new Set([...selected,...markers].map(String).filter(Boolean))]){
+    let from=0,index;
+    while((index=text.indexOf(term,from))!==-1){
+      const end=index+term.length;
+      if(!(word(term[0])&&word(text[index-1])||word(term.at(-1))&&word(text[end])))spans.push({start:index,end});
+      from=end;
+    }
+  }
+  const merged=[];
+  for(const span of spans.sort((a,b)=>a.start-b.start||b.end-a.end)){
+    const prior=merged.at(-1);if(prior&&span.start<prior.end)prior.end=Math.max(prior.end,span.end);else merged.push({...span});
+  }
+  return merged.map(span=>({start:Array.from(text.slice(0,span.start)).length,
+    end:Array.from(text.slice(0,span.end)).length,text:text.slice(span.start,span.end)}));
+}
+
 function sourceMatchScore(page, terms) {
   const text=normalize(page.text),tokens=new Set(text.split(/\s+/).filter(Boolean));
   return (terms||[]).reduce((score,term)=>{
@@ -2439,13 +2426,49 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       'Exact retained native node quotation. This is source inspection, not certification of the generated summary or a new eligibility or factual-support vote.'):
       state.pdfApiAvailable?"The frozen transcript supplies the release and PDF page. No PDF box coordinates are guessed; highlighted terms are text matches, not exact-offset entailment proofs.":"This frozen source transcript is available. Highlighted terms are text matches, not exact-offset entailment proofs; no PDF box coordinates are guessed.";
     const noPages='<section class="cib-source-page"><p>No canonical aligned transcript page is retained for this pair. No PDF page is inferred.</p></section>';
-    const exactMarkup=exactAnchor?(await import('./graph-source-reader.js')).exactContextMarkup(active.text,exactAnchor,esc):null;
-    const renderPage=page=>`<section class="cib-source-page ${page===active?'active':''}" data-cib-page="${esc(page.canonical_page_id)}"><header><b>${paired?'Original PDF page '+esc(page.source_page):'Source segment '+fmt(page.sequence_in_document)}</b><span>Transcript segment ${fmt(page.sequence_in_document)}</span></header><div>${page===active&&exactMarkup!==null?exactMarkup:slotId?focalSourceText(page.text,terms,slotId,revealText,markerSlotId):highlightedSourceText(page.text,terms)}</div>${paired&&Number.isInteger(page.source_page)&&page.source_page>0?`<button type="button" class="cib-pdf-button" data-cib-pdf-page="${page.source_page}" ${state.pdfApiAvailable?'':'disabled'}>View both original PDFs at this passage</button>`:''}</section>`;
+    // Only presentation is clipped, after the exact node/page/hash checks above.
+    const {renderSourceText}=await import('./source-inspection.js?v=20261128-balance1');
+    if(revision!==state.sourceRequestRevision)return;
+    const isCurrent=()=>revision===state.sourceRequestRevision&&drawer.classList.contains('open')&&drawer.getAttribute('aria-hidden')==='false';
+    const renderPage=page=>{
+      const selectedAnchor=page===active?exactAnchor:null;
+      const section=document.createElement('section');section.className='cib-source-page'+(page===active?' active':'');
+      section.dataset.cibPage=page.canonical_page_id;
+      const header=document.createElement('header');
+      header.innerHTML=`<b>${paired?'Original PDF page '+esc(page.source_page):'Source segment '+fmt(page.sequence_in_document)}</b><span>Transcript segment ${fmt(page.sequence_in_document)}</span>`;
+      const anchors=selectedAnchor?[selectedAnchor]:graphSourceHighlightAnchors(page.text,terms,{slotId,revealText,markerSlotId});
+      const text=renderSourceText(page.text,anchors,{assertCurrent:isCurrent});
+      const focalMarkers=slotId?[...page.text.matchAll(/\[\[REDACTION_SLOT:\d+:([^\]]+)\]\]/g)]
+        .filter(match=>match[1]===markerSlotId).map(match=>match[0]):[];
+      const decorate=()=>{
+        if(!isCurrent())return;
+        for(const mark of text.querySelectorAll('.source-highlight-text mark')){
+          if(selectedAnchor)mark.classList.add('source-quotation');
+          if(focalMarkers.some(marker=>mark.textContent.includes(marker))){mark.classList.add('focal-source-slot');mark.dataset.focalSlot=markerSlotId;}
+        }
+      };
+      decorate();text.addEventListener('click',event=>{if(event.target.closest('[data-testid=source-full-highlight]'))decorate();});
+      if(selectedAnchor){
+        text.dataset.proofStart=String(selectedAnchor.start);text.dataset.proofEnd=String(selectedAnchor.end);
+        text.dataset.proofHash=sourceProof.page_sha256;text.dataset.sourceNodeId=sourceNodeId;
+      }
+      section.append(header,text);
+      if(paired&&Number.isInteger(page.source_page)&&page.source_page>0){
+        const button=document.createElement('button');button.type='button';button.className='cib-pdf-button';
+        button.dataset.cibPdfPage=String(page.source_page);button.disabled=!state.pdfApiAvailable;
+        button.textContent='View both original PDFs at this passage';section.append(button);
+      }
+      return section;
+    };
     const remaining=pages.filter(page=>page!==active);
-    $("#cib-source-body").innerHTML=`<p class="cib-pdf-note">${esc(pdfNote)}${markerSlotId!==slotId?' This target shares an earlier masked region with another slot; the region is highlighted without inventing an internal boundary.':''}</p>`+(active?renderPage(active):noPages);
+    const note=document.createElement('p');note.className='cib-pdf-note';
+    note.textContent=pdfNote+(markerSlotId!==slotId?' This target shares an earlier masked region with another slot; the region is highlighted without inventing an internal boundary.':'');
+    $('#cib-source-body').replaceChildren(note);
+    if(active)$('#cib-source-body').append(renderPage(active));else $('#cib-source-body').insertAdjacentHTML('beforeend',noPages);
     if(remaining.length){
       const details=document.createElement('details');details.className='graph-source-other-pages';
-      details.innerHTML='<summary>Other source segments in original order ('+remaining.length+')</summary>'+remaining.map(renderPage).join('');
+      const summary=document.createElement('summary');summary.textContent='Other source segments in original order ('+remaining.length+')';
+      details.append(summary,...remaining.map(renderPage));
       $('#cib-source-body').append(details);
     }
     $$('[data-cib-switch-release]',drawer).forEach((button)=>button.addEventListener("click",()=>openCibSource({...panel,view:state.data.views[button.dataset.cibSwitchRelease]},documentId,{canonicalPageId:active?.canonical_page_id||canonicalPageId,highlights:terms,slotId,revealText,sourceProof,sourceNodeId})));

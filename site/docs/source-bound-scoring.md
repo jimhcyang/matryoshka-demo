@@ -51,7 +51,24 @@ of form retains its source wording and recorded transformation. Completed
 insertions must pass the applicable slot, grammar and scope checks.
 
 The source assessment concerns the candidate's inserted contribution, not every
-statement in the surrounding input. Source-assessed candidate priority is:
+statement in the surrounding input. The current redaction score uses both the
+realized fill and its visible focal sentence:
+
+    fill_source = strongest L(fill, bound source anchor)
+    focal_context = L(visible focal sentence, own source qualification)
+    lexical = 0.5 * fill_source + 0.5 * focal_context
+    fit = 0.75 * structured_alignment + 0.25 * lexical
+    A = fit * role_factor
+
+Opaque slots are removed for lexical comparison, never filled with a known
+answer. The role factor is 0.5 only for an independently reviewed, exact-source
+reason that weakens the proposed actor's requested role; otherwise it is 1.
+An unresolved role has no penalty. A qualified statement about lack of official
+notice is not proof of ignorance or a hard exclusion. Held and no-information
+assessments receive A = 0. Accepted direct support cannot also have a weakening
+role finding.
+
+Source-assessed candidate priority is:
 
     priority = (C + 0.99 * A) / 3
 
@@ -63,7 +80,20 @@ equal; the interface does not invent differences.
 
 Source support, insertion fit and recovery of the concealed wording are
 different judgments. A well-supported candidate need not reproduce the complete
-hidden answer. Fewer than five candidates may survive the checks.
+hidden answer. The processor can inspect a second nomination pass for a nonempty
+short slate, but fewer than five candidates may survive the checks. An arbitrary
+name, nationality or adjective is not added simply to complete five positions.
+
+A complete visible actor-and-relation quotation can motivate a contextual lead
+when a different part of its surrounding paragraph remains masked. The full
+paragraph and its incomplete status are retained. This route requires separate
+review and exact source replay, cannot supply missing actors or qualifications,
+and cannot receive direct-support status.
+
+Earlier recorded source-assessed results retain their original A from the
+alignment formula above, without the newer fill/focal blend or role factor.
+Their details identify the recorded recipe. Reformatting a saved result does
+not assert that its calculation was rerun.
 
 Context-only proposal records instead use:
 
@@ -102,9 +132,19 @@ they are accumulated indices, not probabilities or percentages of truth.
 ## Reading The Display
 
 Green denotes support, red opposition and amber context or partial evidence.
-A mixed green/amber card has support and context associations, not opposition.
-A green/red card has recorded associations in both directions. The source
-details identify which fact or candidate each association concerns.
+Support plus context is displayed as green; context is not an additional vote.
+Opposition plus context is red. A neutral mixed card indicates accepted
+associations in both directions. The source details identify the fact or
+candidate each association concerns; evidence about one proposed fill need not
+support a competing fill.
+
+The final verdict is separate from the score. Redaction distinguishes an
+evidence-backed leading suggestion, a contextual lead and abstention. A leading
+suggestion is not an acceptance decision; an explicit recorded recommendation,
+where supplied, remains separate.
+Mosaic requires every requested fact for a complete result. Hypothesis reports
+support, opposition, mixed evidence or insufficient evidence from the accepted
+directional accounts; a larger bar alone does not adjudicate conflicting reports.
 
 Source quotations and checks explain the result; the Analyst Summary digests
 that result after processing and does not determine the ranking. Each source

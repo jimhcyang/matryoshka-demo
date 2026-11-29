@@ -1,8 +1,8 @@
 // Historical contextual studies only; never current native/condition/report DTOs.
 import {parseRaw, hash, check, same} from './r-contract.js';
 import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-polish1';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261128-polish1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-balance1';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261128-balance1';
 
 export const RECOVERY_STUDIES_VERSION = 'historical-recovery-study-reader/1';
 export const RECOVERY_STUDIES_MANIFEST = Object.freeze({
@@ -285,6 +285,8 @@ export function normalizeRecoveryStudy(handle){
       for(const f of focal)links.push({factId:f.id,itemId:c.id,proof:main,direction:'CONTEXT',
         basis:'RECORDED_CONTEXTUAL_PROPOSAL_FOR_FOCAL_READING_NOT_FACTUAL_SUPPORT',source_graph_edge:false,original_retrieval_claimed:false});
       return {id:c.id,rank:c.rank,fill:c.fill,priority:c.context_priority.score,label:'Contextual suggestion',
+        recordedIndex:{kind:'RECORDED_SOURCE_INDEX',probability:false,value:c.context_priority.score,
+          method:c.context_priority.version,formula:'.55 own-page focal coverage + .25 local grammatical fit + .20 nonrepeated content fraction'},
         evidenceState:'CONTEXT_ONLY',proofs:ownProofs,sourceWord:c.source.original_phrase.text,
         details:{completedInput:c.completed_input,transformation:c.transformation,grammar:c.grammar,
           sourceReview:c.source_review,contextPriority:c.context_priority,qualification:c.source.qualification_paragraph}};
@@ -340,7 +342,7 @@ export function renderRecoveryStudy(handle,options){
       button.addEventListener('click',async()=>{try{current();const origin=await recoveryOrigin(handle);current();await options.onOrigin(origin);}
         catch(error){try{current();options.onError?.(error);}catch{/* A stale async origin must not reopen another selection. */}}});input.body.append(button);
     }
-    panels.splice(1,0,input.outer);
+    panels.unshift(input.outer);
   }
   const result=[...panels];Object.defineProperty(result,'destroy',{value:()=>{disposed=true;mapView?.destroy();panels.destroy();}});return result;
 }

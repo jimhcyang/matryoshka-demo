@@ -1,11 +1,21 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails} from './workbench-evidence-details.js?v=20261128-polish1';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261128-balance1';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 
 const list = value => Array.isArray(value) ? value : [];
 export const readingDisplayText = value => String(value || '')
   .replace(/\s*(?:Function:|Legacy subset route:)[\s\S]*$/i, '').trim();
+export function standardReadingOptions(readings, selectedId) {
+  const nonempty = list(readings).filter(reading => list(reading.candidates).length);
+  const pool = nonempty.length ? nonempty : list(readings), groups = new Map();
+  for (const reading of pool) {
+    const key = readingDisplayText(reading.explanation || reading.label).replace(/\s+/g, ' ') || reading.id;
+    const prior = groups.get(key);
+    if (!prior || reading.id === selectedId) groups.set(key, reading);
+  }
+  return [...groups.values()];
+}
 const node = (tag, text, className) => {
   const value = document.createElement(tag);
   if (text != null) value.textContent = String(text);
@@ -20,6 +30,84 @@ const scoreValue = value => {
   require(Number.isFinite(number), 'nonfinite supplied score');
   return number;
 };
+
+export function documentDirectionTotals(units) {
+  const byDirection = {SUPPORT: new Map(), OPPOSE: new Map()};
+  let recorded = false;
+  for (const unit of list(units)) for (const row of list(unit.evidence)) {
+    const direction = row.direction, proof = row.proof ?? row.citation;
+    if (row.eligibilityHeld || row.temporal_eligibility_hold ||
+        typeof row.score !== 'number' || !Number.isFinite(row.score) || row.score < 0 ||
+        typeof proof?.document_id !== 'string' || !proof.document_id) continue;
+    if (['SUPPORT', 'OPPOSE', 'CONTEXT', 'PARTIAL'].includes(direction)) recorded = true;
+    if (!byDirection[direction]) continue;
+    const key = JSON.stringify([proof.corpus ?? '', proof.document_id]);
+    byDirection[direction].set(key, Math.max(byDirection[direction].get(key) ?? 0, row.score));
+  }
+  return {recorded, ...Object.fromEntries(Object.entries(byDirection).map(([direction, docs]) =>
+    [direction, {value: [...docs.values()].reduce((a, b) => a + b, 0), documents: docs.size}]))};
+}
+
+// Shared by saved, recovery and Live views. This renders the supplied decision;
+// evidence totals explain it but never select a winner or change an assessment.
+export function renderLocalVerdict({task, summary = {}, candidates = [], units = [], body} = {}) {
+  const host = node('section', null, 'standard-workbench sw-hero sw-local-verdict');
+  host.dataset.testid = 'standard-summary'; host.dataset.task = task;
+  host.dataset.tone = summary.tone || 'unresolved';
+  host.setAttribute('aria-label', 'Local Verdict');
+  host.append(node('h2', 'Local Verdict', 'sw-kicker'));
+  const complete = units.filter(unit => unit.complete === true).length;
+  const top = candidates[0], recommendation = summary.recommendation?.text;
+  // Only the verified selected top's typed state and matching adapter label
+  // describe source backing. Neither rank magnitude nor another row grants it.
+  const sourceBacked = top?.evidenceState === 'DIRECT_TARGET_SOURCE' && top.label === 'Evidence-backed source suggestion' ||
+    top?.evidenceState === 'DIRECT_SOURCE_APPROVED' && top.label === 'Evidence-backed suggestion';
+  const contextual = ['INFERENTIAL_CONTEXT', 'CONTEXT_ONLY'].includes(top?.evidenceState) || /context/i.test(top?.label || '');
+  const conclusion = task === 'redaction' ? summary.recommendation?.text ? 'Recommend: ' + summary.recommendation.text :
+    top ? sourceBacked ? 'Evidence-backed leading suggestion' : contextual ? 'Contextual lead; no evidence-backed answer' : 'Leading suggestion' : 'Abstain' :
+    task === 'hypothesis' ? ({mixed:'Mixed evidence',supported:'Supported',opposed:'Opposed'})[summary.tone] || 'Insufficient evidence' :
+    units.length && complete === units.length && summary.tone === 'supported' ? 'Reconstructible' : complete > 0 ? 'Partially reconstructible' : 'Insufficient evidence';
+  const title = node('h3', conclusion); title.dataset.testid = 'local-verdict-title'; host.append(title);
+  if (summary.title && summary.title !== conclusion) host.append(node('p', summary.title, 'sw-result-label'));
+  if (task === 'redaction') {
+    if (recommendation) host.append(node('p', 'Recorded evidence gate passed for this fill.', 'sw-note'));
+    else if (top) {
+      host.append(node('p', (sourceBacked ? '' : 'Top saved fill: ') + top.fill, 'sw-verdict-lead'));
+      host.append(node('p', top.label || 'The saved rank is not an acceptance decision.', 'sw-result-label'));
+    } else host.append(node('p', 'No fill was retained for this reading.', 'sw-note'));
+    host.append(node('p', 'Recorded indices order suggestions within their stated recipe; they are not correctness probabilities.', 'sw-note'));
+  } else if (task === 'hypothesis') {
+    const totals = documentDirectionTotals(units), maximum = Math.max(totals.SUPPORT.value, totals.OPPOSE.value);
+    const chart = node('div', null, 'sw-h-directions'); chart.dataset.testid = 'local-verdict-direction-bars';
+    for (const direction of ['SUPPORT', 'OPPOSE']) {
+      const total = totals[direction], bar = node('div', null, 'sw-score'); bar.dataset.direction = direction;
+      bar.append(node('span', (direction === 'SUPPORT' ? 'Support' : 'Opposition') + ' / ' + total.documents + ' documents', 'sw-score-label'));
+      const value = node('strong', total.value.toFixed(4), 'sw-score-value'); bar.append(value);
+      const meter = node('meter'); meter.min = 0; meter.max = maximum || 1; meter.value = total.value;
+      meter.setAttribute('aria-label', direction === 'SUPPORT' ? 'Document-deduplicated support' : 'Document-deduplicated opposition'); bar.append(meter); chart.append(bar);
+    }
+    if (totals.recorded) host.append(chart, node('p', 'Each document contributes its maximum recorded index once per direction across the displayed facts. Shared scale, not probabilities or votes.', 'sw-note'));
+    else host.append(node('p', 'Document-bound directional indices were not supplied. No totals are substituted.', 'sw-note'));
+  } else if (['mosaic', 'reconstruction'].includes(task)) {
+    const known = units.length && units.every(unit => typeof unit.complete === 'boolean');
+    if (known) {
+      const complete = units.filter(unit => unit.complete).length;
+      const meter = node('meter'); meter.min = 0; meter.max = units.length; meter.value = complete;
+      meter.setAttribute('aria-label', 'Complete source components');
+      host.append(node('p', complete + ' / ' + units.length + ' requested facts complete', 'sw-verdict-lead'), meter);
+    }
+    const facts = node('ul', null, 'sw-verdict-facts');
+    for (const [i, unit] of units.entries()) facts.append(node('li', 'F' + (i + 1) + ': ' + (unit.label || 'Assessment not supplied')));
+    if (facts.childElementCount) host.append(facts);
+  }
+  if (body) {
+    const details = node('details', null, 'sw-verdict-record');
+    // Preserve the original assessment, without a second visible verdict title.
+    body.querySelectorAll('[data-testid=local-verdict-title]').forEach(title => title.removeAttribute('data-testid'));
+    details.append(node('summary', 'Recorded assessment details'), body); host.append(details);
+  }
+  return host;
+}
 
 export function renderStandardWorkbench(options) {
   require(options && typeof options === 'object', 'options required');
@@ -36,6 +124,13 @@ export function renderStandardWorkbench(options) {
   const units = list(options.units ?? selected?.units);
   require(candidates.every(item => typeof item.id === 'string' && typeof item.fill === 'string'), 'candidate IDs and fill text required');
   require(units.every(item => typeof item.id === 'string' && typeof item.text === 'string'), 'unit IDs and text required');
+  const fillRanks = new Map();
+  for (const candidate of candidates) {
+    if (!Number.isSafeInteger(candidate.rank) || candidate.rank < 1) continue;
+    // A reference must resolve to one exact selected surface, not a fuzzy alias
+    // or a position invented for a variant from another reading.
+    fillRanks.set(candidate.fill, fillRanks.has(candidate.fill) ? null : candidate.rank);
+  }
   const format = value => {
     const text = options.formatText ? options.formatText(String(value)) : String(value);
     require(typeof text === 'string', 'formatText must return plain text');
@@ -82,13 +177,19 @@ export function renderStandardWorkbench(options) {
     const key = proofKey(proof);
     let group = target.get(key);
     if (!group) {
-      group = {proof, atomIds: new Set(), names: new Set(), directions: new Set(), qualifications: new Set()};
+      group = {proof, atomIds: new Set(), names: new Set(), directions: new Set(), qualifications: new Set(), roles: new Map()};
       target.set(key, group);
     }
     require(group.proof.text === proof.text, 'conflicting text for same page/hash/span');
     for (const atom of [...list(proof.atom_ids), ...list(proof.fact_ids), ...list(atomIds)]) group.atomIds.add(atom);
     for (const name of [...list(proof.digest_ids), proof.label, /^S\d+$/.test(proof.id || '') ? proof.id : null]) if (name) group.names.add(name);
-    for (const item of [proof.direction, direction]) if (typeof item === 'string' && item) group.directions.add(item);
+    for (const item of [proof.direction, direction]) if (typeof item === 'string' && item) {
+      group.directions.add(item);
+      for (const atom of atomIds) {
+        if (!group.roles.has(atom)) group.roles.set(atom, new Set());
+        group.roles.get(atom).add(item);
+      }
+    }
     for (const text of [proof.qualification, ...list(proof.qualifications)]) if (typeof text === 'string' && text) group.qualifications.add(text);
     return proof;
   };
@@ -104,17 +205,15 @@ export function renderStandardWorkbench(options) {
   });
   for (const meta of list(options.proofMetadata)) {
     const key = proofKey(resolve(meta.proof));
-    addProof(meta.proof, meta.atom_ids, meta.direction, relatedGroups.has(key) && !groups.has(key) ? relatedGroups : groups);
+    const target = relatedGroups.has(key) && !groups.has(key) ? relatedGroups : groups;
+    addProof(meta.proof, meta.atom_ids, meta.direction, target);
+    if (meta.candidate_label && meta.direction) {
+      const roles = target.get(key).roles, name = 'Fill: ' + meta.candidate_label;
+      if (!roles.has(name)) roles.set(name, new Set()); roles.get(name).add(meta.direction);
+    }
   }
 
-  const hero = node('aside', null, 'standard-workbench sw-hero');
-  hero.dataset.testid = 'standard-summary';
-  hero.dataset.task = task;
-  if (typeof summary.tone === 'string') hero.dataset.tone = summary.tone;
-  hero.append(node('p', caseInfo.title || ({redaction: 'Redaction', hypothesis: 'Hypothesis', mosaic: 'Mosaic', reconstruction: 'Mosaic'})[task], 'sw-kicker'));
-  const verdictTitle = node('h2', summary.title || 'Saved result');
-  verdictTitle.dataset.testid = 'local-verdict-title'; hero.append(verdictTitle);
-  if (summary.text) hero.append(node('p', summary.text, 'sw-copy'));
+  const hero = renderLocalVerdict({task, summary, candidates, units});
 
   const plan = makeStage('02', 'Facts to look for', 'Input');
   plan.body.append(node('p', 'Input assertions, not established facts.', 'sw-note'));
@@ -132,7 +231,11 @@ export function renderStandardWorkbench(options) {
     label.htmlFor = id + '-reading';
     const select = node('select'); select.id = label.htmlFor; select.dataset.testid = 'plan-reading-select';
     select.disabled = typeof options.onReadingChange !== 'function';
-    for (const [readingIndex, reading] of readings.entries()) {
+    const visibleReadings = standardReadingOptions(readings, selectedReadingId);
+    // If an explicitly selected empty branch is still displayed, keep its own
+    // identity visible; never substitute another branch's fills or source proof.
+    if (!visibleReadings.some(reading => reading.id === selectedReadingId)) visibleReadings.push(selected);
+    for (const [readingIndex, reading] of visibleReadings.entries()) {
       const option = node('option', readingDisplayText(reading.label) || 'Reading ' + (readingIndex + 1));
       option.value = reading.id; option.selected = reading.id === selectedReadingId; select.append(option);
     }
@@ -157,7 +260,7 @@ export function renderStandardWorkbench(options) {
     const {proof} = group, card = node('article', null, 'sw-source');
     card.dataset.testid = related ? 'standard-related-source-card' : 'standard-source-card';
     const roles = evidenceRoles(group.directions);
-    card.dataset.palette = roles.palette;
+    card.dataset.palette = roles.palette; card.dataset.primaryRole = roles.primary;
     card.dataset.directions = [...group.directions].join(' ');
     const line = [...group.names, factLabels([...group.atomIds])].filter(Boolean).join(' / ');
     const roleId = id + '-source-role-' + (groups.size + relatedGroups.size) + '-' + [...groups.values(), ...relatedGroups.values()].indexOf(group);
@@ -166,23 +269,37 @@ export function renderStandardWorkbench(options) {
     const header = node('header', null, 'sw-source-header');
     header.append(node('p', line || 'Selected source', 'sw-source-label'));
     if (typeof options.onKG === 'function') {
-      const kg = action('View on KG', () => options.onKG(proof), 'sw-button sw-quiet');
+      const hops = typeof options.graphHops === 'function' ? options.graphHops(proof) : null;
+      const kg = action('View on KG' + (Number.isSafeInteger(hops) && hops >= 0 ? ' (' + hops + ')' : ''), () => options.onKG(proof), 'sw-button sw-quiet');
+      kg.setAttribute('aria-label', 'View on KG' + (Number.isSafeInteger(hops) && hops >= 0 ? ': ' + hops + ' recorded graph hops' : ': selected source inspection'));
       kg.dataset.testid = 'standard-view-on-kg'; header.append(kg);
     }
     card.append(header);
-    const role = node('p', roles.description, 'sw-source-role'); role.id = roleId;
+    const primaryLabel = value => ({support:'Support',oppose:'Opposition',context:'Context',mixed:'Support and opposition',unspecified:'Role not recorded'})[value];
+    const role = node('p', primaryLabel(roles.primary), 'sw-source-role'); role.id = roleId;
     card.append(role);
     const content = node('div', null, 'sw-source-content');
     content.tabIndex = 0; content.setAttribute('role', 'region');
     content.setAttribute('aria-label', 'Complete quotation and qualifications; scroll for full text');
-    const quote = action('', typeof options.onSource === 'function' ? () => options.onSource(proof) : null, 'sw-quote');
+    const ownRoles = [...group.roles].filter(([owner]) => task !== 'redaction' || owner.startsWith('Fill: '));
+    const ownerLabels = node('div', null, 'sw-source-owners');
+    for (const [owner, directions] of ownRoles) {
+      const rank = owner.startsWith('Fill: ') ? fillRanks.get(owner.slice(6)) : null;
+      if (task === 'redaction' && !Number.isSafeInteger(rank)) continue;
+      const label = task === 'redaction' ? 'Fill #' + rank : labels.get(owner) || owner;
+      ownerLabels.append(node('p', label + ': ' + primaryLabel(evidenceRoles(directions).primary), 'sw-source-role'));
+    }
+    if (ownerLabels.childElementCount) content.append(ownerLabels);
+    const rawRoles = node('details', null, 'sw-all-roles'); rawRoles.append(node('summary', 'All recorded roles'));
+    for (const [owner, directions] of group.roles) rawRoles.append(node('p', (labels.get(owner) || owner) + ': ' + evidenceRoles(directions).description, 'sw-source-role'));
+    if (!group.roles.size) rawRoles.append(node('p', roles.description, 'sw-source-role'));
+    const quote = node('div', null, 'sw-quote');
     quote.dataset.testid = 'used-source-quote';
     quote.dataset.sourceId = proof.canonical_page_id ?? proof.page_id;
     quote.dataset.documentId = proof.document_id ?? proof.docid ?? '';
-    quote.setAttribute('aria-label', 'Inspect full source');
-    // Source text is never case-normalized, abbreviated or rewritten.
-    quote.append(node('blockquote', proof.text));
+    quote.append(renderExactQuotation(proof.text, {onInspect: typeof options.onSource === 'function' ? () => options.onSource(proof) : null, assertCurrent: current, inspectHost: quote}));
     content.append(quote);
+    content.append(rawRoles);
     for (const qualification of group.qualifications) content.append(node('p', qualification, 'sw-qualification'));
     card.append(content);
     const page = proof.earlier_page ?? proof.physical_page ?? proof.page;
@@ -278,7 +395,22 @@ export function renderStandardWorkbench(options) {
         card.append(attribution);
       }
     } else {
-      card.append(score(redaction ? item.priority : item.score, redaction ? 'Priority' : 'Recorded score', item.scoreRange ?? options.scoreRange));
+      const recordedIndex = redaction ? recordedSourceIndexPresentation(item.recordedIndex) : null;
+      const points = redaction ? recordedIndex ?? rankingPointsPresentation(item.rankingPoints) : null;
+      if (redaction && !points) card.append(node('p', 'No comparable ranking points', 'sw-note'));
+      else card.append(score(redaction ? points.value : item.score, redaction ? points.label : 'Recorded source index', redaction ? points.range : item.scoreRange ?? options.scoreRange));
+      if (points) {
+        card.append(node('p', 'Recipe: ' + points.method, 'sw-note'));
+        const recipe = node('details', null, 'sw-index-recipe');
+        recipe.append(node('summary', 'Score recipe'), node('p', points.formula, 'sw-note'),
+          node('p', 'Not a probability or a calibrated comparison with another method. Original order and equal values are retained.', 'sw-note'));
+        card.append(recipe);
+      }
+      if (redaction && item.priority != null && !recordedIndex) {
+        const raw = node('details', null, 'sw-original-index');
+        raw.append(node('summary', 'Original method index'), node('p', scoreValue(item.priority).toFixed(4) + ' / ' + (options.originalMethodId || options.method_id || 'recorded method') + '. Not comparable across methods.', 'sw-note'));
+        card.append(raw);
+      }
       proofLinks(card, list(item.proofs));
       for (const evidence of list(item.evidence)) {
         const lane = node('div', null, 'sw-evidence-account');
@@ -328,7 +460,7 @@ export function renderStandardWorkbench(options) {
   };
   mount(mapHost, options.onMapMount, 'No source map was supplied.', 'The source map could not be displayed.');
   mount(digestHost, options.renderDigest, 'No analyst summary was supplied.', 'The analyst summary could not be displayed.');
-  const panels = [hero, plan.outer, map.outer, sources.outer, results.outer, review.outer];
+  const panels = [plan.outer, map.outer, sources.outer, results.outer, hero, review.outer];
   Object.defineProperty(panels, 'destroy', {value: () => { disposed = true; }});
   return panels;
 }

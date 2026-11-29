@@ -1,6 +1,6 @@
 // Source-bound presentation graph. Lookup/readout links never become KG edges.
 import {sourcePageLookupLinks} from './source-lookups-v1.js';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261128-polish1';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261128-balance1';
 const rows=value=>Array.isArray(value)?value:[];
 const proofKey=p=>JSON.stringify([p?.canonical_page_id,p?.document_id,p?.date,p?.page_sha256,p?.start,p?.end,p?.text]);
 const brief=(value,limit=15)=>String(value||'').trim().split(/\s+/).slice(0,limit).join(' ');

@@ -1,9 +1,9 @@
-import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261128-polish1';
-import {LiveResultHistory} from './live-history.js?v=20261128-polish1';
+import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261128-balance1';
+import {LiveResultHistory} from './live-history.js?v=20261128-balance1';
 import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js';
 import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js';
 import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js';
-import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261128-polish1';
+import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261128-balance1';
 
 const $ = selector => document.querySelector(selector);
 const terminal = new Set(['completed', 'failed', 'cancelled', 'timed_out', 'resource_limited']);
