@@ -1,4 +1,5 @@
-import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261128-balance1';
+import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261129-navigation2';
+import {renderPresentationText} from './workbench-text.js';
 
 const abort = signal => { if(signal?.aborted)throw new DOMException('Inspection cancelled','AbortError'); };
 const hash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -87,7 +88,7 @@ export async function mountEvidenceInspection(options){
   const ensure=()=>{abort(lifetime.signal);abort(signal);assertCurrent();};ensure();
   const doc=host.ownerDocument;
   if(!doc.querySelector('link[data-kg-navigation-styles]')){
-    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261128-balance1',import.meta.url).href;
+    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261129-consistency3',import.meta.url).href;
     css.dataset.kgNavigationStyles='';doc.head.append(css);
   }
   const layout=doc.createElement('div'),canvas=doc.createElement('div'),aside=doc.createElement('aside');
@@ -97,8 +98,10 @@ export async function mountEvidenceInspection(options){
   controls.className='kg-inspection-navigation';controls.setAttribute('aria-label','Source inspection navigation');
   status.className='kg-inspection-summary';
   const toolbar=doc.createElement('div');toolbar.className='kg-inspection-window-controls';
+  toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Navigator view');
   const expand=doc.createElement('button'),fullscreen=doc.createElement('button');
   expand.type=fullscreen.type='button';expand.textContent='Expand';fullscreen.textContent='Fullscreen';
+  expand.dataset.testid='kg-expand';fullscreen.dataset.testid='kg-fullscreen';
   expand.setAttribute('aria-pressed','false');fullscreen.setAttribute('aria-pressed','false');
   toolbar.append(expand,fullscreen);
   const drawer=host.closest('.detail-drawer');
@@ -128,7 +131,11 @@ export async function mountEvidenceInspection(options){
   status.textContent='Locating the selected quotation in the corpus map…';status.setAttribute('role','status');
   const sourceTitle=doc.createElement('h3');sourceTitle.textContent='Selected source';
   const citation=doc.createElement('p');citation.className='kg-inspection-citation';citation.textContent=proof.document_id+' · '+proof.date;
-  const quote=doc.createElement('blockquote');quote.textContent=proof.text;quote.dataset.testid='inspection-selected-quote';
+  const quote=doc.createElement('blockquote');quote.dataset.testid='inspection-selected-quote';
+  const showQuote=selected=>{
+    quote.dataset.originalText=selected.text;quote.dataset.rawStart=String(selected.start);quote.dataset.rawEnd=String(selected.end);
+    quote.replaceChildren(renderPresentationText(selected.text,{corpus:caseInfo.corpus}));
+  };
   const notice=doc.createElement('p');notice.className='kg-inspection-scope';
   notice.textContent='Post-selection source inspection, not the original retrieval path.';
   aside.append(controls,status,sourceTitle,citation,quote,readout,notice);
@@ -142,6 +149,7 @@ export async function mountEvidenceInspection(options){
   try{
   guide=await buildInspectionGuide({caseInfo,config,binding,facts,proofs:[proof],sourcePolicy,fetchJSON:options.fetchJSON||inspectionJSON,
     signal:lifetime.signal,getSourcePage,getNode,sourceIndex});ensure();
+  showQuote(guide.sources[0].proof);
   readout.disabled=false;
   host.dataset.graphHops=String(guide.graph_hop_count);host.dataset.routeMode=guide.route_mode;
   if(!guide.actions.some(action=>action.node_id)){
@@ -158,7 +166,7 @@ export async function mountEvidenceInspection(options){
       corpus:guide.corpus,resource_binding:guide.resource_binding},{signal:actionSignal,preserveNeighborhood:true});ensure();},
     inspect:async selected=>{ensure();
       quote.dataset.testid='inspection-endpoint-quote';
-      quote.textContent=selected.text;readout.focus({preventScroll:true});
+      showQuote(selected);readout.focus({preventScroll:true});
     }});
   labelCleanup=labelInspectionGuide(controller,guide);
   status.textContent=guide.graph_hop_count?`${guide.graph_hop_count} source connection${guide.graph_hop_count===1?'':'s'} · selected quotation`:

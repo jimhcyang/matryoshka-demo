@@ -1,9 +1,9 @@
-import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261128-balance1';
-import {LiveResultHistory} from './live-history.js?v=20261128-balance1';
+import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261129-consistency3';
+import {LiveResultHistory} from './live-history.js?v=20261129-consistency3';
 import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js';
 import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js';
 import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js';
-import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261128-balance1';
+import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261129-consistency3';
 
 const $ = selector => document.querySelector(selector);
 const terminal = new Set(['completed', 'failed', 'cancelled', 'timed_out', 'resource_limited']);
@@ -537,9 +537,12 @@ async function renderResult(value, {stored = false, expectedEpoch = null} = {}) 
   $('#result').hidden = false;
   const retrieval = liveRetrievalSummary(value);
   const sourceMethod=value.native.version==='private-live-source-intake/1'?value.condition.source_method:null;
+  const interruptedSummary=sourceMethod&&liveSourceSummary(value).analysis_incomplete===true;
   $('#result-status').textContent = sourceMethod?liveSourceSummary(value).title:retrieval.noCandidate ? 'No candidate passed' : value.native.result.status || 'Completed';
   $('#result-kind').textContent = value.execution_kind === 'fixture' ? 'FIXTURE ONLY. No historical inference, source support or paid calls.' : stored ? 'Reopened verified result. No new analysis or model call.' : value.receipt.execution_cache_hit ? 'Verified result reused for the same input and resources.' : 'New Live analysis complete.';
   if (value.execution_kind !== 'fixture') $('#result-kind').textContent += ` ${retrieval.text}`;
+  if(interruptedSummary)$('#result-kind').textContent='Analysis interrupted. No source decision was completed.';
+  else if(sourceMethod?.failures?.length)$('#result-kind').textContent='Analysis finished with incomplete source assessments.';
   const decisions = [];
   const decisionName = value => ({SUPPORT:'Supported',SUPPORTED:'Supported',OPPOSED:'Opposed',
     COUNTER:'Opposed',PARTIAL:'Partial evidence',UNRESOLVED:'Unresolved',
@@ -593,8 +596,8 @@ async function renderResult(value, {stored = false, expectedEpoch = null} = {}) 
   $('#paths').textContent = JSON.stringify(value.trace.paths, null, 2);
   $('#receipt').textContent = JSON.stringify({receipt: value.receipt, artifacts: value.artifacts, source_scope: value.source_scope}, null, 2);
   const digest = sourceMethod?.digest||value.analyst_digest;
-  $('#postrun-digest').hidden = value.execution_kind === 'fixture' || digest?.available !== true;
-  $('#digest-text').textContent = value.execution_kind !== 'fixture' && digest?.available === true ? digest.text : '';
+  $('#postrun-digest').hidden = value.execution_kind === 'fixture' || digest?.available !== true || interruptedSummary;
+  $('#digest-text').textContent = value.execution_kind !== 'fixture' && digest?.available === true && !interruptedSummary ? digest.text : '';
   $('#compact-result').open = false;
   openInlineWorkbench(value);
   history.replaceState(null, '', historyURL(value.run_id));

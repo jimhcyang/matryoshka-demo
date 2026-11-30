@@ -323,7 +323,7 @@ export async function verifyEnvelope(value, expectedRun) {
     fail('The Live result is missing its exact task, source scope or decision artifacts.');
   }
   if(value.execution_kind==='live'&&native.version==='private-live-source-intake/1'){
-    const {verifyLiveSourceMethod}=await import('./workbench-live-source.js?v=20261128-balance1');
+    const {verifyLiveSourceMethod}=await import('./workbench-live-source.js?v=20261129-consistency3');
     await verifyLiveSourceMethod(value);return value;
   }
   const admission = verifyLiveSourcePolicy(scope, native, q, value.execution_kind === 'fixture');
@@ -710,7 +710,7 @@ function liveRetrievedSources(envelope) {
 export async function toWorkbenchPacket(envelope, expectedRun) {
   await verifyEnvelope(envelope, expectedRun);
   const condition = envelope.condition;
-  const sourceModule=condition.source_method?await import('./workbench-live-source.js?v=20261128-balance1'):null;
+  const sourceModule=condition.source_method?await import('./workbench-live-source.js?v=20261129-consistency3'):null;
   const verifiedSource=sourceModule?await sourceModule.verifyLiveSourceMethod(envelope):null;
   const row = {case: condition.case, configurations: {llm_readings: condition},
     resource_binding: verifiedSource?sourceModule.liveSourceInspectionBinding(verifiedSource):condition.resource_binding || null,

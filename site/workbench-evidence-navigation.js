@@ -1,7 +1,7 @@
 /* Postselection source inspection. This never manufactures a retrieval trace. */
 import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js';
 
-export const INSPECTION_VERSION = 'workbench-evidence-navigation/1';
+export const INSPECTION_VERSION = 'workbench-evidence-navigation/2';
 const SHA = /^[a-f0-9]{64}$/;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
 const check = (ok, message) => { if (!ok) throw Error('Source KG inspection: ' + message); };
@@ -58,6 +58,21 @@ function pinURL(route, binding, caseInfo, config, fields = {}) {
 }
 
 function fnv(value) { let h = 2166136261; for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function sourceInspectionCandidates(rows, proof) {
+  const best = new Map();
+  const compare = (a, b) => Number(a.wider) - Number(b.wider) ||
+    (a.wider ? a.end - a.start - (b.end - b.start) : b.end - b.start - (a.end - a.start)) ||
+    a.id.localeCompare(b.id);
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 4 || !textId(row[0]) ||
+        !Number.isSafeInteger(row[1]) || !Number.isSafeInteger(row[2]) || row[1] < 0 || row[2] <= row[1] ||
+        row[3] !== proof.page_sha256 || !((row[1] >= proof.start && row[2] <= proof.end) ||
+        (row[1] <= proof.start && row[2] >= proof.end))) continue;
+    const candidate = {id: row[0], start: row[1], end: row[2], wider: row[1] < proof.start || row[2] > proof.end};
+    if (!best.has(candidate.id) || compare(candidate, best.get(candidate.id)) < 0) best.set(candidate.id, candidate);
+  }
+  return [...best.values()].sort(compare).map(row => row.id);
+}
 function boundGraph(value, viewer) {
   check(value?.graph_run_id === viewer.graph_run_id && value?.hierarchy_run_id === viewer.hierarchy_run_id, 'graph revision differs');
 }
@@ -137,6 +152,7 @@ export async function buildInspectionGuide(options) {
     'source proofs belong to a different native graph/index');
   }
   const shardCache = new Map();
+  let uninspectedCandidates = 0;
   const pageHints = new Map();
   const hints = async proof => {
     if (!lookup) return [];
@@ -164,7 +180,10 @@ export async function buildInspectionGuide(options) {
       Number.isSafeInteger(ref.decoded_bytes) && ref.decoded_bytes > 0 && ref.decoded_bytes < 8_000_000 &&
       Number.isSafeInteger(ref.wire_bytes) && ref.wire_bytes > 0 && ref.wire_bytes < 8_000_000, 'original proof shard pin/bounds differ');
     if (!shardCache.has(bucket)) {
-      check(shardCache.size < 32, 'source proof lookup exceeds 32-shard inspection bound');
+      if (shardCache.size >= 32) {
+        uninspectedCandidates++;
+        return [];
+      }
       const base = lookup.proof_manifest_url.slice(0, lookup.proof_manifest_url.lastIndexOf('/') + 1);
       const packet = await get(base + ref.path, {sha256: ref.sha256, wire_sha256: ref.wire_sha256,
         maxBytes: ref.decoded_bytes, maxWireBytes: ref.wire_bytes});
@@ -205,15 +224,27 @@ export async function buildInspectionGuide(options) {
   for (const proof of proofs) {
     const rows = await hints(proof);
     check(rows.length <= 4096, 'page lookup candidate bound');
-    const candidates = [...new Set(rows.filter(row => Array.isArray(row) && row.length === 4 &&
-      ((row[1] >= proof.start && row[2] <= proof.end) || (row[1] <= proof.start && row[2] >= proof.end)) &&
-      row[3] === proof.page_sha256).map(row => row[0]))];
+    // Hints choose an inspection order only; original pinned anchors still grant ownership.
+    const candidates = sourceInspectionCandidates(rows, proof);
+    const omissionsBefore = uninspectedCandidates;
     const endpoints = [];
-    for (const id of candidates) {
+    const pending = [...candidates], order = new Map(candidates.map((id, index) => [id, index]));
+    let focusedNeighborhood = false;
+    while (pending.length) {
+      const id = pending.shift();
       for (const anchor of await originalAnchors(id)) if (sourceAnchor(anchor, proof, pageCache.get(proof.canonical_page_id)) && anchor.browser_node_present !== false) {
         // Shorter labels do not win. Favor a quote-owned claim/event, then largest exact extraction.
         endpoints.push({id, anchor, node: {id, type: anchor.node_type},
           wider_extraction: anchor.start < proof.start || anchor.end > proof.end});
+        if (!focusedNeighborhood && ['Claim', 'Event'].includes(anchor.node_type) &&
+            anchor.start >= proof.start && anchor.end <= proof.end) {
+          const detail = await neighborhood(id);
+          if (detail) {
+            check(detail.node.type === anchor.node_type, 'source proof and actual graph node types differ');
+            focusedNeighborhood = true;
+            pending.sort((a, b) => Number(!publicSeeds.has(a)) - Number(!publicSeeds.has(b)) || order.get(a) - order.get(b));
+          }
+        }
       }
     }
     endpoints.sort((a, b) => Number(a.wider_extraction) - Number(b.wider_extraction) ||
@@ -229,7 +260,9 @@ export async function buildInspectionGuide(options) {
     }
     const source = {proof: structuredClone(proof), endpoint: endpoint ? structuredClone(endpoint) : null,
       status: endpoint ? endpoint.wider_extraction ? 'SELECTED_EXCERPT_WITHIN_WIDER_SOURCE_EXTRACTION' :
-        'EXACT_QUOTE_OWNED_GRAPH_NODE' : 'NO_EXACT_GRAPH_ANCHOR', source_account_support_implied: false,
+        'EXACT_QUOTE_OWNED_GRAPH_NODE' : uninspectedCandidates > omissionsBefore ?
+        'GRAPH_ANCHOR_UNRESOLVED_WITHIN_INSPECTION_BUDGET' : 'NO_EXACT_GRAPH_ANCHOR',
+      uninspected_node_candidates: uninspectedCandidates - omissionsBefore, source_account_support_implied: false,
       node_assertion_certified: false};
     finalSources.push(source);
     if (endpoint) {
@@ -299,6 +332,8 @@ export async function buildInspectionGuide(options) {
     historical_identity_or_query_support_certified: false, graph_hop_count: admittedEdges.size,
     source_connection_step_count: actions.filter(a => a.kind === 'SOURCE_CONNECTION').length,
     lookup_coverage: lookup ? 'PINNED_PAGE_LOOKUP' : 'NO_PAGE_LOOKUP_AVAILABLE',
+    source_proof_inspection: {maximum_shards: 32, inspected_shards: shardCache.size,
+      uninspected_node_candidates: uninspectedCandidates, complete: uninspectedCandidates === 0},
     sources: finalSources, actions, viewer: {corpus: caseInfo.corpus, graph_id: viewer.graph_run_id,
       hierarchy_id: viewer.hierarchy_run_id, view: viewKey, resource_binding: structuredClone(binding)}});
   ensure(); guides.set(guide, {ensure}); return guide;

@@ -43,12 +43,16 @@ export async function showWorkbenchPDFs(host,items){
   const ordered=[...items].sort((a,b)=>Number(a.release==='later')-Number(b.release==='later')||a.page-b.page);
   if(!ordered.length||!host.isConnected)return;
   const controller=new AbortController(),urls=[],renderers=[];
+  const dialog=host.closest('dialog');
+  // A queued close from the previous panel can arrive after this one reopens.
+  const onDialogClose=()=>{if(!dialog.open)dispose();};
   let observer;
   const dispose=()=>{controller.abort();observer?.disconnect();for(const url of urls)URL.revokeObjectURL(url);
     for(const rendered of renderers)rendered.destroy();
-    for(const frame of host.querySelectorAll('iframe'))frame.removeAttribute('src');globalThis.removeEventListener('pagehide',dispose);};
+    for(const frame of host.querySelectorAll('iframe'))frame.removeAttribute('src');
+    dialog?.removeEventListener('close',onDialogClose);globalThis.removeEventListener('pagehide',dispose);};
   host.disposeWorkbenchPDFs=dispose;
-  const dialog=host.closest('dialog');dialog?.addEventListener('close',dispose,{once:true});
+  dialog?.addEventListener('close',onDialogClose);
   observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(document.body,{childList:true,subtree:true});
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Verifying original PDF bytes...';host.append(status);
   try{

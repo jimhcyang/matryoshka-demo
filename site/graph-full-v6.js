@@ -2,6 +2,13 @@
 
 let kgSearch;
 const kgSearchReady=import('./kg-search-v1.js').then(module=>{kgSearch=module;return module;});
+let graphSourcePresentation;
+const graphSourcePresentationReady=import('./workbench-text.js').then(module=>{graphSourcePresentation=module;return module;});
+function graphSourceNode(raw,anchors=[]){
+  if(!graphSourcePresentation)throw Error('Source presentation is not ready.');
+  return graphSourcePresentation.renderPresentationText(raw,{corpus:corpusId,anchors});
+}
+const graphSourceHTML=(raw,anchors=[])=>graphSourceNode(raw,anchors).outerHTML;
 const relatedIndexes=new WeakMap();
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -42,6 +49,15 @@ const redactionOnlyMode = false;
 const singleCorpusMode = new URLSearchParams(window.location.search).get("corpus") !== "cib" && ["iran","vietnam"].includes(new URLSearchParams(window.location.search).get("corpus"));
 const currentOnlyMode = true;
 const pageParams = new URLSearchParams(window.location.search);
+function graphInspectionEmbedded(view=window,params=pageParams){
+  if(params.getAll('inspection_embed').length!==1||params.get('inspection_embed')!=='1'||view.parent===view)return false;
+  try{return view.parent.location.origin===view.location.origin;}catch(_error){return false;}
+}
+if(graphInspectionEmbedded()){
+  document.body.dataset.kgInspectionEmbed='true';
+  const navigation=document.getElementById('app-navigation');
+  if(navigation){navigation.hidden=true;navigation.inert=true;navigation.setAttribute('aria-hidden','true');}
+}
 // BEGIN CURRENT_RESOURCE_GRAPH_BRIDGE
 const priorViewerBindingV70=typeof viewerBindingURL==='function'?viewerBindingURL:null;
 const priorExplorationBindingV70=typeof renderExplorationBinding==='function'?renderExplorationBinding:null;
@@ -269,7 +285,7 @@ function slotPermalink(slot,source=false) {
 
 function opaqueSlotInspectorHTML(panel,slot) {
   const placed=slot.community_id?'Placed beside a visible earlier-view vocabulary anchor in its existing hierarchy. This is navigation, not concealed-entity membership.':'Unplaced: no unambiguous earlier-view visible vocabulary anchor was available. No hierarchy assignment was invented.';
-  return `<section class="slot-inspector" data-opaque-slot="${esc(slot.id)}"><p class="eyebrow">Redacted Slot</p><h3>${esc(slot.label)}</h3><blockquote>${esc(slot.context_preview)}</blockquote><div class="slot-source-actions"><button type="button" data-slot-source>Open source</button><a href="${esc(slotPermalink(slot))}">Link to slot</a><a href="${esc(slotPermalink(slot,true))}" data-slot-source-link>Link to source</a></div>${panel.incidentConnections(slot)}${slot.workbench_links.length?`<h4>Workbench</h4>${slot.workbench_links.map(row=>`<a class="slot-workbench-link" href="${esc(row.href)}">${esc(row.label)}</a>`).join('')}`:''}<details><summary>Source and navigation details</summary><p>${esc(slot.document_id)} / ${esc(slot.date)} / earlier PDF page ${esc(slot.source_page)}</p><p>${esc(placed)}</p><p>Connections identify literal visible context, not the hidden identity. Concealed wording and length are unavailable.</p><dl><dt>Slot ID</dt><dd>${esc(slot.id)}</dd><dt>Observed marker</dt><dd>${esc(slot.slot_id||'Unnumbered earlier mask')}</dd><dt>Source page</dt><dd>${esc(slot.canonical_page_id)}</dd><dt>Graph</dt><dd>${esc(refreshBinding.graph_run_id)}</dd><dt>Hierarchy</dt><dd>${esc(refreshBinding.hierarchy_run_id)}</dd></dl></details></section>`;
+  return `<section class="slot-inspector" data-opaque-slot="${esc(slot.id)}"><p class="eyebrow">Redacted Slot</p><h3>${esc(slot.label)}</h3><blockquote>${graphSourceHTML(slot.context_preview)}</blockquote><div class="slot-source-actions"><button type="button" data-slot-source>Open source</button><a href="${esc(slotPermalink(slot))}">Link to slot</a><a href="${esc(slotPermalink(slot,true))}" data-slot-source-link>Link to source</a></div>${panel.incidentConnections(slot)}${slot.workbench_links.length?`<h4>Workbench</h4>${slot.workbench_links.map(row=>`<a class="slot-workbench-link" href="${esc(row.href)}">${esc(row.label)}</a>`).join('')}`:''}<details><summary>Source and navigation details</summary><p>${esc(slot.document_id)} / ${esc(slot.date)} / earlier PDF page ${esc(slot.source_page)}</p><p>${esc(placed)}</p><p>Connections identify literal visible context, not the hidden identity. Concealed wording and length are unavailable.</p><dl><dt>Slot ID</dt><dd>${esc(slot.id)}</dd><dt>Observed marker</dt><dd>${esc(slot.slot_id||'Unnumbered earlier mask')}</dd><dt>Source page</dt><dd>${esc(slot.canonical_page_id)}</dd><dt>Graph</dt><dd>${esc(refreshBinding.graph_run_id)}</dd><dt>Hierarchy</dt><dd>${esc(refreshBinding.hierarchy_run_id)}</dd></dl></details></section>`;
 }
 
 function slotContextInspectorHTML(panel,edge) {
@@ -277,7 +293,7 @@ function slotContextInspectorHTML(panel,edge) {
   if(!slot||!page||!proof?.text)throw Error('Exact base-visible source-context proof is unavailable. No relation was substituted.');
   const anchor=slot.anchors.find(row=>row.id===edge.target);
   const context=slot.context_preview;
-  return `<section class="slot-inspector" data-slot-context-edge="${esc(edge.id)}"><p class="eyebrow">Selected source-context connection / not a factual relationship</p><h3>${esc(slot.label)} &harr; ${esc(anchor?.label||proof.text)}</h3><p class="slot-boundary-notice">This dotted link says only that the vocabulary term is visible in this earlier source context. It does not connect the hidden identity to that term. Semantic: false. Eligible evidence: false. Weight: 0. No corroboration or native relationship count is added.</p><div class="edge-endpoints"><button data-inspect-entity="${esc(edge.source)}">${esc(slot.label)}</button><span>&harr;</span><button data-inspect-entity="${esc(edge.target)}">${esc(anchor?.label||proof.text)}</button></div><h4>Exact visible source term</h4><blockquote data-context-proof>${esc(proof.text)}</blockquote><p>Earlier transcript excerpt around the visible term, not a quote of concealed wording:</p><blockquote>${esc(context)}</blockquote><p>${esc(page.document_id)} / ${esc(page.date)} / earlier PDF page ${esc(page.source_page)}</p><button type="button" data-context-source>Open exact earlier context and opaque boundary</button><details><summary>Source-context provenance and coordinates</summary><dl><dt>Canonical earlier page</dt><dd>${esc(page.canonical_page_id)}</dd><dt>Visible-term coordinates</dt><dd>[${proof.start}, ${proof.end}) Unicode code points in normalized visible text</dd><dt>Normalized visible text SHA-256</dt><dd>${esc(page.text_sha256)}</dd><dt>Original marker-transport text SHA-256</dt><dd>${esc(page.transport_text_sha256)}</dd><dt>Match authority</dt><dd>${esc(proof.match_kind)} / lexical context only</dd><dt>Context edge ID</dt><dd>${esc(edge.id)}</dd></dl></details></section>`;
+  return `<section class="slot-inspector" data-slot-context-edge="${esc(edge.id)}"><p class="eyebrow">Selected source-context connection / not a factual relationship</p><h3>${esc(slot.label)} &harr; ${esc(anchor?.label||proof.text)}</h3><p class="slot-boundary-notice">This dotted link says only that the vocabulary term is visible in this earlier source context. It does not connect the hidden identity to that term. Semantic: false. Eligible evidence: false. Weight: 0. No corroboration or native relationship count is added.</p><div class="edge-endpoints"><button data-inspect-entity="${esc(edge.source)}">${esc(slot.label)}</button><span>&harr;</span><button data-inspect-entity="${esc(edge.target)}">${esc(anchor?.label||proof.text)}</button></div><h4>Exact visible source term</h4><blockquote data-context-proof>${graphSourceHTML(proof.text)}</blockquote><p>Earlier transcript excerpt around the visible term, not a quote of concealed wording:</p><blockquote>${graphSourceHTML(context)}</blockquote><p>${esc(page.document_id)} / ${esc(page.date)} / earlier PDF page ${esc(page.source_page)}</p><button type="button" data-context-source>Open exact earlier context and opaque boundary</button><details><summary>Source-context provenance and coordinates</summary><dl><dt>Canonical earlier page</dt><dd>${esc(page.canonical_page_id)}</dd><dt>Visible-term coordinates</dt><dd>[${proof.start}, ${proof.end}) Unicode code points in normalized visible text</dd><dt>Normalized visible text SHA-256</dt><dd>${esc(page.text_sha256)}</dd><dt>Original marker-transport text SHA-256</dt><dd>${esc(page.transport_text_sha256)}</dd><dt>Match authority</dt><dd>${esc(proof.match_kind)} / lexical context only</dd><dt>Context edge ID</dt><dd>${esc(edge.id)}</dd></dl></details></section>`;
 }
 
 async function openOpaqueSlotSource(slot,proof=null) {
@@ -295,12 +311,17 @@ async function openOpaqueSlotSource(slot,proof=null) {
     if(proof.canonical_page_id!==page.canonical_page_id||chars.slice(proof.start,proof.end).join('')!==proof.text)throw Error('Source-context coordinates do not match the earlier transcript.');
     spans.push({start:proof.start,end:proof.end,attribute:'data-visible-context-term'});
   }
-  let cursor=0,sourceHTML='';
+  let cursor=0;
   for(const span of spans.sort((a,b)=>a.start-b.start)){
     if(span.start<cursor)throw Error('Overlapping source-context markers are not supported.');
-    sourceHTML+=esc(chars.slice(cursor,span.start).join(''))+`<mark ${span.attribute}>${esc(chars.slice(span.start,span.end).join(''))}</mark>`;cursor=span.end;
+    span.text=chars.slice(span.start,span.end).join('');cursor=span.end;
   }
-  sourceHTML+=esc(chars.slice(cursor).join(''));
+  const sourceNode=graphSourceNode(page.text,spans);
+  for(const mark of sourceNode.querySelectorAll('mark')){
+    const span=spans.find(span=>String(span.start)===mark.dataset.rawStart&&String(span.end)===mark.dataset.rawEnd);
+    if(span)mark.setAttribute(span.attribute,'');
+  }
+  const sourceHTML=sourceNode.outerHTML;
   $('#cib-source-body').innerHTML=`<p class="slot-boundary-notice">Provenance and visible context, NOT semantic evidence for the concealed contribution. The highlighted opaque token is transport syntax, not a measured hidden-text extent. ${proof?'The other highlight is the exact visible lexical term; it is not a hidden identity.':''}</p><section class="cib-source-page active slot-source-page" data-cib-page="${esc(page.canonical_page_id)}"><header><b>Earlier source / PDF page ${esc(page.source_page)}</b></header><div class="slot-source-text">${sourceHTML}</div></section><details><summary>Earlier transcript audit</summary><p>Canonical page: ${esc(page.canonical_page_id)}</p><p>Normalized visible transcript SHA-256: ${esc(page.text_sha256)}</p><p>Original marker-transport SHA-256: ${esc(page.transport_text_sha256)}</p><p>Coordinates are Unicode code points in normalized visible text. Only existing opaque marker transport syntax was normalized to [REDACTED]. No concealed wording or span length was read.</p></details>`;
   $('[data-focal-opaque-slot]',drawer)?.scrollIntoView({block:'center'});
   const host=document.createElement('section');$('#cib-source-body').append(host);
@@ -1917,6 +1938,9 @@ class GraphPanel {
     const item=this.external||this.selected;
     this.inspector.hidden=!this.drawerOpen;
     if(!this.drawerOpen||!item)return;
+    for(const preview of $$('[data-cib-document] > span',this.inspector)){
+      const raw=preview.textContent;preview.dataset.originalText=raw;preview.replaceChildren(graphSourceNode(raw));
+    }
     const close=document.createElement('div');close.className='inspector-close-row';
     close.innerHTML='<span>Information &amp; sources</span><button type="button" data-close-inspector aria-label="Close information">Close</button>';
     close.querySelector('button').onclick=()=>this.closeInspector();
@@ -2099,8 +2123,8 @@ async function hydrateMapBrief(panel,item,element){
     const page=(source.pages||[]).find(p=>(!example.canonical_page_id||p.canonical_page_id===example.canonical_page_id)&&normalize(p.text).includes(normalize(example.evidence_quote)));
     if(!page)return;
     const summary=String(item.summary||'').replace(/\s+/g,' ').trim(),sentence=summary.match(/^[^;|.!?]+[.!?](?:\s|$)/)?.[0]?.trim()||summary;
-    if(sentence&&sentence.split(/\s+/).length<20&&!/[;|]/.test(sentence)&&normalize(page.text).includes(normalize(sentence))){element.textContent=sentence;element.dataset.descriptionSource='verified-source-sentence';}
-    else{const words=String(example.evidence_quote).replace(/[;|]+/g,',').replace(/\s+/g,' ').trim().split(' ');element.textContent='Source excerpt: '+words.slice(0,16).join(' ')+(words.length>16?'...':'');element.dataset.descriptionSource='verified-source-excerpt';}
+    if(sentence&&sentence.split(/\s+/).length<20&&!/[;|]/.test(sentence)&&normalize(page.text).includes(normalize(sentence))){element.dataset.originalText=sentence;element.replaceChildren(graphSourceNode(sentence));element.dataset.descriptionSource='verified-source-sentence';}
+    else{const words=String(example.evidence_quote).replace(/[;|]+/g,',').replace(/\s+/g,' ').trim().split(' '),raw='Source excerpt: '+words.slice(0,16).join(' ')+(words.length>16?'...':'');element.dataset.originalText=raw;element.replaceChildren(graphSourceNode(raw));element.dataset.descriptionSource='verified-source-excerpt';}
     element.title=`${example.document_id} / ${page.canonical_page_id}`;
   }catch(_error){/* Keep the factual fallback when a source cannot be verified. */}
 }
@@ -2427,7 +2451,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       state.pdfApiAvailable?"The frozen transcript supplies the release and PDF page. No PDF box coordinates are guessed; highlighted terms are text matches, not exact-offset entailment proofs.":"This frozen source transcript is available. Highlighted terms are text matches, not exact-offset entailment proofs; no PDF box coordinates are guessed.";
     const noPages='<section class="cib-source-page"><p>No canonical aligned transcript page is retained for this pair. No PDF page is inferred.</p></section>';
     // Only presentation is clipped, after the exact node/page/hash checks above.
-    const {renderSourceText}=await import('./source-inspection.js?v=20261128-balance1');
+    const {renderSourceText}=await import('./source-inspection.js?v=20261129-consistency3');
     if(revision!==state.sourceRequestRevision)return;
     const isCurrent=()=>revision===state.sourceRequestRevision&&drawer.classList.contains('open')&&drawer.getAttribute('aria-hidden')==='false';
     const renderPage=page=>{
@@ -2437,14 +2461,14 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       const header=document.createElement('header');
       header.innerHTML=`<b>${paired?'Original PDF page '+esc(page.source_page):'Source segment '+fmt(page.sequence_in_document)}</b><span>Transcript segment ${fmt(page.sequence_in_document)}</span>`;
       const anchors=selectedAnchor?[selectedAnchor]:graphSourceHighlightAnchors(page.text,terms,{slotId,revealText,markerSlotId});
-      const text=renderSourceText(page.text,anchors,{assertCurrent:isCurrent});
+      const text=renderSourceText(page.text,anchors,{assertCurrent:isCurrent,corpus:corpusId});
       const focalMarkers=slotId?[...page.text.matchAll(/\[\[REDACTION_SLOT:\d+:([^\]]+)\]\]/g)]
         .filter(match=>match[1]===markerSlotId).map(match=>match[0]):[];
       const decorate=()=>{
         if(!isCurrent())return;
         for(const mark of text.querySelectorAll('.source-highlight-text mark')){
           if(selectedAnchor)mark.classList.add('source-quotation');
-          if(focalMarkers.some(marker=>mark.textContent.includes(marker))){mark.classList.add('focal-source-slot');mark.dataset.focalSlot=markerSlotId;}
+          if(focalMarkers.some(marker=>(mark.dataset.originalText||mark.textContent).includes(marker))){mark.classList.add('focal-source-slot');mark.dataset.focalSlot=markerSlotId;}
         }
       };
       decorate();text.addEventListener('click',event=>{if(event.target.closest('[data-testid=source-full-highlight]'))decorate();});
@@ -3031,7 +3055,7 @@ function renderRedactionNavigator() {
   const attachment=isRelation
     ? "The answer contributes one relation between two nodes already visible in the earlier graph, so a dashed mystery edge is defensible."
     : `The mystery node inherits this Community from the named visible context anchor. ${fmt((row.investigative_leads||[]).length)} dashed red strings expose bounded adjacent, same-page, same-document, and one-hop search directions; none is treated as a semantic relation or scored evidence.`;
-  detail.innerHTML=`<p class="eyebrow">${esc(groupLabel)} ${fmt(state.redactionIndex+1)} of ${fmt(records.length)}</p><h3>${esc(title)}</h3><div class="redaction-meta"><span>${fmt(row.answer_word_count)} answer words</span><span>${esc(row.document_id)}</span><span>earlier p. ${fmt(row.earlier_page)}</span><span>later p. ${fmt(row.later_page)}</span></div><blockquote>${esc(row.context_preview||"Visible context is retained in the source transcript.")}</blockquote><p>${esc(attachment)}</p>`;
+  detail.innerHTML=`<p class="eyebrow">${esc(groupLabel)} ${fmt(state.redactionIndex+1)} of ${fmt(records.length)}</p><h3>${esc(title)}</h3><div class="redaction-meta"><span>${fmt(row.answer_word_count)} answer words</span><span>${esc(row.document_id)}</span><span>earlier p. ${fmt(row.earlier_page)}</span><span>later p. ${fmt(row.later_page)}</span></div><blockquote>${graphSourceHTML(row.context_preview||"Visible context is retained in the source transcript.")}</blockquote><p>${esc(attachment)}</p>`;
 }
 
 async function loadRedactionNavigatorData() {
@@ -3178,7 +3202,7 @@ async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
       const id=p.id||p.canonical_page_id;if(seen.has(id))continue;seen.add(id);
       if(!eligible(p)||await digest(p.text)!==(p.source_sha256||p.page_sha256))throw Error('An additional source segment failed verification.');
       const selected=id===proof.canonical_page_id,chars=Array.from(p.text),info=registeredLaterPageInfo(p)||registeredSuppliedPageInfo(p),number=info?.physical_page||p.earlier_page||p.physical_page;
-      html+='<h3>'+(info?esc(info.release)+' edition / ':'')+(number?'Page '+esc(number):'Source segment')+'</h3><pre>'+(selected?esc(chars.slice(0,proof.start).join(''))+'<mark class="source-quotation" data-original-text="'+esc(proof.text)+'">'+esc(chars.slice(proof.start,proof.end).join(''))+'</mark>'+esc(chars.slice(proof.end).join('')):esc(chars.join('')))+'</pre>';
+      html+='<h3>'+(info?esc(info.release)+' edition / ':'')+(number?'Page '+esc(number):'Source segment')+'</h3><pre>'+(selected?guideVerifiedSourceMarkup(p.text,proof.start,proof.end,'').html:graphSourceHTML(p.text))+'</pre>';
     }
     if(!seen.has(proof.canonical_page_id))throw Error('The selected source is missing from its document inventory.');
     if(epoch!==guideSourceEpoch)return;
@@ -3691,7 +3715,7 @@ function renderStudyInspector(){
   const selected=panel.selected||c.nodes.find(n=>n.id===c.focus_id),edge=selected?.source?selected:null;
   const node=edge?null:g.inspectedCaseNode?.id===selected?.id?g.inspectedCaseNode:selected;
   const proofs=edge?.citations||node?.citations||[];
-  panel.inspector.innerHTML='<div class="inspector-section"><p class="eyebrow">'+(edge?'Source connection':'Case source node')+'</p><h3>'+esc(edge?.relation||node?.label||'Selected source')+'</h3><p>'+esc(edge?'An eligible source connection, not entailment of the analyst query.':node?.type||'Saved state')+'</p><p>Exact source graph; no identity join to the separate overview.</p>'+proofs.map((p,i)=>'<button type="button" data-case-source-proof="'+i+'">'+esc(p.document_id)+' / '+esc(p.date)+'</button><p>'+esc(p.text)+'</p>').join('')+(!proofs.length?'<p>Recorded membership is navigation, not a historical assertion.</p>':'')+'</div>';
+  panel.inspector.innerHTML='<div class="inspector-section"><p class="eyebrow">'+(edge?'Source connection':'Case source node')+'</p><h3>'+esc(edge?.relation||node?.label||'Selected source')+'</h3><p>'+esc(edge?'An eligible source connection, not entailment of the analyst query.':node?.type||'Saved state')+'</p><p>Exact source graph; no identity join to the separate overview.</p>'+proofs.map((p,i)=>'<button type="button" data-case-source-proof="'+i+'">'+esc(p.document_id)+' / '+esc(p.date)+'</button><p>'+graphSourceHTML(p.text)+'</p>').join('')+(!proofs.length?'<p>Recorded membership is navigation, not a historical assertion.</p>':'')+'</div>';
   $$('[data-case-source-proof]',panel.inspector).forEach(b=>b.onclick=()=>openStudySource(proofs[Number(b.dataset.caseSourceProof)]).catch(error=>{g.error=error.message;renderGuideStatus();}));
 }
 async function inspectStudyNode(id){
@@ -3710,14 +3734,27 @@ function inspectStudyEdge(edge){
 
 function guideVerifiedSourceMarkup(text,start,end,wording){
   const chars=Array.from(text),quote=chars.slice(start,end).join(''),literal=String(wording||'');
-  let cursor=0,body='',matches=0;
+  const partitions=[],matched=[];let cursor=start;
+  const opaque=graphSourcePresentation.presentationTokens(text,{corpus:corpusId}).filter(token=>token.kind!=='text');
   const word=char=>/[\p{L}\p{N}_]/u.test(char||'');
   if(literal)for(let index=quote.indexOf(literal);index>=0;index=quote.indexOf(literal,index+literal.length)){
     if(word(literal[0])&&word(quote[index-1])||word(literal.at(-1))&&word(quote[index+literal.length]))continue;
-    body+=esc(quote.slice(cursor,index))+'<mark class="proposed-wording">'+esc(literal)+'</mark>';cursor=index+literal.length;matches++;
+    const a=start+Array.from(quote.slice(0,index)).length,b=a+Array.from(literal).length;
+    if(opaque.some(token=>a<token.end&&b>token.start))continue;
+    if(a>cursor)partitions.push({start:cursor,end:a,text:chars.slice(cursor,a).join('')});
+    const span={start:a,end:b,text:literal};partitions.push(span);matched.push(span);cursor=b;
   }
-  body+=esc(quote.slice(cursor));
-  return {html:esc(chars.slice(0,start).join(''))+'<mark class="source-quotation">'+body+'</mark>'+esc(chars.slice(end).join('')),matches};
+  if(cursor<end)partitions.push({start:cursor,end,text:chars.slice(cursor,end).join('')});
+  const host=graphSourceNode(text,partitions),marks=[...host.querySelectorAll('mark')];
+  if(!marks.length)throw Error('The raw source quotation is not renderable.');
+  const outer=document.createElement('mark');outer.className='source-quotation';outer.dataset.originalText=quote;
+  outer.dataset.rawStart=String(start);outer.dataset.rawEnd=String(end);marks[0].before(outer);
+  for(const mark of marks){
+    if(matched.some(span=>String(span.start)===mark.dataset.rawStart&&String(span.end)===mark.dataset.rawEnd)){
+      mark.classList.add('proposed-wording');outer.append(mark);
+    }else{outer.append(...mark.childNodes);mark.remove();}
+  }
+  return {html:host.outerHTML,matches:matched.length};
 }
 
 async function openStudySource(citation,{manual=true}={}) {
@@ -4319,6 +4356,7 @@ function renderExplorationBinding(params=pageParams) {
 async function init() {
   try {
     await kgSearchReady;
+    await graphSourcePresentationReady;
     const bindingResponse=await fetch(viewerBindingURL(),{cache:"no-store"});
     if(!bindingResponse.ok)throw new Error("The frozen full-corpus viewer binding is unavailable");
     refreshBinding=await bindingResponse.json();

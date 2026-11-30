@@ -1,8 +1,9 @@
 // Historical contextual studies only; never current native/condition/report DTOs.
 import {parseRaw, hash, check, same} from './r-contract.js';
 import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-balance1';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261128-balance1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261129-consistency3';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261129-consistency3';
+import {renderPresentationText} from './workbench-text.js';
 
 export const RECOVERY_STUDIES_VERSION = 'historical-recovery-study-reader/1';
 export const RECOVERY_STUDIES_MANIFEST = Object.freeze({
@@ -335,7 +336,10 @@ export function renderRecoveryStudy(handle,options){
       const note=document.createElement('p');note.className='sw-note';
       note.textContent='No saved Analyst Summary exists for this exact method. Generation and verified attachment are pending.';host.append(note);}});
   if(options.includeInput!==false){
-    const input=options.stage('01','Input','Source input'),text=document.createElement('pre');text.className='sw-copy';text.textContent=handle.case.query;
+    const input=options.stage('01','Input','Source input'),text=document.createElement('div');text.className='sw-copy query-block';
+    text.dataset.originalText=handle.case.query;
+    if(typeof options.renderInput==='function')options.renderInput(text,handle.case);
+    else text.append(renderPresentationText(handle.case.query,{corpus:handle.case.corpus,focalMarker:handle.case.focal_marker}));
     input.body.append(text);
     if(typeof options.onOrigin==='function'){
       const button=document.createElement('button');button.type='button';button.className='sw-button';button.textContent='Origin';button.dataset.testid='recovery-origin-open';

@@ -16,6 +16,11 @@ fusion help select documents. Within those documents, fact-by-fact passage
 nominations share inspection opportunities. These retrieval ranks select what
 to inspect; they do not enter the final source-alignment formula below.
 
+For Redaction, the bounded assessment set combines four leading retrieval pages
+with four focal-sentence BM25 choices from different documents where possible.
+All choices come from the already admitted eligible pool. Whole-page byte limits
+can reduce the final count. This is a discovery rule, not evidence of support.
+
 Source dates, release visibility, document exclusions and handling restrictions
 constrain the available evidence. An exact quotation must replay against its
 recorded source text. Graph inspection follows the extraction linked to that
@@ -72,11 +77,18 @@ Source-assessed candidate priority is:
 
     priority = (C + 0.99 * A) / 3
 
-C is 2 for accepted direct source support, 1 for inferential context and 0 for
-unresolved, held or conflicting evidence. This makes accepted direct support
-rank above contextual suggestions. Candidates are ordered by descending
-priority, with a stable identifier tie-break. Equal calculated scores remain
-equal; the interface does not invent differences.
+C is 2 for accepted direct source support, 1 for reviewed inferential context and
+0 for an independently reviewed open option without episode-level corroboration.
+An open option still needs a source-derived phrase, a compatible insertion,
+relevant context, exact quotations and no observed material conflict. It is not
+an accepted answer. Held, invalid, conflicting and no-information assessments
+are not promoted into open options or displayed as accepted candidates.
+
+This makes direct support rank above context, and context above open options.
+Candidates are ordered by descending priority, with a stable identifier
+tie-break. Equal calculated scores remain equal; the interface does not invent
+differences. The same formula and separate source/recovery distinctions apply
+to saved examples and new Live runs using this processor.
 
 Source support, insertion fit and recovery of the concealed wording are
 different judgments. A well-supported candidate need not reproduce the complete

@@ -37,6 +37,73 @@ class MemoryReader(Reader):
         self.pieces.cache_clear()
         self.db.close()
 
+
+SOURCE_DRAWER_DISPLAY_VERIFY = r'''async ({proof,corpus})=>{
+ const check=(v,t)=>{if(!v)throw Error('Saved source drawer: '+t);};
+ const drawer=document.querySelector('#study-guide-drawer'),quote=drawer?.querySelector('.source-quotation');
+ const page=quote?.closest('.presentation-text'),raw=page?.dataset.originalText;
+ check(typeof raw==='string'&&quote?.dataset.originalText===proof.text,'exact raw quotation/page required');
+ for(const [key,value]of [['page',proof.canonical_page_id],['hash',proof.page_sha256],['start',proof.start],['end',proof.end]])
+   check(drawer.dataset['proof'+key[0].toUpperCase()+key.slice(1)]===String(value),'source '+key+' differs');
+ const chars=Array.from(raw);
+ check(Number.isSafeInteger(proof.start)&&Number.isSafeInteger(proof.end)&&proof.start>=0&&proof.start<proof.end&&
+   proof.end<=chars.length&&chars.slice(proof.start,proof.end).join('')===proof.text&&
+   quote.dataset.rawStart===String(proof.start)&&quote.dataset.rawEnd===String(proof.end),'raw code-point span differs');
+ const canonical=JSON.stringify(raw).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)))].map(v=>v.toString(16).padStart(2,'0')).join('');
+ check(/^[a-f0-9]{64}$/.test(proof.page_sha256)&&hash===proof.page_sha256,'full raw source page hash differs');
+ const {renderPresentationText}=await import('./workbench-text.js');
+ const expected=renderPresentationText(raw,{corpus,anchors:[{start:proof.start,end:proof.end,text:proof.text}]});
+ const selected=expected.querySelector('mark');
+ check(selected?.dataset.originalText===proof.text&&quote.textContent===selected.textContent,'full-page-context formatter differs');
+ return true;
+}'''
+
+LEGACY_SOURCE_QUOTE_DISPLAY_VERIFY = r'''async (node,{caseInfo,atoms})=>{
+ const check=(v,t)=>{if(!v)throw Error('Legacy source quotation: '+t);};
+ const {presentationText,presentationNames}=await import('./workbench-text.js');
+ const {renderExactQuotation,exactExcerpt}=await import('./workbench-evidence-details.js?v=20261129-consistency3');
+ const exact=node.querySelector(':scope > .exact-quotation'),preview=exact?.querySelector('[data-testid=quotation-preview]');
+ const full=exact?.querySelector('.full-quotation blockquote'),original=exact?.dataset.originalText;
+ check(typeof original==='string'&&original.length>0&&preview,'nonempty original raw quotation/preview required');
+ const options={corpus:caseInfo.corpus,focalMarker:caseInfo.focal_marker||'',
+   names:presentationNames([caseInfo.query,...atoms.map(atom=>atom.text)])};
+ const expected=renderExactQuotation(original,{formatText:text=>presentationText(text,options)}),bounded=exactExcerpt(original);
+ check(preview.dataset.originalText===bounded.text&&Array.from(bounded.text).length<=400&&
+   (bounded.text.match(/\S+/gu)||[]).length<=60,'raw bounded preview differs');
+ check(preview.textContent===expected.querySelector('[data-testid=quotation-preview]').textContent,'preview formatter differs');
+ check(bounded.truncated?full?.dataset.originalText===original&&full.textContent===expected.querySelector('.full-quotation blockquote').textContent:
+   full===null,'full raw quotation/formatter differs');
+ return {visible:full?.textContent??preview.textContent,original,preview:preview.textContent};
+}'''
+
+LEGACY_SOURCE_PAGE_DISPLAY_VERIFY = r'''async (node,{caseInfo,atoms,page,quoted})=>{
+ const check=(v,t)=>{if(!v)throw Error('Legacy source page: '+t);};
+ const raw=page.text,section=node.closest('.transcript-segment'),view=node.querySelector('.presentation-text');
+ const id=page.canonical_page_id||page.id,hash=page.source_sha256||page.page_sha256;
+ check(typeof raw==='string'&&node.dataset.originalText===raw&&view?.dataset.originalText===raw,'full raw source page differs');
+ check(section?.dataset.sourceId===id&&section.dataset.sourceSelected==='true'&&section.dataset.proofHash===hash,'source identity/hash differs');
+ const canonical=JSON.stringify(raw).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ const actualHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)))].map(v=>v.toString(16).padStart(2,'0')).join('');
+ check(/^[a-f0-9]{64}$/.test(hash)&&actualHash===hash,'full raw source page hash differs');
+ const start=Number(section.dataset.proofStart),end=Number(section.dataset.proofEnd),chars=Array.from(raw);
+ check(String(start)===section.dataset.proofStart&&String(end)===section.dataset.proofEnd&&
+   Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<end&&end<=chars.length&&
+   typeof quoted==='string'&&quoted.length>0&&chars.slice(start,end).join('')===quoted,'exact raw code-point proof differs');
+ const {renderPresentationText,presentationNames}=await import('./workbench-text.js');
+ // Source pages use textPresentationOptions, not the input's focal-marker option.
+ const options={corpus:caseInfo.corpus,names:presentationNames([caseInfo.query,...atoms.map(atom=>atom.text)])};
+ const expected=renderPresentationText(raw,{...options,anchors:[{start,end,text:quoted}]});
+ check(view.textContent===expected.textContent&&node.textContent===expected.textContent,'full-page formatter differs');
+ const marks=[...node.querySelectorAll('mark')],wanted=[...expected.querySelectorAll('mark')];
+ check(marks.length===wanted.length&&marks.length>0,'complete source highlight count differs');
+ marks.forEach((mark,i)=>{
+   for(const key of ['originalText','rawStart','rawEnd'])check(mark.dataset[key]===wanted[i].dataset[key],'raw highlight '+key+' differs');
+   check(mark.textContent===wanted[i].textContent,'full-page-context highlight formatter differs');
+ });
+ return {raw_marks:marks.map(mark=>mark.dataset.originalText)};
+}'''
+
 ARCHIVED_PINS = {
     'swedish-scoped-study-v04.json': '2d239fbce042a2a71323c11fd48bf9f3451660bd82cc40c847d28fa3a65abbae',
     'swedish-scoped-first-v03.json': 'bbd8769c9fe1f773e4cb04acd27ced561ac486403baebda1a2e179058d93b0f0',
@@ -662,9 +729,7 @@ def main():
                         assert drawer.get_attribute('data-proof-' + key) == quote.get_attribute('data-proof-' + key)
                     source_quote = drawer.locator('.source-quotation')
                     assert source_quote.get_attribute('data-original-text') == proof['text']
-                    assert source_quote.text_content().translate(ascii_lower) == proof['text'].translate(ascii_lower)
-                    if saved['case']['corpus'] == 'cib':
-                        assert source_quote.text_content() == proof['text']
+                    page.evaluate(SOURCE_DRAWER_DISPLAY_VERIFY, dict(proof=proof, corpus=saved['case']['corpus']))
                     row.update(source_only=not bool(true), opens_immediately=True, raw_records=len(steps),
                         presentation_actions=len(actions), actual_saved_node_ids_checked=list(actual),
                         actual_graph_connection_calls=graph_calls, unchanged_edge_call_arguments=True,
@@ -882,21 +947,12 @@ def main():
                     ascii_lower = str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
                     quote_rows = []
                     for q in quotes.all():
-                        values=q.evaluate('''node=>{
-                          const preview=node.querySelector('[data-testid=quotation-preview]');
-                          const first=preview||node.querySelector('blockquote');
-                          const full=node.querySelector('.full-quotation blockquote');
-                          return {visible:full?.textContent??first?.textContent,
-                            original:first?.dataset.originalText??full?.textContent??first?.textContent,
-                            preview:preview?.textContent??null};
-                        }''')
+                        values=q.evaluate(LEGACY_SOURCE_QUOTE_DISPLAY_VERIFY, dict(caseInfo=case, atoms=display['plan']['atoms']))
                         visible,original=values['visible'],values['original']
                         assert isinstance(values['preview'],str), 'Bounded quotation preview missing'
                         assert visible.startswith(values['preview'])
                         assert len(values['preview'])<=400 and len(values['preview'].split())<=60
                         assert isinstance(original,str) and original
-                        assert original.translate(ascii_lower)==visible.translate(ascii_lower), 'Reader changed source content beyond ASCII letter case'
-                        if case['corpus']=='cib':assert original==visible, 'CIB quotations must remain unchanged'
                         quote_rows.append((q.get_attribute('data-source-id'), original))
                     witnesses = [*known_refs, *(ref for trace in traces.get(case['case_id'], []) for step in trace['steps'] for ref in step['source_refs'])]
                     for page_id, text in quote_rows:
@@ -914,16 +970,17 @@ def main():
                             button.click()
                         source_view=page.get_by_test_id('source-document')
                         assert source_view.get_attribute('data-original-text')==source_page['text']
-                        assert source_view.text_content().translate(ascii_lower)==source_page['text'].translate(ascii_lower)
-                        if case['corpus']=='cib':assert source_view.text_content()==source_page['text']
+                        source_display=source_view.evaluate(LEGACY_SOURCE_PAGE_DISPLAY_VERIFY,
+                            dict(caseInfo=case, atoms=display['plan']['atoms'], page=source_page, quoted=quoted))
                         assert page.locator('#detail-drawer .transcript-segment').count() >= 1
                         if quoted != source_page['text']:
                             expect(page.locator('#detail-drawer .source-document mark')).not_to_have_count(0)
                             marks=page.locator('#detail-drawer .source-document mark').all()
+                            assert len(marks)==len(source_display['raw_marks'])
                             raw_marks=[]
-                            for mark in marks:
+                            for index,mark in enumerate(marks):
                                 raw=mark.get_attribute('data-original-text')
-                                assert isinstance(raw,str) and raw.translate(ascii_lower)==mark.text_content().translate(ascii_lower)
+                                assert isinstance(raw,str) and raw==source_display['raw_marks'][index]
                                 raw_marks.append(raw)
                             assert quoted in ''.join(raw_marks)
                         else:

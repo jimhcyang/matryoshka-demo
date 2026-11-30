@@ -1,5 +1,7 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261128-balance1';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261129-consistency3';
+import {presentationText,presentationNames} from './workbench-text.js';
+import {compactSourceGroups} from './workbench-evidence-layout.js';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 
@@ -50,10 +52,11 @@ export function documentDirectionTotals(units) {
 
 // Shared by saved, recovery and Live views. This renders the supplied decision;
 // evidence totals explain it but never select a winner or change an assessment.
-export function renderLocalVerdict({task, summary = {}, candidates = [], units = [], body} = {}) {
+export function renderLocalVerdict({task, summary = {}, candidates = [], units = [], body, formatText = presentationText} = {}) {
   const host = node('section', null, 'standard-workbench sw-hero sw-local-verdict');
   host.dataset.testid = 'standard-summary'; host.dataset.task = task;
   host.dataset.tone = summary.tone || 'unresolved';
+  if(summary.title)host.dataset.recordedTitle=summary.title;
   host.setAttribute('aria-label', 'Local Verdict');
   host.append(node('h2', 'Local Verdict', 'sw-kicker'));
   const complete = units.filter(unit => unit.complete === true).length;
@@ -63,16 +66,15 @@ export function renderLocalVerdict({task, summary = {}, candidates = [], units =
   const sourceBacked = top?.evidenceState === 'DIRECT_TARGET_SOURCE' && top.label === 'Evidence-backed source suggestion' ||
     top?.evidenceState === 'DIRECT_SOURCE_APPROVED' && top.label === 'Evidence-backed suggestion';
   const contextual = ['INFERENTIAL_CONTEXT', 'CONTEXT_ONLY'].includes(top?.evidenceState) || /context/i.test(top?.label || '');
-  const conclusion = task === 'redaction' ? summary.recommendation?.text ? 'Recommend: ' + summary.recommendation.text :
+  const conclusion = summary.analysis_incomplete===true ? 'Analysis incomplete' : task === 'redaction' ? summary.recommendation?.text ? 'Recommend: ' + summary.recommendation.text :
     top ? sourceBacked ? 'Evidence-backed leading suggestion' : contextual ? 'Contextual lead; no evidence-backed answer' : 'Leading suggestion' : 'Abstain' :
     task === 'hypothesis' ? ({mixed:'Mixed evidence',supported:'Supported',opposed:'Opposed'})[summary.tone] || 'Insufficient evidence' :
     units.length && complete === units.length && summary.tone === 'supported' ? 'Reconstructible' : complete > 0 ? 'Partially reconstructible' : 'Insufficient evidence';
   const title = node('h3', conclusion); title.dataset.testid = 'local-verdict-title'; host.append(title);
-  if (summary.title && summary.title !== conclusion) host.append(node('p', summary.title, 'sw-result-label'));
   if (task === 'redaction') {
     if (recommendation) host.append(node('p', 'Recorded evidence gate passed for this fill.', 'sw-note'));
     else if (top) {
-      host.append(node('p', (sourceBacked ? '' : 'Top saved fill: ') + top.fill, 'sw-verdict-lead'));
+      host.append(node('p', (sourceBacked ? '' : 'Top saved fill: ') + formatText(top.fill), 'sw-verdict-lead'));
       host.append(node('p', top.label || 'The saved rank is not an acceptance decision.', 'sw-result-label'));
     } else host.append(node('p', 'No fill was retained for this reading.', 'sw-note'));
     host.append(node('p', 'Recorded indices order suggestions within their stated recipe; they are not correctness probabilities.', 'sw-note'));
@@ -132,7 +134,7 @@ export function renderStandardWorkbench(options) {
     fillRanks.set(candidate.fill, fillRanks.has(candidate.fill) ? null : candidate.rank);
   }
   const format = value => {
-    const text = options.formatText ? options.formatText(String(value)) : String(value);
+    const text = options.formatText ? options.formatText(String(value)) : presentationText(value,{corpus:caseInfo.corpus,focalMarker:caseInfo.focal_marker,names:presentationNames([caseInfo.query,...facts.map(f=>f.text)])});
     require(typeof text === 'string', 'formatText must return plain text');
     return text;
   };
@@ -213,7 +215,7 @@ export function renderStandardWorkbench(options) {
     }
   }
 
-  const hero = renderLocalVerdict({task, summary, candidates, units});
+  const hero = renderLocalVerdict({task, summary, candidates, units, formatText:format});
 
   const plan = makeStage('02', 'Facts to look for', 'Input');
   plan.body.append(node('p', 'Input assertions, not established facts.', 'sw-note'));
@@ -256,6 +258,7 @@ export function renderStandardWorkbench(options) {
   map.body.append(mapHost);
   const sources = makeStage('04', 'Selected evidence', 'Sources');
   const sourceCards = node('div', null, 'sw-source-list');
+  let sourceCardIndex=0;
   const sourceCard = (group, related = false) => {
     const {proof} = group, card = node('article', null, 'sw-source');
     card.dataset.testid = related ? 'standard-related-source-card' : 'standard-source-card';
@@ -263,7 +266,7 @@ export function renderStandardWorkbench(options) {
     card.dataset.palette = roles.palette; card.dataset.primaryRole = roles.primary;
     card.dataset.directions = [...group.directions].join(' ');
     const line = [...group.names, factLabels([...group.atomIds])].filter(Boolean).join(' / ');
-    const roleId = id + '-source-role-' + (groups.size + relatedGroups.size) + '-' + [...groups.values(), ...relatedGroups.values()].indexOf(group);
+    const roleId = id + '-source-role-' + sourceCardIndex++;
     card.setAttribute('aria-label', (line || 'Selected source') + ': ' + roles.description);
     card.setAttribute('aria-describedby', roleId);
     const header = node('header', null, 'sw-source-header');
@@ -277,7 +280,7 @@ export function renderStandardWorkbench(options) {
     card.append(header);
     const primaryLabel = value => ({support:'Support',oppose:'Opposition',context:'Context',mixed:'Support and opposition',unspecified:'Role not recorded'})[value];
     const role = node('p', primaryLabel(roles.primary), 'sw-source-role'); role.id = roleId;
-    card.append(role);
+    header.append(role);
     const content = node('div', null, 'sw-source-content');
     content.tabIndex = 0; content.setAttribute('role', 'region');
     content.setAttribute('aria-label', 'Complete quotation and qualifications; scroll for full text');
@@ -289,7 +292,6 @@ export function renderStandardWorkbench(options) {
       const label = task === 'redaction' ? 'Fill #' + rank : labels.get(owner) || owner;
       ownerLabels.append(node('p', label + ': ' + primaryLabel(evidenceRoles(directions).primary), 'sw-source-role'));
     }
-    if (ownerLabels.childElementCount) content.append(ownerLabels);
     const rawRoles = node('details', null, 'sw-all-roles'); rawRoles.append(node('summary', 'All recorded roles'));
     for (const [owner, directions] of group.roles) rawRoles.append(node('p', (labels.get(owner) || owner) + ': ' + evidenceRoles(directions).description, 'sw-source-role'));
     if (!group.roles.size) rawRoles.append(node('p', roles.description, 'sw-source-role'));
@@ -297,23 +299,38 @@ export function renderStandardWorkbench(options) {
     quote.dataset.testid = 'used-source-quote';
     quote.dataset.sourceId = proof.canonical_page_id ?? proof.page_id;
     quote.dataset.documentId = proof.document_id ?? proof.docid ?? '';
-    quote.append(renderExactQuotation(proof.text, {onInspect: typeof options.onSource === 'function' ? () => options.onSource(proof) : null, assertCurrent: current, inspectHost: quote}));
+    quote.append(renderExactQuotation(proof.text, {formatText:format,onInspect: typeof options.onSource === 'function' ? () => options.onSource(proof) : null, assertCurrent: current, inspectHost: quote,showInspectButton:false}));
     content.append(quote);
+    if (ownerLabels.childElementCount) content.append(ownerLabels);
     content.append(rawRoles);
-    for (const qualification of group.qualifications) content.append(node('p', qualification, 'sw-qualification'));
+    if(group.contained?.length){
+      const contained=node('details',null,'sw-contained-spans');contained.append(node('summary','Additional selected spans ('+group.contained.length+')'));
+      for(const own of group.contained){
+        const holder=node('div',null,'sw-quote');holder.dataset.testid='used-source-quote';
+        holder.dataset.sourceId=own.canonical_page_id??own.page_id;holder.dataset.documentId=own.document_id??own.docid??'';
+        holder.append(renderExactQuotation(own.text,{formatText:format,onInspect:typeof options.onSource==='function'?()=>options.onSource(own):null,assertCurrent:current,inspectHost:holder,showInspectButton:false}));
+        contained.append(holder);
+      }
+      content.append(contained);
+    }
+    if(group.qualifications.size){
+      const qualifications=node('details',null,'sw-source-qualifications');qualifications.append(node('summary','Full qualifications'));
+      for (const qualification of group.qualifications) qualifications.append(node('p', format(qualification), 'sw-qualification'));
+      content.append(qualifications);
+    }
     card.append(content);
     const page = proof.earlier_page ?? proof.physical_page ?? proof.page;
     card.append(node('footer', [proof.document_id ?? proof.docid, proof.date, page != null ? 'Page ' + page : proof.canonical_page_id ?? proof.page_id].filter(Boolean).join(' / ')));
     return card;
   };
-  for (const group of groups.values()) sourceCards.append(sourceCard(group));
+  for (const group of compactSourceGroups([...groups.values()])) sourceCards.append(sourceCard(group));
   sources.body.append(sourceCards.childElementCount ? sourceCards : node('p', 'No selected source quotes were supplied.', 'sw-note'));
   if (relatedGroups.size) {
     const related = node('details', null, 'sw-related-context');
     related.dataset.testid = 'standard-related-context';
     related.append(node('summary', 'Related context (' + relatedGroups.size + ')'));
     const relatedCards = node('div', null, 'sw-source-list');
-    for (const group of relatedGroups.values()) relatedCards.append(sourceCard(group, true));
+    for (const group of compactSourceGroups([...relatedGroups.values()])) relatedCards.append(sourceCard(group, true));
     related.append(relatedCards); sources.body.append(related);
   }
 
@@ -397,7 +414,7 @@ export function renderStandardWorkbench(options) {
     } else {
       const recordedIndex = redaction ? recordedSourceIndexPresentation(item.recordedIndex) : null;
       const points = redaction ? recordedIndex ?? rankingPointsPresentation(item.rankingPoints) : null;
-      if (redaction && !points) card.append(node('p', 'No comparable ranking points', 'sw-note'));
+      if (redaction && !points) card.append(node('p', 'A verified score recipe was not supplied for this fill.', 'sw-note'));
       else card.append(score(redaction ? points.value : item.score, redaction ? points.label : 'Recorded source index', redaction ? points.range : item.scoreRange ?? options.scoreRange));
       if (points) {
         card.append(node('p', 'Recipe: ' + points.method, 'sw-note'));

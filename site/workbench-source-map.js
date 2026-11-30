@@ -1,5 +1,5 @@
 // A presentation of recorded source accounts, never a new retrieval certificate.
-import {mountEvidenceMap} from './evidence-map.js?v=20261128-balance1';
+import {mountEvidenceMap} from './evidence-map.js?v=20261129-consistency3';
 
 export function mountSourceAccountMap(host,{data,onSource,onDetails,formatText,assertCurrent}){
   assertCurrent();const map=data.map;

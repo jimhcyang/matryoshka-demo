@@ -8,33 +8,38 @@ import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,
 import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js';
 import {counterPolicyNotice} from './counter-policy-ui.js';
 import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js';
-import {mountEvidenceMap} from './evidence-map.js?v=20261128-balance1';
+import {mountEvidenceMap} from './evidence-map.js?v=20261129-consistency3';
 import {loadSourceLookups} from './source-lookups-v1.js';
-import {loadReaderCasing,readerText} from './reader-casing.js';
-import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261128-balance1';
+import {loadReaderCasing} from './reader-casing.js';
+import {presentationText,presentationNames,presentationTokens,renderPresentationText} from './workbench-text.js';
+import {applyPresentationStarters} from './workbench-presentation-config.js';
+import {nativeScorePresentation} from './workbench-score-presentation.js';
+import {compactSourceGroups} from './workbench-evidence-layout.js';
+import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261129-reference2';
+import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261129-consistency3';
 import originPageLocators from './source-pdf-locators.js';
 import {inputOriginPDFLocators} from './input-origin-locators.js';
-import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261128-balance1';
-import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261128-balance1';
-import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261128-balance1';
-import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261128-balance1';
-import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261128-balance1';
-import {showWorkbenchPDFs} from './workbench-pdf.js';
+import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261129-consistency3';
+import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261129-consistency3';
+import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261129-consistency3';
+import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261129-consistency3';
+import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261129-consistency3';
+import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261129-pdf2';
 import {savedReserveCandidates} from './workbench-reserves.js';
 import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js';
 import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js';
 import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js';
 import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js';
-import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261128-balance1';
+import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261129-consistency3';
 import {renderSavedSourceDigest} from './workbench-saved-digest.js';
-import {renderStandardSourceWorkspace} from './workbench-source-presentation.js?v=20261128-balance1';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261128-balance1';
-import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261128-balance1';
-import {renderLocalVerdict} from './workbench-standard-view.js?v=20261128-balance1';
-import {mountEvidenceInspection} from './workbench-kg-inspection-host.js?v=20261128-balance1';
-import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,recoverySourcePacket,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261128-balance1';
-import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261128-balance1';
-import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261128-balance1';
+import {renderStandardSourceWorkspace} from './workbench-source-presentation.js?v=20261129-consistency3';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261129-consistency3';
+import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261129-consistency3';
+import {renderLocalVerdict} from './workbench-standard-view.js?v=20261129-consistency3';
+import {mountEvidenceInspection} from './workbench-kg-inspection-host.js?v=20261129-navigation2';
+import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261129-consistency3';
+import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261129-consistency3';
+import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261129-consistency3';
 await loadReaderCasing();
 const $ = selector => document.querySelector(selector);
 const list = value => Array.isArray(value) ? value : [];
@@ -227,6 +232,7 @@ async function loadPublishedFreshCatalog(){
     for(const [corpus,backgrounds]of Object.entries(state.casebook.backgrounds))state.casebook.backgrounds[corpus]=backgrounds.map(item=>
       item.case_id===entry.original_case_id?{...item,case_id:entry.case.case_id}:item);
   }
+  state.casebook=applyPresentationStarters(state.casebook,publication,state.freshRows);
   for(const original of freshPublicationOriginals(publication)){
     const entry=publication.entries.find(item=>item.original_case_id===original.case.case_id);
     if(!entry)continue; // Only explicitly approved fresh results become active rows.
@@ -264,38 +270,90 @@ function button(text,fn,className="",attrs={}) { const node=el("button",text,{ty
 function note(text,className="note") { return el("p",text,{class:className}); }
 function badge(text,kind="") { return el("span",text,{class:"badge "+kind}); }
 function heading(text) { return el("h3",text,{class:"section-title"}); }
-function readable(text) { return readerText(text,state.row?.case?.corpus); }
+function textPresentationOptions(){
+  const c=state.row?.case || state.recoveryHandle?.case || {};
+  return {corpus:c.corpus,names:presentationNames([c.query,...list(state.saved?.plan?.atoms).map(atom=>atom.text)])};
+}
+function readable(text) { return presentationText(text,{...textPresentationOptions(),focalMarker:state.row?.case?.focal_marker||''}); }
 // BEGIN_INPUT_MARKER_VIEW
 function inputPresentationStart(text){
   const label=String(text).match(/^\s*Comment:\s*/i);
   return label?Array.from(label[0]).length:0;
 }
 function inputMarkerTokens(text,focalMarker=''){
-  const raw=String(text),chars=Array.from(raw),tokens=[];
-  const focal=focalMarker&&raw.indexOf(focalMarker)===raw.lastIndexOf(focalMarker)?raw.indexOf(focalMarker):-1;
-  let at=0;
-  for(const match of raw.matchAll(/\[\[REDACTION_SLOT:[^\]]+\]\]|\[(?:REDACTION(?:[ _]\d+)?|REDACTED|STILL REDACTED|MASKED|MASK)\]/gi)){
-    const start=Array.from(raw.slice(0,match.index)).length,end=start+Array.from(match[0]).length;
-    if(start>at)tokens.push({start:at,end:start,raw:chars.slice(at,start).join(''),kind:'text'});
-    const selected=match.index===focal&&match[0]===focalMarker;
-    tokens.push({start,end,raw:match[0],kind:selected?'focal':'masked',label:selected?'[REDACTION]':'[MASKED]'});at=end;
-  }
-  if(at<chars.length)tokens.push({start:at,end:chars.length,raw:chars.slice(at).join(''),kind:'text'});
-  return tokens;
+  return presentationTokens(text,{focalMarker}).map(token=>({...token,label:token.display}));
 }
 // END_INPUT_MARKER_VIEW
 function appendInputView(host,text,{focalMarker='',focalNode=null,hideCommentLabel=false}={}){
-  const display=Array.from(readable(text)),start=hideCommentLabel?inputPresentationStart(text):0;
-  for(const token of inputMarkerTokens(text,focalMarker)){
-    if(token.kind==='text'){host.append(document.createTextNode(display.slice(Math.max(start,token.start),token.end).join('')));continue;}
-    const node=token.kind==='focal'&&focalNode?focalNode(token):el('span',token.label);
-    node.dataset.nativeMarker=token.raw;node.dataset.nativeStart=String(token.start);node.dataset.nativeEnd=String(token.end);
-    node.dataset.markerView=token.kind;host.append(node);
+  // Tokenize raw coordinates first; casing and OCR reflow need not preserve length.
+  const view=renderPresentationText(text,{...textPresentationOptions(),focalMarker,renderFocal:focalNode});
+  if(hideCommentLabel){
+    const first=view.firstChild;
+    if(first?.nodeType===Node.TEXT_NODE)first.textContent=first.textContent.replace(/^\s*Comment:\s*/i,'');
   }
+  host.dataset.originalText=String(text);host.append(view);
   return host;
 }
 function short(text,n=12) { const words=String(text||"").trim().split(/\s+/);return words.slice(0,n).join(" ")+(words.length>n?"...":""); }
-function title(row) { return typeof row.presentation_title==="string"&&row.presentation_title.trim()?presentationTitle(row):row.display_title || row.case.title || short(row.case.query.replace(/^(?:\s*\[REDACTED\]\s*)+/i,"").replace(/\[(?:REDACTED|REDACTION[^\]]*)\]/gi,"masked passage"),11); }
+function workbenchTitle(row){
+  return row.reference_answer_kind==='unknown_still_withheld'?'Visiting delegation and Soviet strategy':
+    presentationText(presentationTitle(row),{corpus:row.case.corpus,names:presentationNames([row.case.query])});
+}
+function title(row) { return workbenchTitle(row); }
+const postrunReferenceViews=new Map();
+function historicalPostrunContext(c){
+  if(!postrunReferenceConfigured()||livePacket||state.loading||!state.saved||c.task!=='redaction'||c.corpus!=='cib'||
+    state.row?.reference_answer_kind==='unknown_still_withheld')return null;
+  const meta=state.recoveryCatalog?.cases.find(entry=>entry.case_id===c.case_id);
+  if(!meta)return null;
+  const fresh=state.activeFreshInput,study=state.recoveryStudy,record=state.saved,epoch=state.epoch,original=state.row.case;
+  if(fresh){
+    assertLoadedFreshInput(fresh);
+    if(fresh.inputCase.case_id!==c.case_id||fresh.link.original_catalog_kind!=='HISTORICAL_RECOVERY_TEN')return null;
+  }else if(!study||study.case.case_id!==c.case_id||study.packet!==record)return null;
+  const nativeChecksum=fresh?record.native_checksum:meta.native_checksum;
+  const resultSHA=fresh?fresh.packet.source_method_handle.method.sha256:meta.packet_ref.sha256;
+  if(!/^[a-f0-9]{64}$/.test(nativeChecksum||'')||!/^[a-f0-9]{64}$/.test(resultSHA||''))return null;
+  const caseInfo=Object.fromEntries(['case_id','corpus','task','query','date','document_id','focal_marker'].map(key=>[key,c[key]]));
+  const assertCurrent=()=>{
+    if(state.epoch!==epoch||state.saved!==record||state.row?.case!==original||state.row.case.query!==caseInfo.query||
+      (fresh?state.activeFreshInput!==fresh:state.recoveryStudy!==study))throw new DOMException('Reference selection changed','AbortError');
+    if(fresh)assertLoadedFreshInput(fresh);
+  };
+  return {key:[epoch,c.case_id,nativeChecksum,resultSHA].join('|'),caseInfo,
+    resultBinding:{case_id:c.case_id,query_sha256:meta.query_sha256,native_checksum:nativeChecksum,result_sha256:resultSHA},
+    assertCurrent,signal:request.signal};
+}
+function postrunFocalButton(c,context){
+  let view=postrunReferenceViews.get(context.key);
+  if(!view){view={visible:false,loading:false,reference:null,error:'',pending:null};postrunReferenceViews.set(context.key,view);}
+  const mask=button('[REDACTION]',async event=>{
+    context.assertCurrent();view.visible=!view.visible;view.error='';sync();
+    if(!view.visible||view.reference)return;
+    if(!view.pending){
+      view.loading=true;sync();
+      view.pending=loadPostrunReference({...context,event}).then(reference=>{context.assertCurrent();view.reference=reference;})
+        .catch(error=>{try{context.assertCurrent();view.visible=false;view.error='Reference unavailable: '+error.message;}catch{/* A stale result stays closed. */}})
+        .finally(()=>{view.loading=false;view.pending=null;sync();});
+    }
+    await view.pending;
+  },'focal-mask',{'data-testid':'focal-mask','data-postrun-reference':'separate-original-reference','data-postrun-reference-context':context.key});
+  function sync(){
+    try{context.assertCurrent();}catch{return;}
+    const active=mask.isConnected?mask:[...document.querySelectorAll('[data-postrun-reference-context]')].find(node=>node.dataset.postrunReferenceContext===context.key)||mask;
+    active.textContent=view.visible&&view.reference?view.reference.reference.text:'[REDACTION]';
+    active.dataset.referenceReady=String(!!view.reference);active.setAttribute('aria-pressed',String(view.visible));
+    active.setAttribute('aria-busy',String(view.visible&&view.loading));
+    const body=active.closest('#stage-01')?.querySelector('.stage-body');if(!body)return;
+    body.querySelector('[data-testid=postrun-reference-label]')?.remove();
+    if(view.error||view.visible){
+      const label=el('p',view.error||(!view.reference?'Loading original later-release reference...':
+        'Original later-release reference. Post-run comparison only; the masked input and evidence are unchanged.'),
+        {class:'reference-box','data-testid':'postrun-reference-label',role:'status'});body.append(label);
+    }
+  }
+  sync();queueMicrotask(sync);return mask;
+}
 let livePacket=null;
 let savedSourcePacket=null;
 function currentSourcePacket(){return livePacket||savedSourcePacket;}
@@ -521,14 +579,14 @@ function renderRail() {
   const partial=state.casebook&&state.casebook.selection_scope!=='ready_subset'&&state.casebook.completed_primary_count<9?`${state.casebook.completed_primary_count} of 9 primary examples available.`:'';
   notice.textContent=state.casebookPending||shortage||[partial,state.casebook?.notice].filter(Boolean).join(' ');notice.hidden=!notice.textContent;
   $("#case-list").replaceChildren(...rows.map(row=>{
-    const b=button("",()=>chooseCase(row),"case-button",{"aria-current":String(state.row?.case.case_id===row.case.case_id),"data-case":row.case.case_id,"aria-label":`${CORPORA[row.case.corpus]} / ${TASKS[row.case.task]}. ${presentationTitle(row)}`,'aria-describedby':'case-status-'+row.case.case_id});
+    const b=button("",()=>chooseCase(row),"case-button",{"aria-current":String(state.row?.case.case_id===row.case.case_id),"data-case":row.case.case_id,"aria-label":`${CORPORA[row.case.corpus]} / ${TASKS[row.case.task]}. ${workbenchTitle(row)}`,'aria-describedby':'case-status-'+row.case.case_id});
     const status=state.freshEntries?.has(row.case.case_id)?state.casebookStatuses?.[row.case.case_id]:row.recovery_metadata?historicalStudyStatus(row.recovery_metadata):state.casebookStatuses?.[row.case.case_id];
     const meta=el('div',null,{class:'casebook-meta'});
     meta.append(el('small',`${row.case.document_id} / ${row.case.date}`));
     if(status){const dot=renderCasebookStatusDot(status);dot.id='case-status-'+row.case.case_id;meta.append(dot);
       b.setAttribute('aria-label',b.getAttribute('aria-label')+'. '+status.label);}
     b.append(el("small",`${row.case.corpus==='cib'?'CIB':CORPORA[row.case.corpus]} / ${TASKS[row.case.task]}`,{class:"case-kind"}),
-      el("strong",presentationTitle(row),{"data-testid":"case-presentation-title",title:row.case.query}),meta);return b;
+      el("strong",workbenchTitle(row),{"data-testid":"case-presentation-title",title:presentationText(row.case.query)}),meta);return b;
   }));
   if(!rows.length)$("#case-list").append(note(state.casebookPending?"The curated examples catalog is not available yet. Pinned case links still open their saved records.":"No published inputs match these filters.","empty"));
   queueMicrotask(()=>loadRailMetadata(rows.filter(row=>!row.recovery_metadata),state.arm));
@@ -641,19 +699,26 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
   }
   const epoch=++state.epoch;request?.abort();request=new AbortController();destroyVisuals();state.projection=null;state.trace=null;state.reviewedSource=null;state.sourceReading=reading||'';state.sourceMethodMode='reviewed';clearIndependentReview();
   state.home=false;state.row=row;state.saved=null;state.gateReview=null;state.loading=true;state.pending="";state.reference=false;state.originalPath=0;state.reading=reading??"";state.candidate=candidate??"";state.compareReadings=false;state.reviewReading="";
-  for(const option of $("#arm-select").options){const available=!isCurrentPublication()||!!row.configurations?.[ARMS[option.value]?.key];option.disabled=!available;option.textContent=ARMS[option.value].name+(available?"":" / not published");}
+  const freshEntry=state.freshEntries?.get(row.case.case_id);
+  for(const option of $("#arm-select").options){const available=!freshEntry&&(!isCurrentPublication()||!!row.configurations?.[ARMS[option.value]?.key]);option.disabled=!available;option.textContent=ARMS[option.value].name+(freshEntry?' / verifying saved configuration':available?"":" / not published");}
   $('.workspace-toolbar').hidden=Array.from($('#arm-select').options).filter(option=>!option.disabled).length<2;
   clearError();renderRail();renderWorkspace();savePosition({push});
-  $("#page-state").textContent=`Loading saved evidence for method ${state.arm}.`;
+  $("#page-state").textContent=freshEntry?'Loading the verified saved source result.':`Loading saved evidence for method ${state.arm}.`;
   const arm=state.arm,key=ARMS[arm].key,cacheKey=state.report.run_id+"/"+row.case.case_id+"/"+key;
-  if(isCurrentPublication()&&!row.configurations?.[key]){state.loading=false;state.pending=`${ARMS[arm].name}: this method's saved result is not published yet. No other method is substituted.`;renderWorkspace();$("#page-state").textContent=state.pending;return;}
+  if(!freshEntry&&isCurrentPublication()&&!row.configurations?.[key]){state.loading=false;state.pending=`${ARMS[arm].name}: this method's saved result is not published yet. No other method is substituted.`;renderWorkspace();$("#page-state").textContent=state.pending;return;}
   try {
-    if(state.freshEntries?.has(row.case.case_id)){
+    if(freshEntry){
       const input=await loadFreshSavedInput(row.case.case_id,{publication:state.freshPublication,signal:request.signal,
         assertCurrent:()=>epoch===state.epoch});
       if(epoch!==state.epoch)return;
       assertLoadedFreshInput(input);
       if(canonicalGateJSON(input.inputCase)!==canonicalGateJSON(row.case))throw Error('The fresh execution changes the selected input.');
+      const actualArm=Object.keys(ARMS).find(value=>ARMS[value].key===input.packet.condition.config);
+      if(!actualArm)throw Error('The verified fresh condition has an unsupported configuration.');
+      state.arm=actualArm;$('#arm-select').value=actualArm;
+      for(const option of $('#arm-select').options){const available=option.value===actualArm;
+        option.disabled=!available;option.textContent=ARMS[option.value].name+(available?'':' / not recorded for this result');}
+      $('.workspace-toolbar').hidden=true;
       savedSourcePacket=input.packet;state.activeFreshInput=input;
       state.saved=input.packet.condition;state.trace=input.packet.source_method_handle.method.trace;
       state.row={...row,resource_binding:liveSourceInspectionBinding(input.packet.source_method_handle)};
@@ -758,13 +823,13 @@ function corpusBackground(corpus){
   if(!rows.length)body.append(note('The source-bound examples catalog is pending. No background is generated.','empty'));
   for(const value of rows){
     const row=value.row,background=state.casebook.backgrounds[corpus]?.find(entry=>entry.case_id===value.case_id),card=el('section',null,{class:'corpus-background-case','data-testid':'corpus-background-case','data-case':value.case_id});
-    card.append(heading(TASKS[value.task]),note(caseBackgroundSetup(background)||'Background not attached.'));
+    card.append(heading(TASKS[value.task]),note(presentationText(caseBackgroundSetup(background)||'Background not attached.',{corpus,names:presentationNames([row.case.query])})));
     if(background?.citation){const p=background.citation;const inspect=()=>{const source=box(note('Input-origin provenance, not eligible evidence or a new decision.'),fields([['Document',p.document_id,true],['Date',p.date,true]]));if(typeof p.text==='string')source.append(el('blockquote',p.text,{class:'cue'}));openDrawer('Source context',CORPORA[corpus],source,()=>corpusBackground(corpus));};card.append(button('Source context',()=>{if(allowPrivileged(inspect,row))inspect();},'quiet'));}
     card.append(button('Open saved case',()=>chooseCase(row)));body.append(card);
   }
   openDrawer(CORPORA[corpus]+' / three examples','Collection background',body);
 }
-$("#arm-select").addEventListener("change",()=>viewportAnchor.run(async()=>{state.arm=$("#arm-select").value;state.reading="";state.candidate="";if(state.row)await chooseCase(list(state.report.cases).find(r=>r.case.case_id===state.row.case.case_id));}));
+$("#arm-select").addEventListener("change",()=>viewportAnchor.run(async()=>{state.arm=$("#arm-select").value;state.reading="";state.candidate="";if(state.row)await chooseCase(catalogCases().find(r=>r.case.case_id===state.row.case.case_id)||state.row);}));
 
 function activeReviewedSource(){return state.reviewedSource&&state.sourceMethodMode==='reviewed'?state.reviewedSource:null;}
 function selectSourceMethod(mode){
@@ -875,6 +940,11 @@ function renderRecoveryWorkspace(host){
   host.append(nav,workflow);$('.workspace-toolbar').hidden=true;
   const onSource=(proof,packet)=>recoverySourceDrawer(proof,packet||recoverySourcePacket(handle,proof));
   const panels=renderRecoveryStudy(handle,{stage,formatText:readable,selectedReadingId:state.reading,
+    renderInput:(host,c)=>appendInputView(host,c.query,{focalMarker:c.focal_marker,
+      focalNode:()=>{const context=historicalPostrunContext(c);return context?postrunFocalButton(c,context):
+        button('[REDACTION]',async()=>{const origin=await recoveryOrigin(handle);
+          if(state.recoveryStudy===handle&&epoch===state.epoch)recoveryOriginDrawer(origin);},'focal-mask',
+          {'data-testid':'focal-mask','aria-label':'Inspect the focal source; no paired reference is published','data-reference-ready':'false'});}}),
     renderDigest:(digestHost,context)=>renderRecoveryDigest(digestHost,context,{signal:request.signal}),
     assertSelectionCurrent:()=>{if(state.recoveryStudy!==handle||state.epoch!==epoch)throw new DOMException('Study changed','AbortError');},
     onSource,onKG:(proof,inspection)=>openRecoveryInspection(proof,inspection,onSource),onOrigin:recoveryOriginDrawer,
@@ -905,7 +975,12 @@ function recoveryOriginDrawer(origin){
     const preview=originPreviewHighlights(page.text,recoveryOriginHighlights(page,origin.case),{totalWords:remainingWords});remainingWords-=preview.words;
     const text=highlightedText(page.text,preview.spans,{rawText:true});
     section.append(heading('Earlier release / page '+(page.physical_page||'')),text);
-    if(preview.truncated)section.append(button('Show full highlight',()=>{text.replaceWith(highlightedText(page.text,preview.fullSpans,{rawText:true,bounded:false}));},'quiet',{'data-testid':'origin-full-highlight'}));
+    if(preview.truncated){
+      const show=button('Show full highlight',()=>{
+        text.replaceWith(highlightedText(page.text,preview.fullSpans,{rawText:true,bounded:false}));show.remove();
+      },'quiet',{'data-testid':'origin-full-highlight'});
+      section.append(show);
+    }
     body.append(section);}
   body.append(pdf);openDrawer('Origin',origin.case.document_id+' / '+origin.case.date,body);
   const page={document_id:origin.case.document_id,earlier_page:origin.pdfs.earlier?.physical_page,later_page:origin.pdfs.later?.physical_page};
@@ -981,7 +1056,9 @@ function renderQuestion() {
   const canReveal=c.task==="redaction"&&(key!=null||sourceReference&&(attachment.refs?.revealed!=null||attachment.postrunReferenceAvailable));
   const awaitingReference=canReveal&&state.reference&&key==null;
   query.dataset.nativeText=c.query;
-  appendInputView(query,c.query,{focalMarker:c.focal_marker,hideCommentLabel:true,focalNode:()=>button(state.reference&&key!=null?readable(String(key)):'[REDACTION]',toggleReference,"focal-mask",{"aria-pressed":state.reference,"aria-busy":awaitingReference,"data-testid":"focal-mask","data-reference-ready":key!=null,...(!canReveal?{disabled:""}:{})})});
+  const postrunContext=historicalPostrunContext(c);
+  appendInputView(query,c.query,{focalMarker:c.focal_marker,hideCommentLabel:true,focalNode:()=>postrunContext?postrunFocalButton(c,postrunContext):
+    button(state.reference&&key!=null?readable(String(key)):'[REDACTION]',toggleReference,"focal-mask",{"aria-pressed":state.reference,"aria-busy":awaitingReference,"data-testid":"focal-mask","data-reference-ready":key!=null,...(!canReveal?{disabled:""}:{})})});
   const questionKind=queryKindBadge(state.row);if(questionKind)s.body.append(questionKind);s.body.append(query);
   if(awaitingReference)s.body.append(el("p","Loading the verified reference. Click the redaction again to keep it hidden.",{class:"note",role:"status","aria-live":"polite","data-testid":"reference-loading"}));
   const actions=el("div",null,{class:"actions"});
@@ -1142,19 +1219,13 @@ function independentReviewPanel(){
 function highlightedText(text,anchors,attrs={}) {
   const {rawText=false,bounded=true,expandable=true,...attributes}=attrs;
   if(bounded&&anchors.length){
-    const epoch=state.epoch,drawerEpoch=state.drawerEpoch,host=renderSourceText(text,anchors,{expandable,assertCurrent:()=>epoch===state.epoch&&drawerEpoch===state.drawerEpoch});
+    const epoch=state.epoch,drawerEpoch=state.drawerEpoch,host=renderSourceText(text,anchors,{...textPresentationOptions(),expandable,assertCurrent:()=>epoch===state.epoch&&drawerEpoch===state.drawerEpoch});
     for(const [key,value]of Object.entries(attributes))host.setAttribute(key,String(value));
     return host;
   }
-  const host=el("div",null,{class:"source-document",...attributes}),chars=Array.from(text),display=Array.from(rawText?text:readable(text));let cursor=0;
+  const host=el("div",null,{class:"source-document",...attributes});
   host.dataset.originalText=text;
-  if(rawText)host.dataset.displayRaw='true';
-  for(const a of [...anchors].sort((a,b)=>a.start-b.start)){
-    if(!Number.isInteger(a.start)||!Number.isInteger(a.end)||a.start<cursor||a.end<=a.start||a.end>chars.length||chars.slice(a.start,a.end).join("")!==a.text)throw Error("The exact source quotation does not replay.");
-    const mark=el("mark",display.slice(a.start,a.end).join(""));mark.dataset.originalText=a.text;
-    host.append(document.createTextNode(display.slice(cursor,a.start).join("")),mark);cursor=a.end;
-  }
-  host.append(document.createTextNode(display.slice(cursor).join("")));return host;
+  host.append(renderPresentationText(text,{...textPresentationOptions(),anchors}));return host;
 }
 async function textDigest(text) {
   const serialized=JSON.stringify(text).replace(/[\u007f-\uffff]/g,char=>"\\u"+char.charCodeAt(0).toString(16).padStart(4,"0"));
@@ -1577,13 +1648,14 @@ function renderPlan(){
   const details=button("Search plan details",()=>{const audit=renderPlanAudit();openDrawer("Saved search plan",ARMS[state.arm].origin,audit.querySelector(".stage-body"));},"quiet");s.body.append(details);return s.outer;
 }
 function usedProofs(item){return decisionProofs(item,newDecision(item));}
-function quoteCard(proof){
+function quoteCard(proof,contained=[]){
   const refs=proof.digest_ids?.join(', ')||(/^S\d+$/.test(proof.id||'')?proof.id:'');
   const b=el('article',null,{class:'exact-quote'}),bar=el('header',null,{class:'quote-toolbar'});
   bar.append(el("small",[refs,...list(proof.atom_ids)].filter(Boolean).join(' / ')||'Selected evidence'));
+  const allAtoms=[proof,...contained].flatMap(own=>list(own.atom_ids));
   const matchingPaths=list(state.trace?.paths).filter(path=>
-    (!proof.atom_ids?.length||proof.atom_ids.includes(path.query_atom_id)||proof.atom_ids.includes(path.candidate_or_atom_id))&&
-    list(path.decision_source_refs?.length?path.decision_source_refs:path.source_refs).some(p=>typeof p==='object'&&p.canonical_page_id===proof.canonical_page_id&&p.page_sha256===proof.page_sha256&&p.start===proof.start&&p.end===proof.end&&p.text===proof.text));
+    (!allAtoms.length||allAtoms.includes(path.query_atom_id)||allAtoms.includes(path.candidate_or_atom_id))&&
+    list(path.decision_source_refs?.length?path.decision_source_refs:path.source_refs).some(p=>[proof,...contained].some(own=>typeof p==='object'&&p.canonical_page_id===own.canonical_page_id&&p.page_sha256===own.page_sha256&&p.start===own.start&&p.end===own.end&&p.text===own.text)));
   const graphPaths=matchingPaths.filter(path=>sourceGraphHops(state.trace,path)>1);
   const path=graphPaths[0]||matchingPaths[0];
   if(path){
@@ -1600,12 +1672,26 @@ function quoteCard(proof){
     }
     const labels={support:'Support',oppose:'Opposition',context:'Context',mixed:'Support and opposition',unspecified:'Role not recorded'};
     const raw=el('details',null,{class:'quote-role-details'});raw.append(el('summary','All recorded roles'));
-    for(const [owner,ds]of owners){const own=evidenceRoles(ds);b.append(el('p',owner+': '+labels[own.primary],{class:'quote-owner-role'}));raw.append(el('p',owner+': '+own.description));}
+    for(const [owner,ds]of owners){
+      const own=evidenceRoles(ds),rank=state.row.case.task==='redaction'?candidates().findIndex(item=>item.fill===owner)+1:0;
+      raw.append(el('p',readable(owner)+': '+own.description));
+      if(state.row.case.task!=='redaction'||rank>0)b.append(el('small',(rank?'Fill #'+rank:owner)+': '+labels[own.primary],{class:'quote-owner-role'}));
+    }
     if(!owners.size)raw.append(note(roles.description));b.append(raw);
   }
   if(!bar.querySelector('.quote-kg'))bar.append(button('View on KG',()=>openEvidenceInspection(proof),'quote-kg',{'data-testid':'quote-view-on-kg','data-route-mode':'POSTSELECTION_SOURCE_INSPECTION'}));
   const text=el('div',null,{class:'excerpt-text',"data-testid":"used-source-quote","data-source-id":proof.canonical_page_id,"data-document-id":proof.document_id,"data-digest-ids":proof.digest_ids?.join(' ')}),epoch=state.epoch;
-  text.append(renderExactQuotation(proof.text,{onInspect:()=>sourceDrawer(proof),assertCurrent:()=>epoch===state.epoch,inspectHost:text}),el('footer',sourceLocation({...proof,corpus:proof.corpus||state.row.case.corpus})));
+  text.append(renderExactQuotation(proof.text,{formatText:readable,onInspect:()=>sourceDrawer(proof),assertCurrent:()=>epoch===state.epoch,inspectHost:text}));
+  const ownerLabels=[...b.querySelectorAll('.quote-owner-role')];
+  if(ownerLabels.length){const owners=el('div',null,{class:'quote-source-owners'});owners.append(...ownerLabels);text.append(owners);}
+  const roleDetails=b.querySelector('.quote-role-details');if(roleDetails)text.append(roleDetails);
+  if(contained.length){
+    const more=el('details',null,{class:'contained-source-spans'});more.append(el('summary','Additional selected spans ('+contained.length+')'));
+    for(const own of contained){const holder=el('div',null,{'data-testid':'used-source-quote','data-source-id':own.canonical_page_id,'data-document-id':own.document_id});
+      holder.append(renderExactQuotation(own.text,{formatText:readable,onInspect:()=>sourceDrawer(own),assertCurrent:()=>epoch===state.epoch,inspectHost:holder}));more.append(holder);}
+    text.append(more);
+  }
+  text.append(el('footer',sourceLocation({...proof,corpus:proof.corpus||state.row.case.corpus})));
   b.prepend(bar);b.append(text);return b;
 }
 // BEGIN_SELECTED_EVIDENCE_KG
@@ -1849,7 +1935,7 @@ function renderPaths(){
   const proofs=uniqueProofs(items.flatMap(usedProofs)).map(proof=>({...proof,atom_ids:[...new Set([...list(proof.atom_ids),...items.filter(item=>state.row.case.task!=='redaction'&&usedProofs(item).some(p=>p.canonical_page_id===proof.canonical_page_id&&p.start===proof.start&&p.end===proof.end&&p.text===proof.text)).map(item=>item.id)])]})),docs=new Map();
   for(const proof of proofs){const id=proof.document_id||proof.canonical_page_id;if(!docs.has(id))docs.set(id,new Map());const pages=docs.get(id);if(!pages.has(proof.canonical_page_id))pages.set(proof.canonical_page_id,[]);pages.get(proof.canonical_page_id).push(proof);}
   const groups=el("div",null,{class:"matched-quotation-grid"});
-  for(const proof of proofs)groups.append(quoteCard(proof));
+  for(const group of compactSourceGroups(proofs.map(proof=>({proof}))))groups.append(quoteCard(group.proof,group.contained));
   host.append(groups);if(!proofs.length)host.append(note("No exact used source quotations are published for this selection.","empty"));
 }
 function renderVerdictStrip(){
@@ -1909,7 +1995,7 @@ function renderVerdictStrip(){
   hero.append(button(primary?'Corpus evidence decision':'Why this verdict',()=>openDrawer('Recorded evidence decision','Saved evidence checks',localVerdictPanel()),'quiet'));
   const units=list(summary.units).map(unit=>({id:unit.id,text:unit.text,label:unit.label,complete:unit.kind==='supported',
     evidence:list(unit.unit?.evidence).map(row=>({direction:({FOR:'SUPPORT',AGAINST:'OPPOSE'})[row.direction]||String(row.direction||'').toUpperCase(),score:row.score,proof:row.citation}))}));
-  return renderLocalVerdict({task,summary:{...summary,tone:hero.dataset.tone},units,
+  return renderLocalVerdict({task,summary:{...summary,tone:hero.dataset.tone},units,formatText:readable,
     candidates:task==='redaction'?candidates().map(item=>({fill:item.fill,label:decisionLabel(newDecision(item))})):[],body:hero});
 }
 // BEGIN_NATIVE_INPUT_CONTEXT
@@ -2060,6 +2146,23 @@ function renderInputContextView(view,{activeReadingId,onReading}={}){
   return host;
 }
 // END_INPUT_CONTEXT_VIEW
+function renderRecordedNativeScore(item,task){
+  const host=el('section',null,{class:'recorded-native-score','data-testid':'recorded-native-score'});
+  try{
+    const score=nativeScorePresentation(state.saved,state.reading,item,task);
+    if(!score){host.append(note('No verified score recipe is saved for this result.'));return host;}
+    host.dataset.method=score.method;host.dataset.rawValue=String(score.value);
+    host.append(el('span',score.label),el('strong',score.value.toFixed(4),{class:'recorded-score-value'}));
+    if(score.range&&score.range.min<=score.value&&score.value<=score.range.max)
+      host.append(el('meter',null,{min:score.range.min,max:score.range.max,value:score.value,'aria-label':score.label}));
+    const detail=el('details');detail.append(el('summary','Score recipe / '+score.method));
+    if(score.formula)detail.append(note(score.formula));
+    detail.append(fields([...score.components,...score.evidence].map(([key,value])=>[key.replaceAll('_',' '),value.toFixed(4)])),
+      note('Recorded arithmetic, not a probability or a calibration against another method. Original ordering and equal values are retained.'));
+    host.append(detail);
+  }catch{host.append(note('The recorded score could not be verified. No value is substituted.'));}
+  return host;
+}
 function renderResultBody(){
   const host=$("#result-body");if(!host||!state.saved)return;host.replaceChildren();
   host.dataset.readingId=state.reading;
@@ -2077,7 +2180,7 @@ function renderResultBody(){
     const unit=newDecision(item),readout=task==='redaction'?(readerEvidenceState(unit?.status)||{kind:'unresolved',label:decisionLabel(unit)}):assertionDecision(unit,task);
     const card=el("article",null,{class:"construction-card","data-testid":task==='redaction'?"candidate-card":"result-atom","data-proposal-id":item.id,"data-provenance":task==='redaction'?'CORPUS':null,"data-atom-id":task==='redaction'?null:item.id,"data-kind":readout.kind});
     card.append(el("span",task==='redaction'?String(index+1).padStart(2,"0"):item.id,{class:"eyebrow"}),el("h3",readable(item.fill||item.text||item.source_quote||item.id)),badge(readout.label));
-    if(task==='redaction')card.append(note('No comparable ranking points'));
+    card.append(renderRecordedNativeScore(item,task));
     if(task==='redaction'){const identity=renderIdentityConsolidation(item);if(identity)card.append(identity);}
     if(task!=='redaction'){
       const evidence=[...list(unit?.evidence),...list(unit?.requirements).flatMap(r=>list(r.evidence))],directions=new Set(evidence.map(e=>String(e.direction||'').toLowerCase()).filter(Boolean).map(d=>['support','for'].includes(d)?'Support':['counterevidence','against','oppose'].includes(d)?'Oppose':['partial','context','contextual'].includes(d)?'Context':null).filter(Boolean));
@@ -2144,7 +2247,7 @@ function renderProposalPoolResult(host){
         el('span',p.provenance==='INPUT'?'Input-derived context':proposalSourceLabel(p),{class:'badge proposal-source-family','data-testid':'proposal-source-family'}));
       const originalScore=el('details');originalScore.append(el('summary','Original proposal index'),
         el('p','Fusion index: '+p.fusion_score.toFixed(4)+' / not comparable across methods',{class:'proposal-fusion-index','data-fusion-score':p.fusion_score,title:String(p.fusion_score)}));
-      card.append(note('No comparable ranking points'),originalScore);
+      card.append(note('The proposal-order index is separate from the evidence decision.'),originalScore);
       const actions=el('div',null,{class:'actions'});
       if(item.corpus){
         const identity=renderIdentityConsolidation(item.corpus);if(identity)card.append(identity);
@@ -3517,7 +3620,7 @@ try{
   const liveRun=new URLSearchParams(location.search).get('live_run');
   if(liveRun){
     $('#page-state').textContent='Receiving the authenticated Live execution...';
-    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261128-balance1');
+    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261129-consistency3');
     await mountLiveWorkbench(await loadWorkbenchRun(liveRun));
   }else{
   let selection=null;

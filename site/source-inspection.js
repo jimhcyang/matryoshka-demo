@@ -2,7 +2,8 @@
 import {currentPDFURL} from './local-decisions-v65.js';
 import pageLocators from './source-pdf-locators.js';
 import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js';
-import {exactExcerpt} from './workbench-evidence-details.js?v=20261128-balance1';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261129-consistency3';
+import {renderPresentationText} from './workbench-text.js';
 
 export function sourceHighlightPlan(text, proofs, {totalWords = 120} = {}) {
   if (!Number.isSafeInteger(totalWords) || totalWords < 0) throw Error('Invalid source highlight budget');
@@ -22,17 +23,10 @@ export function sourceHighlightPlan(text, proofs, {totalWords = 120} = {}) {
     truncated:JSON.stringify(preview)!==JSON.stringify(merged),sourceProofModified:false};
 }
 
-export function renderSourceText(text, proofs, {assertCurrent, expandable = true} = {}) {
+export function renderSourceText(text, proofs, {assertCurrent, expandable = true, ...presentation} = {}) {
   const plan=sourceHighlightPlan(text,proofs),host=document.createElement('div'),body=document.createElement('div');
   host.className='source-document';host.dataset.originalText=text;body.className='source-highlight-text';
-  const chars=Array.from(text),paint=anchors=>{
-    const nodes=[];let cursor=0;
-    for(const span of anchors){
-      nodes.push(document.createTextNode(chars.slice(cursor,span.start).join('')));
-      const mark=document.createElement('mark');mark.textContent=span.text;mark.dataset.originalText=span.text;nodes.push(mark);cursor=span.end;
-    }
-    nodes.push(document.createTextNode(chars.slice(cursor).join('')));body.replaceChildren(...nodes);
-  };
+  const paint=anchors=>body.replaceChildren(renderPresentationText(text,{...presentation,anchors}));
   paint(plan.preview);host.append(body);
   if(plan.truncated&&expandable){
     const button=document.createElement('button');button.type='button';button.textContent='Show full highlight';button.dataset.testid='source-full-highlight';

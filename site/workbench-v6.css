@@ -890,7 +890,10 @@ dialog.workbench-kg-drawer{width:min(1320px,96vw);max-width:96vw;}
 .casebook-meta small{min-width:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .case-button>.case-kind{font-size:14px}
 .matched-quotation-grid .exact-quote{aspect-ratio:1;min-height:0;min-width:0}
-.matched-quotation-grid .exact-quote .quote-toolbar{flex:none}
+.matched-quotation-grid .exact-quote .quote-toolbar{flex:none;gap:4px 10px;padding:10px 14px}
+.matched-quotation-grid .exact-quote .quote-toolbar small{font-size:13px}
+.matched-quotation-grid .exact-quote .quote-toolbar .quote-kg{margin-left:auto;font-size:15px}
+.matched-quotation-grid .exact-quote .quote-role-details{font-size:15px;margin-top:10px}
 .matched-quotation-grid .exact-quote .excerpt-text{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 .matched-quotation-grid .exact-quote .excerpt-text blockquote{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
 .matched-quotation-grid .exact-quote .excerpt-text footer{flex:none;margin-top:12px}
@@ -908,6 +911,23 @@ dialog.workbench-kg-drawer{width:min(1320px,96vw);max-width:96vw;}
 #case-view .workflow :is(button,select,summary,.verdict-fact,.reviewed-method-controls) { font-size:18px; }
 #case-view .workflow :is(.stage-card>header h2,.workflow-section h2) { font-size:26px; }
 #case-view .workflow :is(.fact-card p,.reading-thought p,.source-document,.transcript-text,.analyst-digest>p) { font-size:21px; line-height:1.65; }
+.query-block .focal-mask, .query-block [data-marker-view],
+#case-view .workflow .query-block .focal-mask,
+#case-view .workflow .query-block [data-marker-view],
+#case-view .workflow .fact-card .atom-mask { font:inherit; text-transform:none; letter-spacing:normal; }
+.query-block .focal-mask { display:inline; padding:0 3px; min-height:0; line-height:inherit; vertical-align:baseline; }
+.presentation-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.matched-quotation-grid .exact-quote .exact-quotation { min-width:0; }
+.matched-quotation-grid .exact-quote .excerpt-text { overflow:auto; padding:14px; }
+.matched-quotation-grid .exact-quote blockquote { font-size:22px; line-height:1.6; margin:0 0 10px; }
+.matched-quotation-grid .exact-quote footer { font-size:13px; line-height:1.4; }
+.matched-quotation-grid .quote-source-owners { display:flex; flex-wrap:wrap; gap:3px 12px; }
+.matched-quotation-grid .quote-source-owners .quote-owner-role { font-size:14px; margin:0; }
+.recorded-native-score { margin:14px 0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; }
+.recorded-native-score > span { font-size:17px; color:var(--muted); }
+.recorded-native-score > strong { font-size:24px; font-variant-numeric:tabular-nums; }
+.recorded-native-score > :is(meter,details) { width:100%; grid-column:1/-1; }
+.recorded-native-score > details { font-size:16px; }
 #case-view .workflow :is(.fact-card p,.sw-fact p) { font-size:22px; }
 #case-view .workflow pre.sw-copy { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; font:22px/1.65 Georgia,"Times New Roman",serif; }
 #case-view .sw-local-verdict { width:100%; }

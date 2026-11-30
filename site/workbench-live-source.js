@@ -1,8 +1,9 @@
 // Private Live source-method receiver. No requests, provider calls or saved fallback.
-import * as transport from './live-result-adapter.js?v=20261128-balance1';
+import * as transport from './live-result-adapter.js?v=20261129-consistency3';
 import {verifyLiveSourcePolicy} from './source-policy-contract.js';
 import {savedSourcePolicy, bindLaterSourceResponse, isSuppliedSourcePage} from './saved-source-policy.js';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261128-balance1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261129-consistency3';
+import {verifyProposalReviewWires,verifyReviewedProposalCandidate,verifyCoordinatedNominalGrammar} from './workbench-source-protocol9.js';
 
 export const LIVE_SOURCE_METHOD = 'private-live-reviewed-source-pipeline/1';
 const INTAKE = 'private-live-source-intake/1', VIEW = 'private-live-source-workbench-view/1';
@@ -26,6 +27,7 @@ const INTEGER_FIELDS=new Set(['start','end','rank','earlier_page','later_page','
 for(const key of ['maximum_fact_page_rows','maximum_model_stages','digest_time_earmark_seconds','digest_body_bytes_limit','preferred_fact_page_rows','review_body_bytes_limit','maximum_response_seconds'])INTEGER_FIELDS.add(key);
 for(const key of ['maximum_nomination_passes_per_reading','incomplete_response_retries','maximum_provider_attempts_including_incomplete_retries','evidence_class'])INTEGER_FIELDS.add(key);
 for(const key of ['incomplete_context_maximum_evidence_class','maximum_evidence_class','evidence_class_ceiling'])INTEGER_FIELDS.add(key);
+for(const key of ['baseline_slots','focal_slots','baseline_position'])INTEGER_FIELDS.add(key);
 const freeze = value => { if (value && typeof value === 'object' && !Object.isFrozen(value)) { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
 const exact = (value, keys) => object(value) && same(Object.keys(value).sort(), [...keys].sort());
 const SHARED_SETTINGS=Object.freeze({processing_profile_version:'shared-source-eight-pages/1',
@@ -50,7 +52,142 @@ const SHARED_SETTINGS_V6=Object.freeze({...SHARED_SETTINGS_V5,processing_profile
 const SHARED_SETTINGS_V7=Object.freeze({...SHARED_SETTINGS_V6,processing_profile_version:'shared-source-eight-pages/7',
   incomplete_source_context:'source-visible-quote-context/1',incomplete_context_maximum_evidence_class:1,
   final_digest_logical_call_reserved:true});
+const SHARED_SETTINGS_V8=Object.freeze({...SHARED_SETTINGS_V7,processing_profile_version:'shared-source-eight-pages/8',
+  maximum_readings:4,reading_selection:'FIRST_EVIDENCE_READING_ELSE_FIRST_REVIEWED_OPEN',
+  m_grounding:'model-source-anchor-observer/4-query-anchor-guidance-1',h_appraisal:'reviewed-H-source-views/5-query-anchor-guidance-1',
+  r_focal:'source-r-evidence-fit/3',r_anchor_wire:'closed-r-source-anchor-bank/1',
+  open_context:'EXPLICIT_MODEL_AND_INDEPENDENT_REVIEW_CLASS0_ONLY',mh_facet_backing:'CLOSED_STATE_QUERY_SOURCE_ANYOF_1',
+  source_prompt_guidance:'source-query-anchor-and-voice-guidance/1',query_reading_guidance:true,r_source_scheduler:'focal_50'});
+const SHARED_SETTINGS_V9=Object.freeze({...SHARED_SETTINGS_V8,processing_profile_version:'shared-source-eight-pages/9',
+  r_grammar_adapter:'source-coordinated-nominal-outer-head/2',r_proposal_review_wire:'keyed-source-proposal-review/1'});
+const SHARED_SETTINGS_V10=Object.freeze({...SHARED_SETTINGS_V9,processing_profile_version:'shared-source-eight-pages/10',
+  mh_review_shape:'mh-exact-review-matrix-shape/1',r_public_anchor_guidance:'original-masked-public-anchor-guidance/1',
+  reading_attachment_cue_guidance:'all-reading-attachment-cue-guidance/1'});
+const SHARED_SETTINGS_V11=Object.freeze({...SHARED_SETTINGS_V10,processing_profile_version:'shared-source-eight-pages/11',
+  open_topic_guidance:'static-unconfirmed-role-qualified-topic/1'});
+const SHARED_SETTINGS_V12=Object.freeze({...SHARED_SETTINGS_V11,processing_profile_version:'shared-source-eight-pages/12',
+  r_grammar_adapter:'source-coordinated-nominal-outer-head/3'});
 const RANKING_FORMULA_V2='(class+.99*(.75*alignment+.25*(.5*fill_source+.5*focal_context))*role_factor)/3; HOLD/NOINFO fit=0';
+const PROFILE8='shared-source-eight-pages/8',BANK='closed-r-source-anchor-bank/1';
+const PROFILE9='shared-source-eight-pages/9';
+const PROFILE10='shared-source-eight-pages/10';
+const PROFILE11='shared-source-eight-pages/11';
+const PROFILE12='shared-source-eight-pages/12';
+const bankProfile=value=>[PROFILE8,PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(value);
+const reviewBankProfile=value=>[PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(value);
+const CAP_AUTHORITY=Object.freeze({path:'extension.json',sha256:'750722ed75e695513d05bda9180d3a16c1f9ec1d6a9e96f5bd58e69669d064b2'});
+const CAP_GRANT=Object.freeze({path:'cap-grants/8aba0188a1a58e9ef6e36cffc816b5ca4e718e066b3075bf70f42f251466f962.json',sha256:'8aba0188a1a58e9ef6e36cffc816b5ca4e718e066b3075bf70f42f251466f962'});
+
+export function verifyLiveCapBinding(receipt){
+  if(receipt?.cumulative_cap_usd===50){
+    check(!Object.hasOwn(receipt,'cap_authority_ref')&&!Object.hasOwn(receipt,'cap_grant_ref'),'historical funding receipt gained extension claims');return true;
+  }
+  check(receipt?.cumulative_cap_usd===62.86&&same(receipt.cap_authority_ref,CAP_AUTHORITY)&&same(receipt.cap_grant_ref,CAP_GRANT),
+    'exact approved same-ledger extension binding required');
+  const batch=receipt.invocation_kind==='parent_fresh_source_batch';
+  check(batch?!Object.hasOwn(receipt,'live_absolute_cap_usd'):!Object.hasOwn(receipt,'invocation_kind')&&
+    typeof receipt.live_absolute_cap_usd==='number'&&receipt.live_absolute_cap_usd>0&&receipt.live_absolute_cap_usd<=62.86,
+    'closed batch/Live funding descriptor required');
+  check(typeof receipt.job_budget_usd==='number'&&receipt.job_budget_usd>0&&receipt.job_budget_usd<=1&&
+    ['ledger_before_usd','ledger_after_usd'].every(k=>typeof receipt[k]==='number'&&Number.isFinite(receipt[k])&&receipt[k]>=0&&receipt[k]<=62.86),
+    'extended receipt cannot increase job/session ceiling or omit actual ledger bounds');return true;
+}
+
+export async function verifyLiveFocalBank(row,caseInfo,receipts){
+  const raw=row.focal_model_row,derivation=row.focal_wire_derivation,focal=row.raw_focal_assessment;
+  check(exact(raw,['candidate_id','decision','material_fill_constraints_complete','source_ascription_only',
+    'visible_query_event_certified','cross_document_event_join_used','facets','source_anchor_bank','role_compatibility','reason'])&&
+    raw.candidate_id===row.id&&object(raw.source_anchor_bank)&&object(raw.facets)&&typeof raw.reason==='string'&&
+    Array.from(raw.reason).length>0&&Array.from(raw.reason).length<=512&&
+    ['material_fill_constraints_complete','source_ascription_only','visible_query_event_certified','cross_document_event_join_used'].every(k=>typeof raw[k]==='boolean')&&
+    exact(raw.role_compatibility,['state','query_role_quote','source_anchor_ids','reason'])&&!Object.hasOwn(raw,'source_anchors'),'closed raw R bank row required');
+  const bank=raw.source_anchor_bank,ids=Array.from({length:Object.keys(bank).length},(_,i)=>'s'+(i+1));
+  check(ids.length<=3&&same(Object.keys(bank).sort(),ids),'contiguous s1..s3 bank required');
+  const projected=[];
+  for(const id of ids){const anchor=bank[id];check(exact(anchor,['page_id','quote'])&&anchor.page_id===row.source.page_id&&
+    typeof anchor.quote==='string'&&anchor.quote.trim()&&Array.from(anchor.quote).length<=512&&!contextOpaque(anchor.quote),'raw bank anchor changed');
+    projected.push({id,...anchor});}
+  const core={...raw,source_anchors:projected};delete core.source_anchor_bank;delete core.role_compatibility;
+  check(exact(derivation,['version','operation','raw_row_sha256','canonical_core_row_sha256','raw_response_rewritten','semantic_label_changed'])&&
+    derivation.version===BANK&&derivation.operation==='BANK_KEYS_TO_IDS_IN_DECLARED_ORDER'&&derivation.raw_response_rewritten===false&&
+    derivation.semantic_label_changed===false&&derivation.raw_row_sha256===await sha(asciiStable(raw))&&
+    derivation.canonical_core_row_sha256===await sha(asciiStable(core))&&same(core,focal?.assessment),
+    'raw bank/canonical core derivation does not replay');
+  const uniqueLiteral=(text,q)=>typeof q==='string'&&q&&text.indexOf(q)>=0&&text.indexOf(q,text.indexOf(q)+1)<0;
+  for(const facet of [...Object.values(raw.facets),raw.role_compatibility])check(Array.isArray(facet.source_anchor_ids)&&
+    unique(facet.source_anchor_ids)&&facet.source_anchor_ids.every(id=>ids.includes(id)),'raw facet/role references absent bank slot');
+  for(const facet of Object.values(raw.facets)){
+    check(exact(facet,['status','fill_quotes','public_scope_quotes','source_anchor_ids','reason'])&&Array.isArray(facet.fill_quotes)&&
+      Array.isArray(facet.public_scope_quotes)&&facet.fill_quotes.length<=4&&facet.public_scope_quotes.length<=4&&
+      typeof facet.reason==='string'&&Array.from(facet.reason).length>0&&Array.from(facet.reason).length<=512&&
+      facet.fill_quotes.every(q=>uniqueLiteral(row.fill,q)&&Array.from(q).length<=512)&&
+      facet.public_scope_quotes.every(q=>uniqueLiteral(caseInfo.query,q)&&Array.from(q).length<=512),'raw focal requested scope quotes changed');
+    check(facet.status==='NOT_REQUESTED'?facet.fill_quotes.length===0&&facet.public_scope_quotes.length===0&&facet.source_anchor_ids.length===0:
+      facet.fill_quotes.length+facet.public_scope_quotes.length>0,'requested/unrequested focal scope changed');
+  }
+  check(raw.decision===row.source_focal_class&&raw.role_compatibility.state===row.role_compatibility.state&&
+    ['query_role_quote','source_anchor_ids','reason'].every(k=>same(raw.role_compatibility[k],row.role_compatibility[k]))&&
+    same(projected,array(focal?.bound_source_anchors).map(({id,page_id,quote})=>({id,page_id,quote}))),
+    'bank projection changes source decision/role/anchor inventory');
+  check(focal.semantic_review_required===['DIRECT_TARGET_SOURCE','EXPLICIT_CONFLICT'].includes(raw.decision),
+    'profile8 signed/unsigned assessment scope changed');
+  const first=row.focal_assessment_receipt,second=row.focal_review_receipt;
+  const review=row.focal_semantic_review,reviewFlags=['complete_inserted_contribution','correct_focal_scope','same_owner_issue_bound',
+    'roles_time_qualifications_preserved','citations_exact','no_private_event_or_cross_document_join','role_compatibility_verified',
+    'context_source_fidelity','reading_compatible','topic_or_episode_relevant','observed_material_conflict'];
+  check(exact(review,['candidate_id','decision','reason',...reviewFlags])&&reviewFlags.every(k=>typeof review[k]==='boolean')&&
+    typeof review.reason==='string'&&Array.from(review.reason).length>0&&Array.from(review.reason).length<=512,
+    'closed independent focal review required');
+  check(first&&second&&first.call_id!==second.call_id&&first.request_ref?.sha256!==second.request_ref?.sha256&&
+    [first,second].every(ref=>array(receipts).some(value=>same(value,ref)))&&row.focal_semantic_review?.candidate_id===row.id,
+    'profile8 requires distinct retained assessment and independent review');
+  const open=row.evidence_class===0;
+  check(typeof row.open_context_approved==='boolean'&&row.open_context_approved===open&&
+    row.ranking_components?.open_context_approved===open,'profile8 open approvals differ');
+  if(open)check(raw.decision==='OPEN_CONTEXTUAL_OPTION'&&raw.material_fill_constraints_complete===false&&
+    focal.semantic_review_required===false&&ids.length>0&&Object.values(raw.facets).every(f=>f.status!=='CONFLICTING')&&
+    row.focal_semantic_review.decision==='ACCEPT_OPEN_CONTEXTUAL'&&row.focal_semantic_review.complete_inserted_contribution===false&&
+    row.source_supported_fill_approved===false&&row.source_context_incomplete!==true&&row.priority_index<1/3,
+    'class0 is only an explicitly reviewed complete visible OPEN option');
+  return true;
+}
+
+export async function verifyLiveSourceSchedule(schedule,caseInfo,settings,pages){
+  const original=schedule.original_page_ids,discovery=schedule.source_discovery;
+  check(Array.isArray(original)&&original.length<=80&&unique(original),'profile8 bounded original page pool required');
+  const focal=caseInfo.task==='redaction'&&original.length>0&&settings.r_source_scheduler==='focal_50';
+  check(discovery?.version==='bounded-R-focal-page-coverage/1'&&discovery.mode===(focal?'focal_50':'baseline')&&discovery.discovery_only===true&&
+    schedule.ordering===(focal?'BASE4_FOCAL_BM25_DOC_DIVERSE4_WITHIN_ADMITTED_POOL':'RECORDED_RETRIEVAL_FACT_FAIR_PAGE_ORDER'),
+    'profile8 source priority channel changed');
+  let order=original;
+  if(focal){
+    check(exact(discovery,['version','mode','focal_query_sha256','focal_terms','baseline_slots','focal_slots','original_pool_page_ids',
+      'discovery_rows','discovery_only','final_evidence_weights_changed','answers_or_candidate_names_used'])&&
+      discovery.focal_query_sha256===await textSHA(producerFocalText(caseInfo))&&same(discovery.original_pool_page_ids,original)&&
+      discovery.final_evidence_weights_changed===false&&discovery.answers_or_candidate_names_used===false&&
+      Array.isArray(discovery.focal_terms)&&discovery.focal_terms.length<=1000&&unique(discovery.focal_terms)&&
+      discovery.focal_terms.every(t=>typeof t==='string'&&t.length>1)&&same(discovery.focal_terms,[...discovery.focal_terms].sort())&&
+      discovery.baseline_slots===Math.min(4,original.length)&&count(discovery.focal_slots)&&discovery.focal_slots<=4&&
+      Array.isArray(discovery.discovery_rows)&&discovery.discovery_rows.length===discovery.baseline_slots+discovery.focal_slots,
+      'profile8 focal discovery scope/hash changed');
+    const hashes=new Map([...pages].map(([id,p])=>[id,p.source_sha256]));
+    for(const page of array(schedule.unprocessed_pages))hashes.set(page.page_id,page.source_sha256);
+    const rows=discovery.discovery_rows,seen=new Set();
+    rows.forEach((row,i)=>{
+      const base=i<discovery.baseline_slots;
+      check(exact(row,['page_id','page_sha256','baseline_position','focal_BM25','selected_by'])&&!seen.has(row.page_id)&&
+        original.includes(row.page_id)&&row.page_sha256===hashes.get(row.page_id)&&row.baseline_position===original.indexOf(row.page_id)+1&&
+        typeof row.focal_BM25==='number'&&Number.isFinite(row.focal_BM25)&&row.focal_BM25>=0&&
+        row.selected_by===(base?'BASELINE':'FOCAL')&&(base?row.page_id===original[i]:row.focal_BM25>0),
+        'profile8 source discovery row changed');seen.add(row.page_id);
+    });
+    order=[...rows.map(row=>row.page_id),...original.filter(id=>!seen.has(id))];
+  }else check(exact(discovery,['version','mode','discovery_only']),'baseline source discovery has unexpected authority');
+  const chosen=array(schedule.selected_page_ids);
+  check(chosen.every((id,i)=>order.includes(id)&&(i===0||order.indexOf(chosen[i-1])<order.indexOf(id))),
+    'retained source pages do not follow the declared priority channel');
+  return true;
+}
 
 // planning_v6.sentences: only ASCII word endings can reach abbreviation lookup.
 // Exact ASCII tokenizer-dot rules plus rank abbreviations, not entity hints.
@@ -130,7 +267,7 @@ export async function verifyLiveSourceContext(row,caseInfo,page,processingProfil
   check(same(source.qualification,parent),'context whole raw paragraph was cropped or replaced');
   const incomplete=contextOpaque(parent.text),keys=['source_context_incomplete','context_only_source_license','source_context_evidence'];
   if(!incomplete){check(keys.every(key=>!Object.hasOwn(row,key)),'clean source has an incomplete-context claim');return null;}
-  check(processingProfile==='shared-source-eight-pages/7'&&row.source_context_incomplete===true,'masked context requires profile7 and true incomplete marker');
+  check(['shared-source-eight-pages/7',PROFILE8,PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(processingProfile)&&row.source_context_incomplete===true,'masked context requires an explicit licensed profile and true incomplete marker');
   check(!contextOpaque(quote.text)&&!contextOpaque(phrase.text)&&!contextOpaque(row.fill)&&!quote.text.includes('\n\n'),'context quote/phrase/fill must remain visible');
   const evidence=row.source_context_evidence,license=row.context_only_source_license;
   check(exact(evidence,['proposal','proof','review'])&&exact(license,['version','case_sha256','reading_sha256','proposal_sha256',
@@ -197,6 +334,7 @@ export async function verifyLiveSourceContext(row,caseInfo,page,processingProfil
 
 export async function verifyLiveRankingComponents(row,caseInfo,context=verifiedContextRows.get(row)) {
   const card=row.ranking_components,role=row.role_compatibility,focal=row.raw_focal_assessment,source=row.source;
+  const card3=bankProfile(context?.processingProfile);
   const licensed=row.source_context_incomplete===true||Object.hasOwn(row,'context_only_source_license')||Object.hasOwn(card??{},'evidence_class_ceiling');
   if(licensed)check(context&&await verifyLiveSourceContext(row,caseInfo,context.page,context.processingProfile),'R context card lacks replayed raw source');
   const review=row.focal_semantic_review;
@@ -205,12 +343,16 @@ export async function verifyLiveRankingComponents(row,caseInfo,context=verifiedC
     review.decision==='ACCEPT_SOURCE_ASCRIPTION'&&review.complete_inserted_contribution===true&&review.correct_focal_scope===true&&review.same_owner_issue_bound===true:
     row.evidence_class===1&&review.decision==='ACCEPT_CONTEXTUAL'&&focal?.semantic_review_required===false&&
       ['context_source_fidelity','reading_compatible','topic_or_episode_relevant'].every(key=>review[key]===true)&&
-      Object.values(focal?.assessment?.facets||{}).every(facet=>facet.status!=='CONFLICTING'));
+      Object.values(focal?.assessment?.facets||{}).every(facet=>facet.status!=='CONFLICTING')||
+    card3&&row.evidence_class===0&&row.open_context_approved===true&&focal?.assessment?.decision==='OPEN_CONTEXTUAL_OPTION'&&
+      focal.semantic_review_required===false&&review.decision==='ACCEPT_OPEN_CONTEXTUAL'&&review.complete_inserted_contribution===false&&
+      ['context_source_fidelity','reading_compatible','topic_or_episode_relevant'].every(key=>review[key]===true)&&
+      Object.values(focal.assessment.facets).every(facet=>facet.status!=='CONFLICTING'));
   check(exact(card,['version','evidence_class','alignment','fill_source_lexical','focal_context_lexical','role_factor',
     'source_alignment_index','priority_index','formula','source_page_sha256','own_qualification_sha256',
     'focal_query_sha256','source_class_not_native_tier','calibrated_probability','missing_information_is_not_opposition',
-    ...(licensed?['evidence_class_ceiling','incomplete_source_context']:[])])&&
-    card.version==='source-r-evidence-fit/2'&&card.formula===RANKING_FORMULA_V2&&row.score_formula===card.formula,
+    ...(licensed?['evidence_class_ceiling','incomplete_source_context']:[]),...(card3?['open_context_approved']:[])])&&
+    card.version===(card3?'source-r-evidence-fit/3':'source-r-evidence-fit/2')&&card.formula===RANKING_FORMULA_V2&&row.score_formula===card.formula,
     'closed R ranking card/formula required');
   if(licensed)check(card.evidence_class_ceiling===1&&card.incomplete_source_context===true&&card.evidence_class===1,'R context score ceiling changed');
   check(card.source_class_not_native_tier===true&&card.calibrated_probability===false&&card.missing_information_is_not_opposition===true&&
@@ -238,7 +380,7 @@ export async function verifyLiveRankingComponents(row,caseInfo,context=verifiedC
     card.evidence_class===row.evidence_class&&unit(card.alignment)&&unit(card.fill_source_lexical)&&unit(card.focal_context_lexical)&&
     near(card.alignment,row.alignment)&&near(card.role_factor,factor)&&
     near(row.local_lexical_fit,.5*card.fill_source_lexical+.5*card.focal_context_lexical),'R lexical blend/class/role factor differs');
-  if(row.evidence_class>0){
+  if(row.evidence_class>0||card3){
     check(acceptedReview,
       'R displayed class lacks accepted focal review');
   }
@@ -395,8 +537,14 @@ export async function verifyLiveSourceMethod(envelope, {wire, signal, assertCurr
   check(native.query_only_inference === true && native.answers_read === false && native.grades_read === false && native.source_pipeline_required === true && native.native_decisions_executed === false && condition.native_decisions_executed === false && receipt.native_decisions_executed === false && native.plan.query_only === true && native.plan.corpus_read === false && native.plan.hidden_answers_read === false, 'query-only intake flags changed');
   check(native.result.status === 'SOURCE_INTAKE_ONLY_NOT_A_NATIVE_VERDICT' && same(native.result.atoms, []) && same(native.result.readings, []) && native.result.api_calls === 0 && value.analyst_digest?.available === false && value.analyst_digest?.used_for_inference === false, 'intake is not a task verdict or digest');
   const emptyPool=method.source_pages?.length===0&&['NO_ELIGIBLE_INSPECTED_SOURCES','SOURCE_BUDGET_HOLD_UNPROCESSED'].includes(method.status);
-  check(method.no_answer_or_grade_inputs === true && method.no_native_verdict_upgrade === true && (method.world_truth_certified === false||emptyPool&&method.world_truth_certified===undefined) && (method.native_history_modified === false || emptyPool && method.native_history_modified === undefined) && view.native_method === false && view.world_truth_certified === false && receipt.no_answer_or_grade_inputs === true && receipt.no_chain_of_thought === true && receipt.cumulative_cap_usd === 50, 'source authority/funding flags changed');
-  const settings=method.pipeline?.settings,contextProfile=settings?.processing_profile_version==='shared-source-eight-pages/7',
+  check(method.no_answer_or_grade_inputs === true && method.no_native_verdict_upgrade === true && (method.world_truth_certified === false||emptyPool&&method.world_truth_certified===undefined) && (method.native_history_modified === false || emptyPool && method.native_history_modified === undefined) && view.native_method === false && view.world_truth_certified === false && receipt.no_answer_or_grade_inputs === true && receipt.no_chain_of_thought === true, 'source authority/funding flags changed');
+  verifyLiveCapBinding(receipt);
+  const settings=method.pipeline?.settings,profile8=bankProfile(settings?.processing_profile_version),
+    profile9=reviewBankProfile(settings?.processing_profile_version),
+    profile10=settings?.processing_profile_version===PROFILE10,
+    profile11=settings?.processing_profile_version===PROFILE11,
+    profile12=settings?.processing_profile_version===PROFILE12,
+    contextProfile=profile8||settings?.processing_profile_version==='shared-source-eight-pages/7',
     rankingV2=contextProfile||settings?.processing_profile_version==='shared-source-eight-pages/6',
     uniformReview=rankingV2||settings?.processing_profile_version==='shared-source-eight-pages/5',
     minimumEarmarks=uniformReview||settings?.processing_profile_version==='shared-source-eight-pages/4',
@@ -420,8 +568,10 @@ export async function verifyLiveSourceMethod(envelope, {wire, signal, assertCurr
   check(condition.config==='llm_readings'&&condition.current_resource_execution===true&&native.configuration.legacy_constructor_executed===false&&native.configuration.legacy_matcher_executed===false&&native.configuration.terminal_ranking===null&&method.fixed_model_outputs_deterministic===true&&method.uncached_model_outputs_bit_reproducible===false&&method.partial_source_search===true,'source method cannot be an old matcher or bit-reproducibility claim');
   check(method.pipeline?.version === LIVE_SOURCE_METHOD && method.pipeline.engines?.version === 'private-live-source-runtime/1' && Array.isArray(method.pipeline.engines.files) && method.pipeline.engines.files.length > 0 && method.pipeline.engines.files.every(safeRef) && unique(method.pipeline.engines.files.map(ref => ref.path)), 'actual engine code pins required');
   check(same(settings, receipt.source_check_budgets) && same(settings, native.configuration.source_check_budgets) &&
-    (shared?same(settings,contextProfile?SHARED_SETTINGS_V7:rankingV2?SHARED_SETTINGS_V6:uniformReview?SHARED_SETTINGS_V5:minimumEarmarks?SHARED_SETTINGS_V4:metadataProjection?SHARED_SETTINGS_V3:currentReadings?SHARED_SETTINGS_V2:SHARED_SETTINGS):settings.processing_profile_version===undefined&&settings.model === 'gpt-6.1-sol' && settings.BM25_in_final_source_score === false && settings.truncation === false && settings.automatic_retries === 0 && count(settings.maximum_source_calls) && settings.maximum_source_calls > 0 && settings.maximum_source_calls <= 5 && count(settings.max_fills_per_reading) && settings.max_fills_per_reading > 0 && settings.max_fills_per_reading <= 5 && settings.maximum_readings === 1 && count(settings.maximum_required_atoms) && settings.maximum_required_atoms > 0 && settings.maximum_required_atoms <= 8 && settings.displayed_fills === 5 && settings.rank_formula==='(source_class+.99*(.75*alignment+.25*lexical))/3')&&count(method.source_call_attempts)&&method.source_call_attempts<=settings.maximum_source_calls, 'declared source budgets/method changed');
+    (shared?profile8?['baseline','focal_50'].includes(settings.r_source_scheduler)&&same(settings,{...(profile12?SHARED_SETTINGS_V12:profile11?SHARED_SETTINGS_V11:profile10?SHARED_SETTINGS_V10:profile9?SHARED_SETTINGS_V9:SHARED_SETTINGS_V8),r_source_scheduler:settings.r_source_scheduler}):same(settings,contextProfile?SHARED_SETTINGS_V7:rankingV2?SHARED_SETTINGS_V6:uniformReview?SHARED_SETTINGS_V5:minimumEarmarks?SHARED_SETTINGS_V4:metadataProjection?SHARED_SETTINGS_V3:currentReadings?SHARED_SETTINGS_V2:SHARED_SETTINGS):settings.processing_profile_version===undefined&&settings.model === 'gpt-6.1-sol' && settings.BM25_in_final_source_score === false && settings.truncation === false && settings.automatic_retries === 0 && count(settings.maximum_source_calls) && settings.maximum_source_calls > 0 && settings.maximum_source_calls <= 5 && count(settings.max_fills_per_reading) && settings.max_fills_per_reading > 0 && settings.max_fills_per_reading <= 5 && settings.maximum_readings === 1 && count(settings.maximum_required_atoms) && settings.maximum_required_atoms > 0 && settings.maximum_required_atoms <= 8 && settings.displayed_fills === 5 && settings.rank_formula==='(source_class+.99*(.75*alignment+.25*lexical))/3')&&count(method.source_call_attempts)&&method.source_call_attempts<=settings.maximum_source_calls, 'declared source budgets/method changed');
   if(contextProfile)check(method.pipeline.engines.files.some(ref=>ref.path.endsWith('/live/source_visible_context.py')),'profile7 source-context engine pin required');
+  if(profile8)check(['source_schemas.py','source_schedule.py','source_redaction.py'].every(name=>method.pipeline.engines.files.some(ref=>ref.path.endsWith('/live/'+name))),'profile8 closed-protocol/scheduler code pins required');
+  if(profile9)check(['source_grammar.py','source_proposal_reviews.py'].every(name=>method.pipeline.engines.files.some(ref=>ref.path.endsWith('/live/'+name))),'closed grammar/review code pins required');
   check(same(receipt.retrieval, {method: native.configuration.method, passage_budget: native.configuration.retrieval_passage_budget, document_budget: native.configuration.retrieval_document_budget}), 'retrieval budgets changed');
   const fields = {'native.json':'native', 'condition.json':'condition', 'trace.json':'trace', 'sources.json':'sources', 'document-pages.json':'document_pages', 'selected-evidence.json':'selected_evidence', 'receipt.json':'receipt', 'analyst-digest.json':'analyst_digest'};
   check(exact(value.artifacts, Object.keys(fields)), 'artifact inventory differs');
@@ -465,13 +615,15 @@ export async function verifyLiveSourceMethod(envelope, {wire, signal, assertCurr
     check(count(settings.source_page_budget)&&settings.source_page_budget>0&&settings.source_page_budget<=(shared?8:2)&&count(settings.source_full_text_utf8_budget)&&settings.source_full_text_utf8_budget>0&&settings.source_full_text_utf8_budget<=(shared?32000:8000),'declared whole-page pool budgets required');
     check(schedule?.version==='private-live-source-schedule/1'&&Array.isArray(schedule.original_page_ids)&&unique(schedule.original_page_ids)&&schedule.original_pages===schedule.original_page_ids.length&&same(schedule.selected_page_ids,ids)&&schedule.selected_pages===ids.length&&ids.length<=settings.source_page_budget&&schedule.page_budget===settings.source_page_budget&&schedule.full_text_utf8_budget===settings.source_full_text_utf8_budget&&schedule.raw_pages_clipped===false&&schedule.no_evidence_claim_for_unprocessed===true&&schedule.gold_or_saved_ranks_used===false,'bound source-pool schedule changed');
     const unprocessed=array(schedule.unprocessed_pages);check(unprocessed.every(p=>p.status==='UNPROCESSED'&&HASH.test(p.source_sha256))&&unique([...ids,...unprocessed.map(p=>p.page_id)])&&same([...ids,...unprocessed.map(p=>p.page_id)].sort(),[...schedule.original_page_ids].sort()),'every scheduled page needs exact-once accounting');
+    if(profile8)await verifyLiveSourceSchedule(schedule,c,settings,pages);
     const bytes=[...pages.values()].reduce((sum,page)=>sum+new TextEncoder().encode(page.text).length,0);check(schedule.selected_utf8_bytes===bytes&&bytes<=settings.source_full_text_utf8_budget,'whole-page UTF8 budget changed');
     const unprocessedReadings=method.readings.filter(b=>['UNPROCESSED_READING_BUDGET','UNPROCESSED_SOURCE_BUDGET'].includes(b.status)).map(b=>b.reading.id);
     check(same(method.source_pool_scope,{...schedule,unprocessed_reading_ids:unprocessedReadings})&&same(view.source_pool_scope,method.source_pool_scope)&&same(view.processing_budget,budget),'view/source processing scope changed');
     const required=array(native.plan.atoms).filter(a=>a.required&&a.kind==='proposition').length;
     if(shared&&c.task!=='redaction')check(required>=1&&required<=8,'required fact matrix cannot be truncated');
     const batchPages=shared&&c.task!=='redaction'?(currentReadings?Math.min(2,Math.max(1,Math.floor(4/required))):Math.min(4,Math.floor(8/required))):0;
-    const modelStages=shared?(c.task==='redaction'?(rankingV2?4:2)*Math.min(3,array(native.plan.readings_packet?.readings).length)+3:2*Math.ceil(ids.length/batchPages)+1):c.task==='redaction'?5:3;
+    const rStages=(rankingV2?4:2)*Math.min(profile8?4:3,array(native.plan.readings_packet?.readings).length)+3;
+    const modelStages=shared?(c.task==='redaction'?(profile8?Math.min(settings.maximum_source_calls,rStages):rStages):2*Math.ceil(ids.length/batchPages)+1):c.task==='redaction'?5:3;
     const matrixRows=shared&&c.task!=='redaction'?required*Math.min(batchPages,ids.length):0;
     check(budget?.version===(uniformReview?'private-live-source-processing-budget/4':minimumEarmarks?'private-live-source-processing-budget/3':metadataProjection?'private-live-source-processing-budget/2':'private-live-source-processing-budget/1')&&budget.task===c.task&&typeof budget.available_after_planning_usd==='number'&&Number.isFinite(budget.available_after_planning_usd)&&budget.available_after_planning_usd>=0&&budget.digest_earmark_usd===.07&&budget.digest_time_earmark_seconds===25&&budget.maximum_model_stages===modelStages&&method.source_call_attempts<=modelStages&&budget.digest_body_bytes_limit===(minimumEarmarks?65536:24576)&&budget.existing_job_and_shared_caps_unchanged===true&&budget.earmark_is_not_a_paid_ledger_reservation===true&&budget.full_completion_guaranteed===false,'declared source/digest processing budget differs');
     if(rankingV2)check(budget.incomplete_retry_policy==='ONE_KNOWN_BILLED_MAX_OUTPUT_INCOMPLETE_PER_STAGE_BUDGET_CHECKED'&&
@@ -557,7 +709,7 @@ export async function verifyLiveSourceMethod(envelope, {wire, signal, assertCurr
   }
   check(!signal?.aborted && before === JSON.stringify(envelope) && assertCurrent?.() !== false, 'selection changed during verification');
   freeze(method); const handle = Object.freeze({method_id:LIVE_SOURCE_METHOD,run_id:value.run_id,view:method.view,method,inspectionBinding});
-  if(contextProfile)for(const branch of method.readings)for(const row of branch.candidates)if(row.source_context_incomplete===true)
+  if(contextProfile)for(const branch of method.readings)for(const row of branch.candidates)if(profile8||row.source_context_incomplete===true)
     verifiedContextRows.set(row,Object.freeze({page:pages.get(row.source.page_id),processingProfile:settings.processing_profile_version}));
   freeze(native);handles.set(handle,{envelope,snapshot:before,signal,assertCurrent,method,native,pages,citations,citeSpan,citationKey,inspectionBinding,rankingBindings}); envelopes.set(envelope,handle); return handle;
 }
@@ -589,7 +741,9 @@ function validateCurrentReadings(packet, query) {
 
 async function validateDecisions(method, native, settings, pages, facts, replay, citeSpan, querySHA,rankingBindings,registerQualification) {
   const c = method.public_case;
-  const rankingV2=['shared-source-eight-pages/6','shared-source-eight-pages/7'].includes(settings.processing_profile_version);
+  const profile8=bankProfile(settings.processing_profile_version),profile9=reviewBankProfile(settings.processing_profile_version);
+  const proposalWires=profile9&&c.task==='redaction'?await verifyProposalReviewWires(method,native,pages):null;
+  const rankingV2=profile8||['shared-source-eight-pages/6','shared-source-eight-pages/7'].includes(settings.processing_profile_version);
   const current=rankingV2||['shared-source-eight-pages/2','shared-source-eight-pages/3','shared-source-eight-pages/4','shared-source-eight-pages/5'].includes(settings.processing_profile_version);
   const sameReading=(reading,declared)=>current?same(reading,declared):reading?.id===declared?.id&&Object.keys(reading).every(key=>same(reading[key],declared[key]));
   if(!pages.size){
@@ -600,14 +754,23 @@ async function validateDecisions(method, native, settings, pages, facts, replay,
     return;
   }
   if (c.task === 'redaction') {
-    check(same(method.atoms,facts) && method.selection_rule === 'FIRST_NONEMPTY_DECLARED_READING_NOT_QA_ORACLE', 'R facts/selection rule changed');
+    check(same(method.atoms,facts) && method.selection_rule === (profile8?'FIRST_EVIDENCE_READING_ELSE_FIRST_REVIEWED_OPEN':'FIRST_NONEMPTY_DECLARED_READING_NOT_QA_ORACLE'), 'R facts/selection rule changed');
     const declared = array(native.plan.readings_packet?.readings);
     check(Array.isArray(method.readings) && method.readings.length === declared.length && method.readings.every((b,i) => sameReading(b.reading,declared[i])), 'all declared readings must survive with their profile-bound fields');
-    let processed = 0,stopped=false; const allIds = [];
+    let processed = 0,stopped=false,budgetStopped=false; const allIds = [];
     for (const [position,branch] of method.readings.entries()) {
       const candidates = branch.candidates;
       check(Array.isArray(candidates) && candidates.length <= settings.max_fills_per_reading && same(branch.top5_ids,candidates.slice(0,5).map(row=>row.id)), 'R retained/top-five inventory changed');
-      if(current||settings.processing_profile_version==='shared-source-eight-pages/1'){
+      if(profile8){
+        const unprocessed=branch.status==='UNPROCESSED_READING_BUDGET';
+        if(position>=settings.maximum_readings||stopped||budgetStopped)check(unprocessed,'profile8 reading continued after declared stop');
+        else if(unprocessed){
+          check(method.source_call_attempts>=method.processing_budget.maximum_model_stages-4,'profile8 reading omitted without recorded source-call bound');
+          budgetStopped=true;
+        }
+        if(!unprocessed)check(branch.proposal_protocol_version===(method.source_view_policy.id==='later_release_inclusive'?settings.scoped_proposal_version:settings.proposal_version),'R proposal policy protocol differs');
+        if(candidates.some(row=>row.evidence_class>0))stopped=true;
+      }else if(current||settings.processing_profile_version==='shared-source-eight-pages/1'){
         check((position>=3||stopped)?branch.status==='UNPROCESSED_READING_BUDGET':branch.status!=='UNPROCESSED_READING_BUDGET',
           'R must attempt declared readings in order and stop at first nonempty');
         if(branch.status!=='UNPROCESSED_READING_BUDGET')check(branch.proposal_protocol_version===(method.source_view_policy.id==='later_release_inclusive'?settings.scoped_proposal_version:settings.proposal_version),'R proposal policy protocol differs');
@@ -628,6 +791,12 @@ async function validateDecisions(method, native, settings, pages, facts, replay,
         const proposalReview=row.contextual_proposal_review;
         check(proposalReview?.decision==='ACCEPT_CONTEXTUAL'&&proposalReview.source_fidelity==='FAITHFUL'&&proposalReview.category==='FITS'&&proposalReview.grammar==='FITS'&&proposalReview.context==='RELEVANT'&&proposalReview.unknown_mask_inferred===false&&proposalReview.qualifications_preserved===true&&(rankingV2?row.score_formula===RANKING_FORMULA_V2:row.score_formula===undefined||row.score_formula===settings.rank_formula),'source realization/grammar review differs');
         const cls = row.evidence_class, focal = row.raw_focal_assessment, label = row.source_focal_class;
+        if(profile8)await verifyLiveFocalBank(row,c,method.provider_receipts);
+        if(profile9){
+          check(row.grammar.version!=='reviewed-source-proposal-local-grammar/3'||settings.processing_profile_version===PROFILE12,
+            'a prior profile cannot borrow the new syntactic-scope license');
+          await verifyReviewedProposalCandidate(row,branch.reading,proposalWires);await verifyCoordinatedNominalGrammar(row,c,branch.reading);
+        }
         check([0,1,2].includes(cls) && row.source_supported_fill_approved === (cls===2) && unit(row.priority_index) && unit(row.source_alignment_index), 'R source class/priority changed');
         if (focal) {
           check(focal.candidate_id === row.id && focal.source_page_union_used === false && focal.assessment?.source_ascription_only === true && focal.assessment.visible_query_event_certified === false && focal.assessment.cross_document_event_join_used === false, 'R focal scope changed');
@@ -653,7 +822,8 @@ async function validateDecisions(method, native, settings, pages, facts, replay,
     }
     check(unique(allIds),'duplicate candidate identity');
     check(method.status===(method.readings.some(branch=>branch.candidates.length)?'SOURCE_SUGGESTIONS_RECORDED':'UNRESOLVED')&&method.source_page_union_used_for_candidate_support===false,'R method status/source scope changed');
-    const selected=method.readings.find(branch=>branch.candidates.length)?.reading.id??method.readings[0]?.reading.id??null;
+    const selected=(profile8?method.readings.find(branch=>branch.candidates.some(row=>row.evidence_class>0))?.reading.id:null)??
+      method.readings.find(branch=>branch.candidates.length)?.reading.id??method.readings[0]?.reading.id??null;
     check(method.selected_reading_id===selected||method.selected_reading_id===null&&method.readings.every(branch=>!branch.candidates.length),'R selected reading changed'); return;
   }
   facts=facts.filter(fact=>fact.required!==false);
@@ -667,7 +837,7 @@ async function validateDecisions(method, native, settings, pages, facts, replay,
     const accepted=['SUPPORT','OPPOSE','PARTIAL','CONTEXT'].includes(row.effective_direction);
     if(accepted)check(row.unanimous_model_accept===true&&row.review?.decision==='ACCEPT'&&row.citation&&row.qualification_citation&&row.raw_model_row?.qualifications_retained===true&&row.raw_model_row?.operators_retained===true&&row.review.qualifications_retained===true&&row.review.operators_retained===true,'source account lacks retained separate review');
     if(['HOLD','NONE','REJECTED_ROW'].includes(row.effective_direction))check(row.context_priority_index===0,'held row has positive score');
-    if(['shared-source-eight-pages/4','shared-source-eight-pages/5','shared-source-eight-pages/6','shared-source-eight-pages/7'].includes(settings.processing_profile_version)&&row.review_failure!==undefined)
+    if(['shared-source-eight-pages/4','shared-source-eight-pages/5','shared-source-eight-pages/6','shared-source-eight-pages/7',PROFILE8,PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(settings.processing_profile_version)&&row.review_failure!==undefined)
       check(['HOLD','REJECTED_ROW'].includes(row.effective_direction)&&row.review===null&&row.unanimous_model_accept===false&&
         row.semantic_credit===0&&typeof row.review_failure==='string'&&row.review_failure.length>0&&Array.from(row.review_failure).length<=2000,
         'retained first pass cannot gain independent-review authority or semantic credit');
@@ -682,7 +852,7 @@ async function validateDecisions(method, native, settings, pages, facts, replay,
     }
     if(hypothesis&&accepted){const raw=row.raw_model_row;check(raw?.attribution&&row.review.direction===row.effective_direction&&raw.qualifications_retained===true&&raw.operators_retained===true,'H source voice/review mismatch');if(raw.attribution.kind==='DOCUMENT_REPORTING_VOICE')check(raw.attribution.speaker_quote===null,'document voice is not a named speaker');}
   }
-  if(['shared-source-eight-pages/4','shared-source-eight-pages/5','shared-source-eight-pages/6','shared-source-eight-pages/7'].includes(settings.processing_profile_version))for(const failure of array(method.failures)){
+  if(['shared-source-eight-pages/4','shared-source-eight-pages/5','shared-source-eight-pages/6','shared-source-eight-pages/7',PROFILE8,PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(settings.processing_profile_version))for(const failure of array(method.failures)){
     if(failure.status!=='REVIEW_HOLD_FIRST_PASS_RETAINED')continue;
     const factIds=array(failure.fact_ids),pageIds=array(failure.page_ids);
     check(factIds.length>0&&pageIds.length>0&&unique(factIds)&&unique(pageIds)&&factIds.every(id=>facts.some(f=>f.id===id))&&pageIds.every(id=>pages.has(id)),
@@ -734,10 +904,11 @@ async function validateDigest(method, tree, path, replay) {
   if(method.public_case.task==='redaction'){
     check(input.kind==='SOURCE_REALIZED_REDACTION'&&same(input.facts,method.atoms)&&same(input.readings.map(b=>({reading:b.reading,top5_ids:b.top5_ids,ids:b.candidates.map(c=>c.id)})),method.readings.map(b=>({reading:b.reading,top5_ids:b.top5_ids,ids:b.candidates.map(c=>c.id)})))&&input.selection?.reading_id===method.selected_reading_id&&input.selection.rule===method.selection_rule,'digest lost a reading/candidate');
     input.readings.forEach((branch,i)=>branch.candidates.forEach((row,j)=>{const original=method.readings[i].candidates[j],source=original.source;check(['id','fill','completed_input','rank'].every(key=>row[key]===original[key])&&same(row.transformation,original.transformation)&&row.evidence_state===original.source_focal_class&&row.source_ascribed_fill_approved===original.source_supported_fill_approved&&row.priority_index===fixed4(original.priority_index)&&row.whole_visible_event_certified===false,'digest candidate differs from selected source method');check(same(citation(row.quote),source.citation)&&matchesSpan(row.phrase,source.page_id,source.phrase)&&matchesSpan(row.full_qualification,source.page_id,source.qualification),'digest candidate changes its quote/phrase/qualification');const anchors=array(original.raw_focal_assessment?.bound_source_anchors);check(row.focal_sources.length===anchors.length&&row.focal_sources.every((ref,k)=>matchesSpan(ref,source.page_id,{...anchors[k],text:anchors[k].quote})),'digest candidate changes its own focal anchors');}));
-    if(method.pipeline.settings.processing_profile_version==='shared-source-eight-pages/7')
+    if(['shared-source-eight-pages/7',PROFILE8,PROFILE9,PROFILE10,PROFILE11,PROFILE12].includes(method.pipeline.settings.processing_profile_version))
       input.readings.forEach((branch,i)=>branch.candidates.forEach((row,j)=>{
         const original=method.readings[i].candidates[j],keys=['source_context_incomplete','maximum_evidence_class','context_only_source_license_sha256'];
         check(same(row.ranking_components,original.ranking_components)&&same(row.role_compatibility,original.role_compatibility),'digest ranking/role components differ');
+        if(bankProfile(method.pipeline.settings.processing_profile_version))check(row.open_context_approved===original.open_context_approved,'digest open-context approval changed');
         if(original.source_context_incomplete===true)check(row.source_context_incomplete===true&&row.maximum_evidence_class===1&&
           row.context_only_source_license_sha256===original.context_only_source_license.sha256&&row.source_ascribed_fill_approved===false&&
           same(citation(row.full_qualification)?.inspection_scope,contextInspectionScope(original.context_only_source_license.sha256)),'digest incomplete-context limit changed');
@@ -760,13 +931,17 @@ function validateTrace(method,replay){
 
 export function liveSourceSummary(value,{selectedReadingId}={}) {
   const {method}=bound(value),task=method.public_case.task;
-  if(task==='redaction'){const id=selectedReadingId??method.selected_reading_id??method.readings[0]?.reading.id,branch=method.readings.find(b=>b.reading.id===id),approved=array(branch?.candidates).filter(c=>c.source_supported_fill_approved).length;return {method_id:LIVE_SOURCE_METHOD,title:approved?'Evidence-backed source suggestions':branch?.candidates.length?'Contextual source suggestions':'Source suggestions unresolved',tone:approved?'supported':'unresolved',direct_candidates:approved,native_method:false,world_truth_certified:false};}
+  const interrupted=array(method.failures).length>0;
+  const incomplete=()=>({method_id:LIVE_SOURCE_METHOD,title:'Analysis incomplete',tone:'incomplete',analysis_incomplete:true,native_method:false,world_truth_certified:false});
+  if(task==='redaction'){const id=selectedReadingId??method.selected_reading_id??method.readings[0]?.reading.id,branch=method.readings.find(b=>b.reading.id===id),approved=array(branch?.candidates).filter(c=>c.source_supported_fill_approved).length;if(interrupted&&!array(branch?.candidates).length)return {...incomplete(),direct_candidates:0};return {method_id:LIVE_SOURCE_METHOD,title:approved?'Evidence-backed source suggestions':branch?.candidates.length?'Contextual source suggestions':'Source suggestions unresolved',tone:approved?'supported':'unresolved',direct_candidates:approved,native_method:false,world_truth_certified:false};}
   if(task==='hypothesis'){
     const support=method.atoms.some(a=>(a.directional_indices?.SUPPORT.value??0)>0),oppose=method.atoms.some(a=>(a.directional_indices?.OPPOSE.value??0)>0);
+    if(interrupted&&!support&&!oppose)return {...incomplete(),coverage:null};
     return {method_id:LIVE_SOURCE_METHOD,title:support&&oppose?'Supporting and opposing source arguments':support?'Sources support this assessment':oppose?'Sources oppose this assessment':'Source assessment unresolved',
       tone:support&&oppose?'mixed':support?'supported':oppose?'opposed':'unresolved',coverage:null,native_method:false,world_truth_certified:false};
   }
   const complete=method.atoms.filter(a=>a.complete_by_source_review===true).length;
+  if(interrupted&&complete===0)return {...incomplete(),complete,total:method.atoms.length};
   return {method_id:LIVE_SOURCE_METHOD,title:complete+' / '+method.atoms.length+' source components supported',tone:complete===method.atoms.length?'supported':'partial',complete,total:method.atoms.length,native_method:false,world_truth_certified:false};
 }
 
@@ -784,10 +959,11 @@ export function normalizeLiveSourceMethod(value,{selectedReadingId}={}) {
     const focalFacts=facts.filter(fact=>fact.text.includes(marker)||array(fact.query_spans).some(span=>span.start<end&&span.end>start));
     const candidates=branch.candidates.map(row=>{
       const source=row.source,quote=source.citation,qualification=citeSpan(source.page_id,source.qualification,row.context_only_source_license?.sha256),focal=row.raw_focal_assessment;
+      const openApproved=bankProfile(method.pipeline.settings.processing_profile_version)&&row.evidence_class===0&&row.open_context_approved===true;
       const anchors=array(focal?.bound_source_anchors).map(a=>citeSpan(source.page_id,{start:a.start,end:a.end,text:a.quote}));
       const direction=row.evidence_class===2&&row.source_supported_fill_approved&&row.source_focal_class==='DIRECT_TARGET_SOURCE'?'SUPPORT':
         row.evidence_class===0&&row.source_focal_class==='EXPLICIT_CONFLICT'&&focal?.assessment?.decision==='EXPLICIT_CONFLICT'&&focal.semantic_review_required===true?'OPPOSE':
-        row.evidence_class===1&&row.source_focal_class==='INFERENTIAL_CONTEXT'?'CONTEXT':null;
+        row.evidence_class===1&&row.source_focal_class==='INFERENTIAL_CONTEXT'||openApproved&&row.source_focal_class==='OPEN_CONTEXTUAL_OPTION'?'CONTEXT':null;
       const associate=(proof,sign,basis)=>{for(const fact of focalFacts){
         links.push({factId:fact.id,itemId:row.id,proof,direction:sign,basis,source_graph_edge:false});
         metadata.push({proof,atom_ids:[fact.id],direction:sign,basis,candidate_label:row.fill});
@@ -797,10 +973,10 @@ export function normalizeLiveSourceMethod(value,{selectedReadingId}={}) {
       associate(qualification,'CONTEXT','RECORDED_SOURCE_QUALIFICATION');
       if(direction)anchors.forEach(proof=>associate(proof,direction,'RECORDED_FINAL_FOCAL_ASSESSMENT'));
       proofs.push(quote,qualification,...anchors);
-      const review=row.focal_review??focal?.review??null;
+      const review=(bankProfile(method.pipeline.settings.processing_profile_version)?row.focal_semantic_review:null)??row.focal_review??focal?.review??null;
       const accounts=[{direction:'CONTEXT',reason:row.contextual_proposal_review?.reason,review:row.contextual_proposal_review,proof:quote,qualification},
         ...anchors.map(proof=>({direction,reason:focal?.assessment?.reason,facets:focal?.assessment?.facets,review,proof,qualification}))];
-      return {id:row.id,rank:row.rank,fill:row.fill,priority:row.priority_index,evidenceState:row.source_focal_class,label:row.source_supported_fill_approved?'Evidence-backed source suggestion':row.evidence_class===1?'Contextual source suggestion':row.source_focal_class==='EXPLICIT_CONFLICT'?'Source conflict':'Source appraisal held',
+      return {id:row.id,rank:row.rank,fill:row.fill,priority:row.priority_index,evidenceState:row.source_focal_class,label:row.source_supported_fill_approved?'Evidence-backed source suggestion':row.evidence_class===1?'Contextual source suggestion':openApproved?'Open contextual option':row.source_focal_class==='EXPLICIT_CONFLICT'?'Source conflict':'Source appraisal held',
         recordedIndex:{kind:'RECORDED_SOURCE_INDEX',probability:false,value:row.priority_index,
           method:row.ranking_components?.version??method.pipeline.settings.r_focal??'Recorded source-class priority',
           formula:row.ranking_components?.formula??method.pipeline.settings.rank_formula},
@@ -831,6 +1007,7 @@ export function normalizeLiveSourceMethod(value,{selectedReadingId}={}) {
   const proofs=c.task==='redaction'?(selected?.proofs??[]):units.flatMap(unit=>unit.proofs);
   const distinct=values=>[...new Map(values.map(proof=>[state.citationKey(proof),proof])).values()];
   const resultWarnings=array(method.failures).some(failure=>failure.status==='UNPROCESSED_PARTITION_HOLD')?['Additional candidate review incomplete.']:[];
+  if(array(method.failures).some(failure=>failure.status!=='UNPROCESSED_PARTITION_HOLD'))resultWarnings.push('Some source assessments did not finish. Missing results are not evidence of absence.');
   return {task:c.task,caseInfo:c,facts,readings,selectedReadingId:readingId,summary:liveSourceSummary(value,{selectedReadingId:readingId}),candidates:selected?.candidates??[],units,proofs:distinct(proofs),relatedProofs:distinct(relatedProofs),proofMetadata:c.task==='redaction'?(selected?.proofMetadata??[]):proofMetadata,sourceLinks:c.task==='redaction'?(selected?.sourceLinks??[]):sourceLinks,graphItems:c.task==='redaction'?(selected?.graphItems??[]):units.map(u=>({id:u.id})),nativeCandidates:[],allowedProofs:[...allowedProofs,...state.citations],sourcePolicy:method.source_view_policy,method_id:LIVE_SOURCE_METHOD,inspectionBinding:state.inspectionBinding,resourceBinding:state.inspectionBinding,resultWarnings};
 }
 
@@ -845,6 +1022,7 @@ export function renderLiveSourceWorkspace(value, options={}) {
   const source=callback=>proof=>{current();check(state.citations.has(proof),'source callback outside verified own citations');return callback?.(proof);};
   const digest=async(host,context)=>{
     current();const packet=state.method.digest;
+    if(data.summary.analysis_incomplete===true){const note=document.createElement('p');note.dataset.testid='interrupted-summary';note.textContent='The analysis was interrupted before a decision could be assessed. The original summary is retained in the saved result.';host.append(note);return;}
     if(options.renderDigest)return options.renderDigest(host,{...context,digest:packet,assertCurrent:current,onSource:source(options.onSource)});
     if(!packet.available){const note=document.createElement('p');note.textContent='Analyst summary unavailable.';host.append(note);return;}
     const paragraph=document.createElement('p');paragraph.style.whiteSpace='pre-wrap';let start=0;

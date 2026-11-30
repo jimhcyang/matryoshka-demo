@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlencode
 
+from current_source_smoke import STANDARD_VERIFY
+
 SHA = re.compile(r'[a-f0-9]{64}')
 
 
@@ -121,14 +123,49 @@ def archive_url(base, case_id):
     return base + 'workbench-v6.html?' + urlencode({'recovery': case_id, 'historical': '1'})
 
 
+FRESH_DIGEST_VERIFY = r'''({data,method})=>{
+ const must=(v,t)=>{if(!v)throw Error('Fresh CI digest: '+t);};
+ const digest=document.querySelector('[data-testid=standard-digest]');
+ must(digest&&digest.getAttribute('aria-busy')!=='true','digest unsettled');
+ const interrupted=digest.querySelector('[data-testid=interrupted-summary]');
+ if(data.summary.analysis_incomplete===true){
+   const notice='The analysis was interrupted before a decision could be assessed. The original summary is retained in the saved result.';
+   must(interrupted&&interrupted.textContent===notice&&digest.textContent===notice&&!digest.querySelector('button'),
+     'interrupted analysis must not display an unassessed raw digest');
+   return {analysis_incomplete:true,digest_displayed:false};
+ }
+ must(!interrupted,'completed analysis replaced by interrupted notice');
+ if(method.digest.available)must(digest.textContent===method.digest.text,'actual digest changed');
+ else must(digest.textContent==='Analyst summary unavailable.','missing digest fabricated or legacy digest substituted');
+ return {analysis_incomplete:false,digest_displayed:method.digest.available};
+}'''
+
+
+ARCHIVE_DIGEST_VERIFY = r'''({overlay})=>{
+ const node=document.querySelector('[data-testid=recovery-actual-digest]');
+ if(!node||node.textContent!==overlay.text||node.dataset.textSha256!==overlay.text_utf8_sha256)
+   throw Error('Archive actual digest text/binding changed');
+}'''
+
+
+ENDPOINT_VERIFY = r'''async ({proof,corpus})=>{
+ const node=document.querySelector('[data-testid=inspection-endpoint-quote]');
+ const T=await import('./workbench-text.js');
+ const expected=T.renderPresentationText(proof.text,{corpus});
+ if(!node||node.dataset.originalText!==proof.text||node.dataset.rawStart!==String(proof.start)||
+   node.dataset.rawEnd!==String(proof.end)||node.textContent!==expected.textContent)
+   throw Error('KG endpoint raw span/formatted quotation changed');
+}'''
+
+
 REPLAY = r'''async ({entry,refs})=>{
  const must=(v,t)=>{if(!v)throw Error('Fresh CI: '+t);},stable=v=>v&&typeof v==='object'?
    Array.isArray(v)?v.map(stable):Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
  const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b)),q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
- const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261128-balance1');
+ const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261129-consistency3');
  for(const key of ['manifestRef','reportRef','secondaryCatalogRef'])must(same(catalog[key]??null,refs[key]??null),'catalog ref drift '+key);
  must(typeof PublicReplay.staticBytes==='function','closed static transport missing');
- const F=await import('./workbench-fresh-saved.js?v=20261128-balance1');
+ const F=await import('./workbench-fresh-saved.js?v=20261129-consistency3');
  const publication=await F.loadFreshPublication({...refs,base:location.href,fetchBytes:(r,o)=>PublicReplay.staticBytes(r,o)});
  const declared=publication.entries.find(e=>e.case.case_id===entry.case.case_id);
  must(declared&&same(declared,entry),'exact approved fresh entry missing');
@@ -138,31 +175,25 @@ REPLAY = r'''async ({entry,refs})=>{
  must(p.run_id===entry.run_id&&p.source_method.sha256===entry.source_method_sha256&&same(input.inputCase,entry.case),'packet identity differs');
  must(!new URL(location.href).searchParams.has('live_run'),'static mount entered authenticated Live route');
  must(q('#stage-01 [data-testid=query-text]')?.dataset.nativeText===entry.case.query,'executed query changed');
- const S=await import('./workbench-live-source.js?v=20261128-balance1'),selected=q('[data-testid=plan-reading-select]')?.value;
+ const S=await import('./workbench-live-source.js?v=20261129-consistency3'),selected=q('[data-testid=plan-reading-select]')?.value;
  const data=S.normalizeLiveSourceMethod(p.source_method_handle,{selectedReadingId:selected||undefined}),m=p.source_method;
+ const T=await import('./workbench-text.js'),formatFacts=p.condition.plan.atoms;
+ const format=text=>T.presentationText(text,{corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
+   names:T.presentationNames([data.caseInfo.query,...formatFacts.map(f=>f.text)])});
  const complete=data.units.filter(u=>u.complete===true).length;
  const top=data.candidates[0],sourceBacked=top?.evidenceState==='DIRECT_TARGET_SOURCE'&&top.label==='Evidence-backed source suggestion'||
    top?.evidenceState==='DIRECT_SOURCE_APPROVED'&&top.label==='Evidence-backed suggestion';
  const contextual=['INFERENTIAL_CONTEXT','CONTEXT_ONLY'].includes(top?.evidenceState)||/context/i.test(top?.label||'');
- const expectedVerdict=data.task==='redaction'?data.summary.recommendation?.text?'Recommend: '+data.summary.recommendation.text:
+ const expectedVerdict=data.summary.analysis_incomplete===true?'Analysis incomplete':data.task==='redaction'?data.summary.recommendation?.text?'Recommend: '+data.summary.recommendation.text:
    top?(sourceBacked?'Evidence-backed leading suggestion':contextual?'Contextual lead; no evidence-backed answer':'Leading suggestion'):'Abstain':
    data.task==='hypothesis'?({mixed:'Mixed evidence',supported:'Supported',opposed:'Opposed'})[data.summary.tone]||'Insufficient evidence':
    data.units.length&&complete===data.units.length&&data.summary.tone==='supported'?'Reconstructible':complete>0?'Partially reconstructible':'Insufficient evidence';
  must(q('[data-testid=local-verdict-title]')?.textContent===expectedVerdict,'local verdict differs from recorded decision');
  const verdict=q('.sw-local-verdict');
  must(verdict?.previousElementSibling?.id==='stage-05'&&verdict?.nextElementSibling?.id==='stage-06','local verdict must precede summary');
- const fullQuote=node=>{
-   const preview=node.querySelector('[data-testid=quotation-preview]')?.textContent;
-   const full=node.querySelector('.full-quotation blockquote')?.textContent;
-   const text=full??node.querySelector('blockquote')?.textContent;
-   must(typeof preview==='string'&&typeof text==='string'&&text.startsWith(preview)&&Array.from(preview).length<=400&&
-     (preview.match(/\S+/gu)||[]).length<=60,'quotation preview missing, exceeds bound or changes source text');
-   return text;
- };
  const facts=all('#stage-02 [data-testid=plan-atom]');
  must(facts.length===data.facts.length&&facts.every((f,i)=>f.dataset.atomId===data.facts[i].id),'exact fact IDs/order differ');
- const asciiLower=s=>s.replace(/[A-Z]/g,c=>c.toLowerCase());
- facts.forEach((f,i)=>must(asciiLower(f.querySelector('p')?.textContent||'')===asciiLower(data.facts[i].text),'fact text differs'));
+ facts.forEach((f,i)=>must(f.querySelector('p')?.textContent===format(data.facts[i].text),'fact formatted raw text differs'));
  let branch=data,cardRows;
  if(data.task==='redaction'){
    const ids=m.readings.map(b=>b.reading.id),select=q('[data-testid=plan-reading-select]');
@@ -177,7 +208,7 @@ REPLAY = r'''async ({entry,refs})=>{
    must(cardRows.length===expected.length&&same(original.top5_ids,expected.map(c=>c.id)),'fresh top5 inventory differs');
    cardRows.forEach((card,i)=>{const c=expected[i],raw=original.candidates[i];
      must(c.id===raw.id&&c.fill===raw.fill&&c.rank===raw.rank&&c.priority===raw.priority_index,'normalizer changed raw candidate');
-     must(card.dataset.candidateId===raw.id&&card.querySelector('h3')?.textContent===raw.fill,'fill/order differs');
+     must(card.dataset.candidateId===raw.id&&card.querySelector('h3')?.textContent===format(raw.fill),'fill/order differs');
      must(card.querySelector('.sw-fact-label')?.textContent==='#'+raw.rank,'rank differs');
      must(card.querySelector('.sw-score-value')?.textContent===raw.priority_index.toFixed(4),'priority four decimals differ');
      must(card.querySelector('.sw-result-label')?.textContent===c.label,'source appraisal label differs');});
@@ -195,38 +226,28 @@ REPLAY = r'''async ({entry,refs})=>{
      else must(!card.querySelector(':scope > .sw-score .sw-score-value'),'unrecorded source score fabricated');
    });
  }
- const key=p=>JSON.stringify([p.corpus,p.canonical_page_id,p.document_id,p.date,p.page_sha256,p.start,p.end,p.text]);
- const proofs=[...new Map(data.proofs.map(p=>[key(p),p])).values()];
- const shown=all('#stage-04 [data-testid=used-source-quote]').filter(n=>!n.closest('.sw-related-context'));
- must(shown.length===proofs.length,'selected quote inventory differs');
- const remaining=[...proofs],matched=[];
- shown.forEach((node,index)=>{const text=fullQuote(node);
-   const at=remaining.findIndex(proof=>proof.canonical_page_id===node.dataset.sourceId&&proof.document_id===node.dataset.documentId&&proof.text===text);
-   must(at>=0,'quote borrowed from another source');const proof=remaining.splice(at,1)[0],page=p.sources[proof.canonical_page_id];
-   must(page&&page.document_id===proof.document_id&&page.date===proof.date&&page.source_sha256===proof.page_sha256&&
-     Array.from(page.text).slice(proof.start,proof.end).join('')===proof.text,'own source/page/span binding');
-   matched.push({index,proof,page_text:page.text});});
+ const sourcePages=Object.entries(p.sources).map(([page_id,page])=>({...page,page_id,page_sha256:page.source_sha256,raw_text:page.text}));
+ const checkedDOM=await (__STANDARD_VERIFY__)({data,branch:data,sourcePages,formatFacts,allowEmpty:true});
+ const matched=checkedDOM.displayed_proofs.map((proof,index)=>({index,proof,page_text:p.sources[proof.canonical_page_id].text}));
  if(entry.case.corpus==='cib'){
    const P=await import('./source-inspection.js');
    for(const own of matched){const pair=await P.cibPDFPair({page:p.sources[own.proof.canonical_page_id],proof:own.proof});
      must(pair.length===2&&new Set(pair.map(p=>p.release)).size===2,'both exact PDF releases unavailable');
      own.pdfs=pair.map(p=>({release:p.release,page:p.page,sha256:p.sha256,document_id:p.document_id}));}
  }
- const digest=q('[data-testid=standard-digest]');must(digest&&digest.getAttribute('aria-busy')!=='true','digest unsettled');
- if(m.digest.available)must(digest.textContent===m.digest.text,'actual digest changed');
- else must(digest.textContent==='Analyst summary unavailable.','missing digest fabricated or legacy digest substituted');
+ const digestState=(__FRESH_DIGEST_VERIFY__)({data,method:m});
  must(q('[data-testid=evidence-map][data-map-method=RECORDED_SOURCE_ACCOUNTS]')?.dataset.originalTraversalClaimed==='false','source map became retrieval claim');
  const status=q('[data-case="'+CSS.escape(entry.case.case_id)+'"] [data-testid=casebook-status-dot]');
  const initialSummary=S.liveSourceSummary(p.source_method_handle);
  must(status?.dataset.tone===initialSummary.tone&&status.getAttribute('aria-label')===initialSummary.title,'fresh fixed status differs');
  const digestProofs=[];
- if(m.digest.available)for(const match of m.digest.text.matchAll(/\[S(\d+)\]|\bS(\d+)\b/g)){
+ if(digestState.digest_displayed)for(const match of m.digest.text.matchAll(/\[S(\d+)\]|\bS(\d+)\b/g)){
    const proof=m.digest.sources[Number(match[1]||match[2])-1].citations[0].citation;
    digestProofs.push({proof,page_text:p.sources[proof.canonical_page_id].text});
  }
  let originPlan=null,displayOrigin=input.origin;
  if(input.origin.full_transcription){
-   const O=await import('./workbench-origin.js?v=20261128-balance1'),D=await import('./workbench-display-catalog.js?v=20261128-balance1');
+   const O=await import('./workbench-origin.js?v=20261129-consistency3'),D=await import('./workbench-display-catalog.js?v=20261129-consistency3');
    must(D.displayReportSHA===refs.reportRef.sha256,'minimal Origin catalog belongs to another base report');
    const report=JSON.parse(new TextDecoder().decode(await PublicReplay.staticBytes(refs.reportRef)));
    const original=report.cases.find(row=>row.case.case_id===entry.original_case_id);
@@ -250,9 +271,12 @@ REPLAY = r'''async ({entry,refs})=>{
  return {case_id:entry.case.case_id,task:data.task,run_id:p.run_id,method_sha256:m.sha256,query_sha256:entry.query_sha256,
    method_status:m.status,reading_ids:all('[data-testid=plan-reading-select] option').map(o=>o.value),declared_reading_ids:m.readings.map(b=>b.reading.id),selected_reading:selected||null,
    facts:data.facts.length,rows:cardRows.length,matched,origin:displayOrigin,origin_plan:originPlan,
-   digest_available:m.digest.available,digest_proofs:digestProofs,
-   digest_characters:m.digest.available?m.digest.text.length:0};
+   primary_source_cards:checkedDOM.primary_source_cards,contained_source_quotes:checkedDOM.contained_source_quotes,
+   digest_available:m.digest.available,...digestState,digest_proofs:digestProofs,
+   digest_characters:digestState.digest_displayed?m.digest.text.length:0,
+   retained_digest_characters:m.digest.available?m.digest.text.length:0};
 }'''
+REPLAY = REPLAY.replace('__STANDARD_VERIFY__', STANDARD_VERIFY).replace('__FRESH_DIGEST_VERIFY__', FRESH_DIGEST_VERIFY)
 
 
 def _source(page, proof, text):
@@ -317,17 +341,19 @@ def check(page, row, entry, inventory, base, native_checksums=None):
             page.locator('#examples-close').click()
     initial = page.evaluate(REPLAY, {'entry': entry, 'refs': inventory['refs']})
     selected_readings = initial['reading_ids'] if initial['task'] == 'redaction' else [None]
-    callbacks, pdfs, hops = 0, 0, []
+    callbacks, pdfs, hops, quote_coverage = 0, 0, [], []
     for reading in selected_readings:
         if reading is not None:
             page.get_by_test_id('plan-reading-select').select_option(reading)
             page.wait_for_function('id=>document.querySelector("#case-view")?.dataset.reading===id', arg=reading)
         value = page.evaluate(REPLAY, {'entry': entry, 'refs': inventory['refs']})
+        quote_coverage.append(dict(reading_id=reading, raw_proofs=len(value['matched']),
+            primary_source_cards=value['primary_source_cards'], contained_source_quotes=value['contained_source_quotes']))
         if not value['matched']:
             continue  # An actual empty/held reading is checked, never supplied fake evidence.
         own = value['matched'][0]; proof = own['proof']
         control = page.locator('#stage-04 [data-testid=used-source-quote]:not(.sw-related-context [data-testid=used-source-quote])').nth(own['index'])
-        control.click(); _source(page, proof, own['page_text']); pdfs += _pdfs(page, entry['case']['corpus'], own.get('pdfs', []))
+        control.get_by_test_id('quotation-preview').click(); _source(page, proof, own['page_text']); pdfs += _pdfs(page, entry['case']['corpus'], own.get('pdfs', []))
         page.locator('#detail-close').click(); callbacks += 1
         page.locator('#stage-04 [data-testid=standard-view-on-kg]:not(.sw-related-context [data-testid=standard-view-on-kg])').nth(own['index']).click()
         page.wait_for_function("()=>document.querySelector('#detail-drawer [data-testid=source-inspection-guide][aria-busy=false]')||document.querySelector('#detail-drawer [data-testid=source-document]')||document.querySelector('#detail-drawer .error-card')", timeout=90000)
@@ -341,7 +367,7 @@ def check(page, row, entry, inventory, base, native_checksums=None):
                 if next_button.is_disabled():
                     break
                 next_button.click(); page.wait_for_function("()=>document.querySelector('[data-testid=source-inspection-guide]')?.getAttribute('aria-busy')==='false'", timeout=60000)
-            assert page.get_by_test_id('inspection-endpoint-quote').inner_text() == proof['text']
+            page.evaluate(ENDPOINT_VERIFY, {'proof': proof, 'corpus': entry['case']['corpus']})
             host = page.locator('[data-testid=workbench-kg-inspection]')
             hops.append(int(host.get_attribute('data-graph-hops') or '0'))
             page.get_by_role('button', name='Inspect selected source', exact=True).click()
@@ -364,7 +390,7 @@ def check(page, row, entry, inventory, base, native_checksums=None):
     if origin['version'] == 'historical-recovery-study-origin/1':
         assert raw == [p['text'] for p in origin['earlier_masked_pages']]
         expected = page.evaluate('''async ({origin,caseInfo})=>{
-          const R=await import('./workbench-recovery-studies.js?v=20261128-balance1');
+          const R=await import('./workbench-recovery-studies.js?v=20261129-consistency3');
           return origin.earlier_masked_pages.flatMap(p=>R.recoveryOriginHighlights(p,caseInfo).map(s=>s.text));
         }''', {'origin': origin, 'caseInfo': entry['case']})
         marks = page.locator('#detail-drawer mark').evaluate_all('ns=>ns.map(n=>n.dataset.originalText||n.textContent)')
@@ -381,15 +407,62 @@ def check(page, row, entry, inventory, base, native_checksums=None):
     row.update(case_id=entry['case']['case_id'],workbench_checked=True,fresh_saved_checked=True,
         fresh_wire_sha256=entry['wire_ref']['sha256'],fresh_run_id=entry['run_id'],fresh_method_sha256=entry['source_method_sha256'],
         query_sha256=entry['query_sha256'],method_status=initial['method_status'],facts=initial['facts'],
+        analysis_incomplete=initial['analysis_incomplete'],digest_displayed=initial['digest_displayed'],
         visible_readings_checked=len(selected_readings),
         declared_reading_ids=initial['declared_reading_ids'],
         hidden_reading_ids=[identity for identity in initial['declared_reading_ids'] if identity not in selected_readings],
         all_declared_branches_receiver_verified=True,source_callbacks_checked=callbacks,original_pdf_canvases=pdfs,
+        reading_quote_coverage=quote_coverage,
         postselection_graph_hops=hops,original_retrieval_claimed=False,origin_checked=True,
         digest_available=initial['digest_available'],digest_characters=initial['digest_characters'],
         digest_source_callbacks_checked=digest_callbacks,
         legacy_native_checksums=native_checksums or [],legacy_base_native_transport_preserved=native_checksums is not None,
         source_truth_certified=False,benchmark_accuracy_claimed=False)
+
+
+ARCHIVE_QUERY_DISPLAY_VERIFY = r'''async ({id,caseInfo,atoms})=>{
+ const hosts=[...document.querySelectorAll('#stage-01 .query-block[data-original-text]')];
+ const query=hosts[0],workflow=query?.closest('[data-recovery-study]');
+ if(caseInfo.case_id!==id||hosts.length!==1||workflow?.dataset.recoveryStudy!==id||
+   query.dataset.originalText!==caseInfo.query||
+   query.dataset.nativeText!==undefined&&query.dataset.nativeText!==caseInfo.query)
+   throw Error('Historical archive was substituted');
+ const T=await import('./workbench-text.js');
+ const expected=T.renderPresentationText(caseInfo.query,{corpus:caseInfo.corpus,focalMarker:caseInfo.focal_marker||'',
+   names:T.presentationNames([caseInfo.query,...atoms.map(atom=>atom.text)])});
+ const view=query.querySelector('.presentation-text');
+ if(view?.dataset.originalText!==caseInfo.query||query.textContent!==expected.textContent)
+   throw Error('Historical query raw source/formatted projection differs');
+ return true;
+}'''
+
+ARCHIVE_VERIFY = r'''async id=>{
+      const R=await import('./workbench-recovery-studies.js?v=20261129-consistency3'),catalog=await R.loadRecoveryStudies();
+      const handle=await R.loadRecoveryStudy(id,{catalog}),data=R.normalizeRecoveryStudy(handle);
+      const T=await import('./workbench-text.js');
+      const format=text=>T.presentationText(text,{corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
+        names:T.presentationNames([data.caseInfo.query])});
+      await (__ARCHIVE_QUERY_DISPLAY_VERIFY__)({id,caseInfo:handle.case,atoms:handle.packet.plan?.atoms||[]});
+      const select=document.querySelector('[data-testid=plan-reading-select]'),declared=data.readings.map(r=>r.id),ids=[...select.options].map(o=>o.value);
+      if(new Set(ids).size!==ids.length||!ids.includes(select.value)||ids.some(id=>!declared.includes(id)))throw Error('Archive reading authority changed');
+      const key=r=>(r.explanation||r.label||'').replace(/\s*(?:Function:|Legacy subset route:)[\s\S]*$/i,'').trim().replace(/\s+/g,' ')||r.id;
+      for(const reading of data.readings)if(!ids.includes(reading.id)&&reading.candidates.length&&!data.readings.some(other=>ids.includes(other.id)&&key(other)===key(reading)))throw Error('Distinct nonempty archive reading hidden');
+      const branch=data.readings.find(r=>r.id===select.value),cards=[...document.querySelectorAll('#stage-05 [data-testid=standard-candidate]')].filter(c=>!c.closest('.sw-reserves'));
+      if(cards.length!==branch.candidates.slice(0,5).length)throw Error('Original archive top five changed');
+      cards.forEach((card,i)=>{const c=branch.candidates[i];
+        if(card.dataset.candidateId!==c.id||card.querySelector('h3')?.textContent!==format(c.fill)||
+          card.querySelector('.sw-fact-label')?.textContent!=='#'+c.rank||card.querySelector('.sw-score-value')?.textContent!==c.priority.toFixed(4)||
+          card.querySelector('.sw-result-label')?.textContent!==c.label)throw Error('Archive candidate/source score changed');});
+      const sourcePages=handle.sourcePages.map(page=>({...page,page_id:page.id,page_sha256:page.source_sha256,raw_text:page.text}));
+      const checkedDOM=await (__STANDARD_VERIFY__)({data,branch,sourcePages,formatFacts:[],allowEmpty:true});
+      for(const proof of checkedDOM.proofs)R.recoverySourcePacket(handle,proof);
+      const D=await import('./workbench-recovery-digests.js?v=20261129-consistency3'),loaded=await D.loadRecoveryDigest(handle);
+      (__ARCHIVE_DIGEST_VERIFY__)({overlay:loaded.overlay});
+      return {case_id:id,query:data.caseInfo.query,metadata:handle.metadata.packet_ref.sha256,reading_ids:ids,selected_reading:select.value,
+        raw_proofs:checkedDOM.source_count,primary_source_cards:checkedDOM.primary_source_cards,
+        contained_source_quotes:checkedDOM.contained_source_quotes};
+    }'''
+ARCHIVE_VERIFY = ARCHIVE_VERIFY.replace('__STANDARD_VERIFY__', STANDARD_VERIFY).replace('__ARCHIVE_DIGEST_VERIFY__', ARCHIVE_DIGEST_VERIFY).replace('__ARCHIVE_QUERY_DISPLAY_VERIFY__', ARCHIVE_QUERY_DISPLAY_VERIFY)
 
 
 def check_archive(page, row, entry, base):
@@ -398,40 +471,23 @@ def check_archive(page, row, entry, base):
     assert not page.locator('#page-error').inner_text().strip()
     assert 'historical=1' in page.url
     assert page.locator('#case-view').get_attribute('data-source-method-sha') != entry['source_method_sha256']
-    replay = '''async id=>{
-      const R=await import('./workbench-recovery-studies.js?v=20261128-balance1'),catalog=await R.loadRecoveryStudies();
-      const handle=await R.loadRecoveryStudy(id,{catalog}),data=R.normalizeRecoveryStudy(handle);
-      const query=document.querySelector('#stage-01 [data-testid=query-text]');
-      if(handle.case.case_id!==id||(query?.dataset.nativeText??query?.textContent)!==handle.case.query)
-        throw Error('Historical archive was substituted');
-      const select=document.querySelector('[data-testid=plan-reading-select]'),declared=data.readings.map(r=>r.id),ids=[...select.options].map(o=>o.value);
-      if(new Set(ids).size!==ids.length||!ids.includes(select.value)||ids.some(id=>!declared.includes(id)))throw Error('Archive reading authority changed');
-      const key=r=>(r.explanation||r.label||'').replace(/\s*(?:Function:|Legacy subset route:)[\s\S]*$/i,'').trim().replace(/\s+/g,' ')||r.id;
-      for(const reading of data.readings)if(!ids.includes(reading.id)&&reading.candidates.length&&!data.readings.some(other=>ids.includes(other.id)&&key(other)===key(reading)))throw Error('Distinct nonempty archive reading hidden');
-      const branch=data.readings.find(r=>r.id===select.value),cards=[...document.querySelectorAll('#stage-05 [data-testid=standard-candidate]')].filter(c=>!c.closest('.sw-reserves'));
-      if(cards.length!==branch.candidates.slice(0,5).length)throw Error('Original archive top five changed');
-      cards.forEach((card,i)=>{const c=branch.candidates[i];
-        if(card.dataset.candidateId!==c.id||card.querySelector('h3')?.textContent!==c.fill||
-          card.querySelector('.sw-fact-label')?.textContent!=='#'+c.rank||card.querySelector('.sw-score-value')?.textContent!==c.priority.toFixed(4)||
-          card.querySelector('.sw-result-label')?.textContent!==c.label)throw Error('Archive candidate/source score changed');});
-      const quotes=[...document.querySelectorAll('#stage-04 [data-testid=used-source-quote]')].filter(n=>!n.closest('.sw-related-context'));
-      const fullQuote=q=>{const preview=q.querySelector('[data-testid=quotation-preview]')?.textContent;
-        const text=q.querySelector('.full-quotation blockquote')?.textContent??q.querySelector('blockquote')?.textContent;
-        if(typeof preview!=='string'||!text?.startsWith(preview)||Array.from(preview).length>400||(preview.match(/\S+/gu)||[]).length>60)throw Error('Archive preview missing, changed source or exceeds cap');return text;};
-      if(quotes.length!==branch.proofs.length||quotes.some(q=>!branch.proofs.some(p=>p.canonical_page_id===q.dataset.sourceId&&p.document_id===q.dataset.documentId&&p.text===fullQuote(q))))
-        throw Error('Archive quotations changed or borrowed');
-      return {case_id:id,query:data.caseInfo.query,metadata:handle.metadata.packet_ref.sha256,reading_ids:ids};
-    }'''
-    result = page.evaluate(replay, entry['case']['case_id'])
+    page.wait_for_function("()=>document.querySelector('[data-testid=standard-digest]')?.getAttribute('aria-busy')!=='true'")
+    result = page.evaluate(ARCHIVE_VERIFY, entry['case']['case_id'])
+    quote_coverage = []
     for reading in result['reading_ids']:
         page.get_by_test_id('plan-reading-select').select_option(reading)
         page.wait_for_function('id=>document.querySelector("#case-view")?.dataset.reading===id', arg=reading)
-        page.evaluate(replay, entry['case']['case_id'])
+        page.wait_for_function("()=>document.querySelector('[data-testid=standard-digest]')?.getAttribute('aria-busy')!=='true'")
+        checked = page.evaluate(ARCHIVE_VERIFY, entry['case']['case_id'])
+        quote_coverage.append(dict(reading_id=checked['selected_reading'], raw_proofs=checked['raw_proofs'],
+            primary_source_cards=checked['primary_source_cards'], contained_source_quotes=checked['contained_source_quotes']))
         assert 'historical=1' in page.url, 'Archive flag disappeared on reading change'
     page.reload(wait_until='domcontentloaded')
     page.locator('#case-view[aria-busy=false] [data-testid=standard-summary]').wait_for(timeout=90000)
-    page.evaluate(replay, entry['case']['case_id'])
+    page.wait_for_function("()=>document.querySelector('[data-testid=standard-digest]')?.getAttribute('aria-busy')!=='true'")
+    page.evaluate(ARCHIVE_VERIFY, entry['case']['case_id'])
     assert 'historical=1' in page.url
     row.update(case_id=result['case_id'],historical_archive_checked=True,explicit_historical_URL=True,
         original_packet_sha256=result['metadata'],fresh_result_substituted=False,
+        archive_reading_quote_coverage=quote_coverage,actual_postrun_digest_verified=True,
         archived_readings_checked=len(result['reading_ids']),archive_reload_checked=True)

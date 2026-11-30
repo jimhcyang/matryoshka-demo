@@ -197,8 +197,10 @@
       fail("INVALID_STATIC_REFERENCE", "An exact public static-file reference is required");
     const ref = {...reference}, content = /^data\/fresh-saved-v1\/(?:publications|wire|origins|approvals)\/([a-f0-9]{64})\.json$/.exec(ref.path);
     const fixed = ["data/report-v6.json", "live-result-adapter.js", "workbench-live-source.js"].includes(ref.path);
+    const postrunReference = ref.path === "data/postrun-references-v1/92133b433d32c25aac2d4da7fc88449082d3ffed4c322f55b2b1e42c789338de.json" &&
+      ref.sha256 === "92133b433d32c25aac2d4da7fc88449082d3ffed4c322f55b2b1e42c789338de" && ref.bytes === 19361;
     const maximum = ref.path.startsWith("data/fresh-saved-v1/wire/") ? 24 * 1024 ** 2 : 8 * 1024 ** 2;
-    if ((!fixed && (!content || content[1] !== ref.sha256)) || !integer(ref.bytes, 1, maximum))
+    if ((!fixed && !postrunReference && (!content || content[1] !== ref.sha256)) || !integer(ref.bytes, 1, maximum))
       fail("INVALID_STATIC_REFERENCE", "The public static-file path, hash or size is not allowed");
     const url = assetURL(ref.path);
     const response = await originalFetch(url, {method: "GET", credentials: "omit", redirect: "error",

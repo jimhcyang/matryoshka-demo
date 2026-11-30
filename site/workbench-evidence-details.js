@@ -1,10 +1,14 @@
 // Presentation of supplied checks only; never a source verifier or score compiler.
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+import {presentationText} from './workbench-text.js';
 const list = value => Array.isArray(value) ? value : [];
 const text = value => typeof value === 'string' && value.trim() ? value : null;
 const el = (tag, value, className) => {
   const node = document.createElement(tag);
-  if (value != null) node.textContent = value;
+  if (value != null) {
+    node.textContent = typeof value==='string'?presentationText(value):value;
+    if(tag==='blockquote'&&typeof value==='string')node.dataset.originalText=value;
+  }
   if (className) node.className = className;
   return node;
 };
@@ -39,13 +43,17 @@ export function exactExcerpt(value, {maxWords = 60, maxChars = 400} = {}) {
   return {text: preview, truncated: preview !== value, words: [...preview.matchAll(/\S+/gu)].length};
 }
 
-export function renderExactQuotation(value, {onInspect, assertCurrent, inspectHost, maxWords = 60, maxChars = 400} = {}) {
+export function renderExactQuotation(value, {onInspect, assertCurrent, inspectHost, showInspectButton = true, maxWords = 60, maxChars = 400, formatText, ...presentation} = {}) {
   const preview = exactExcerpt(value, {maxWords, maxChars}), host = el('div', null, 'exact-quotation');
-  const quote = el('blockquote', preview.text); quote.dataset.testid = 'quotation-preview'; host.append(quote);
+  const format = text => presentationText(formatText ? formatText(text) : text, presentation);
+  host.dataset.originalText=value;
+  const quote = el('blockquote', format(preview.text)); quote.dataset.originalText=preview.text;
+  quote.dataset.testid = 'quotation-preview'; host.append(quote);
   if (preview.truncated) {
     const full = el('details', null, 'full-quotation');
-    full.append(el('summary', 'Show full quotation'), el('blockquote', value));
-    host.append(el('p', 'Exact excerpt; open the complete quotation for all qualifications.', 'sw-note'), full);
+    const fullQuote=el('blockquote',format(value));fullQuote.dataset.originalText=value;
+    full.append(el('summary', 'Show full quotation'), fullQuote);
+    host.append(full);
   }
   if (typeof onInspect === 'function') {
     const inspect = () => {
@@ -62,8 +70,8 @@ export function renderExactQuotation(value, {onInspect, assertCurrent, inspectHo
     quote.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inspect(); }
     });
-    const button = el('button', 'Inspect source', 'sw-button'); button.type = 'button';
-    button.addEventListener('click', inspect); host.append(button);
+    if(showInspectButton){const button = el('button', 'Inspect source', 'sw-button'); button.type = 'button';
+      button.addEventListener('click', inspect); host.append(button);}
   }
   return host;
 }

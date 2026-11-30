@@ -4,7 +4,7 @@ import re
 
 LEGACY_VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-balance1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261129-consistency3');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -64,10 +64,97 @@ LEGACY_VERIFY=r"""async ({row,config})=>{
 }"""
 
 
+STANDARD_VERIFY=r"""async ({data,branch,sourcePages,formatFacts=data.facts,originalCandidates=null,allowEmpty=false})=>{
+ const check=(v,t)=>{if(!v)throw Error('Current standard DOM: '+t);};
+ const {presentationText,presentationNames}=await import('./workbench-text.js');
+ const {exactExcerpt,renderExactQuotation}=await import('./workbench-evidence-details.js?v=20261129-consistency3');
+ const {compactSourceGroups}=await import('./workbench-evidence-layout.js');
+ const {hash,ascii}=await import('./r-contract.js');
+ const key=p=>JSON.stringify([p.corpus,p.canonical_page_id,p.document_id,p.date,p.page_sha256,p.start,p.end,p.text]);
+ const cp=text=>Array.from(text),cut=(text,a,b)=>cp(text).slice(a,b).join('');
+ const options={corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
+   names:presentationNames([data.caseInfo.query,...formatFacts.map(f=>f.text)])};
+ const format=text=>presentationText(text,options);
+ const facts=[...document.querySelectorAll('#stage-02 [data-testid=plan-atom]')];
+ check(facts.length===data.facts.length,'fact inventory');
+ facts.forEach((node,i)=>check(node.dataset.atomId===data.facts[i].id&&
+   node.querySelector('p')?.textContent===format(data.facts[i].text),'fact identity/formatted text'));
+ if(originalCandidates!==null){
+   const cards=[...document.querySelectorAll('#stage-05 [data-testid=standard-candidate]')].filter(c=>!c.closest('.sw-reserves'));
+   const expected=branch.candidates.slice(0,5);check(cards.length===expected.length,'candidate count');
+   cards.forEach((card,i)=>{const c=expected[i],raw=originalCandidates[i];
+     check(raw&&c.id===raw.id&&c.rank===raw.rank&&c.fill===raw.fill&&c.priority===raw.priority.value,'original candidate binding');
+     check(card.dataset.candidateId===c.id&&card.querySelector('h3')?.textContent===format(raw.fill),'candidate identity/formatted fill');
+     check(card.querySelector('header .sw-fact-label')?.textContent==='#'+raw.rank,'candidate rank');
+     check(card.querySelector('.sw-score-value')?.textContent===raw.priority.value.toFixed(4),'candidate score');
+     check(card.querySelector('.sw-result-label')?.textContent===c.label,'candidate evidence label');});
+ }
+ const pages=new Map();
+ for(const page of sourcePages){
+   const id=page.page_id??page.canonical_page_id;
+   const raw=typeof page.raw_text==='string'?page.raw_text:page.windows?.[0]?.text;
+   check(typeof id==='string'&&typeof raw==='string'&&/^[a-f0-9]{64}$/.test(page.page_sha256||''),'bound raw page required');
+   check(await hash(ascii(raw))===page.page_sha256,'raw page hash');
+   if(pages.has(id)){const old=pages.get(id);check(old.raw===raw&&old.page.document_id===page.document_id&&
+     old.page.date===page.date&&old.page.page_sha256===page.page_sha256,'conflicting source page identity');}
+   pages.set(id,{page,raw});
+ }
+ const expected=new Map();
+ for(const p of branch.proofs){
+   const owned=pages.get(p.canonical_page_id);
+   check(owned&&p.corpus===data.caseInfo.corpus&&p.document_id===owned.page.document_id&&p.date===owned.page.date&&
+     p.page_sha256===owned.page.page_sha256&&Number.isSafeInteger(p.start)&&Number.isSafeInteger(p.end)&&
+     p.start>=0&&p.end>p.start&&p.end<=cp(owned.raw).length&&cut(owned.raw,p.start,p.end)===p.text,'exact own source identity/span');
+   expected.set(key(p),p);
+ }
+ const groups=compactSourceGroups([...expected.values()].map(proof=>({proof})));
+ const cards=[...document.querySelectorAll('#stage-04 [data-testid=standard-source-card]')].filter(n=>!n.closest('.sw-related-context'));
+ const shown=[...document.querySelectorAll('#stage-04 [data-testid=used-source-quote]')].filter(n=>!n.closest('.sw-related-context'));
+ check(cards.length===groups.length,'compacted primary-card inventory');
+ check(shown.length===expected.size,'complete raw quotation inventory');
+ const matched=new Set(),displayedProofs=[];let chosen;
+ const verifyQuote=(node,p)=>{
+   const exact=node.querySelector('.exact-quotation'),preview=node.querySelector('[data-testid=quotation-preview]');
+   const bounded=exactExcerpt(p.text),rendered=renderExactQuotation(p.text,{formatText:format});
+   check(node.querySelectorAll('.exact-quotation').length===1&&node.querySelectorAll('[data-testid=quotation-preview]').length===1&&
+     node.querySelectorAll('blockquote').length===(bounded.truncated?2:1),'quotation structure');
+   check(node.dataset.sourceId===p.canonical_page_id&&node.dataset.documentId===p.document_id&&
+     exact?.dataset.originalText===p.text,'raw source quotation identity');
+   check(preview?.getAttribute('role')==='button'&&preview.tabIndex===0,'source quotation click/keyboard control missing');
+   check(preview?.dataset.originalText===bounded.text&&cp(bounded.text).length<=400&&
+     (bounded.text.match(/\S+/gu)||[]).length<=60&&preview.textContent===rendered.querySelector('[data-testid=quotation-preview]').textContent,
+     'exact formatted bounded quotation');
+   const full=node.querySelector('.full-quotation blockquote');
+   check(bounded.truncated?full?.dataset.originalText===p.text&&full.textContent===rendered.querySelector('.full-quotation blockquote').textContent:
+     full===null,'full raw quotation/formatter');
+   const identity=key(p);check(expected.has(identity)&&!matched.has(identity),'duplicate or foreign raw proof');
+   matched.add(identity);displayedProofs.push(p);chosen??=p;
+ };
+ cards.forEach((card,i)=>{
+   const group=groups[i],quotes=[...card.querySelectorAll('[data-testid=used-source-quote]')];
+   const primary=quotes.filter(n=>!n.closest('.sw-contained-spans'));
+   const contained=quotes.filter(n=>n.closest('.sw-contained-spans'));
+   check(primary.length===1&&contained.length===group.contained.length,'primary/contained quote inventory');
+   verifyQuote(primary[0],group.proof);
+   if(group.contained.length)check(card.querySelector('.sw-contained-spans')?.tagName==='DETAILS','contained selected spans must remain inspectable');
+   for(const [at,p]of group.contained.entries()){
+     const outer=group.proof;
+     check(p.corpus===outer.corpus&&p.document_id===outer.document_id&&p.canonical_page_id===outer.canonical_page_id&&
+       p.date===outer.date&&p.page_sha256===outer.page_sha256&&outer.start<=p.start&&p.end<=outer.end&&
+       cut(outer.text,p.start-outer.start,p.end-outer.start)===p.text,'contained proof is not exact same-source containment');
+     verifyQuote(contained[at],p);
+   }
+ });
+ check(matched.size===expected.size&&(chosen||allowEmpty&&expected.size===0),'missing original selected quotation');
+ return {proof:chosen??null,proofs:[...expected.values()],displayed_proofs:displayedProofs,used_quotes:shown.length,primary_source_cards:cards.length,
+   contained_source_quotes:shown.length-cards.length,source_count:expected.size};
+}"""
+
+
 VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261128-balance1');
- const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261128-balance1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261129-consistency3');
+ const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261129-consistency3');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -83,7 +170,7 @@ VERIFY=r"""async ({row,config})=>{
  const top=selectedCandidates[0],sourceBacked=top?.evidenceState==='DIRECT_TARGET_SOURCE'&&top.label==='Evidence-backed source suggestion'||
    top?.evidenceState==='DIRECT_SOURCE_APPROVED'&&top.label==='Evidence-backed suggestion';
  const contextual=['INFERENTIAL_CONTEXT','CONTEXT_ONLY'].includes(top?.evidenceState)||/context/i.test(top?.label||'');
- const conclusion=data.task==='redaction'?summary.recommendation?.text?'Recommend: '+summary.recommendation.text:
+ const conclusion=summary.analysis_incomplete===true?'Analysis incomplete':data.task==='redaction'?summary.recommendation?.text?'Recommend: '+summary.recommendation.text:
    top?(sourceBacked?'Evidence-backed leading suggestion':contextual?'Contextual lead; no evidence-backed answer':'Leading suggestion'):'Abstain':
    data.task==='hypothesis'?({mixed:'Mixed evidence',supported:'Supported',opposed:'Opposed'})[summary.tone]||'Insufficient evidence':
    data.units.length&&complete===data.units.length&&summary.tone==='supported'?'Reconstructible':complete>0?'Partially reconstructible':'Insufficient evidence';
@@ -117,20 +204,14 @@ VERIFY=r"""async ({row,config})=>{
      }
    });
  }
- const expectedQuotes=new Map(branch.proofs.map(p=>[sourceProofKey(p),p]));
- const shown=[...document.querySelectorAll('#stage-04 [data-testid=used-source-quote]')].filter(e=>!e.closest('.sw-related-context'));
- check(shown.length===expectedQuotes.size,'Wrong deduplicated selected-quote inventory');
- const matched=new Set();let chosen;
- for(const q of shown){const preview=q.querySelector('[data-testid=quotation-preview]')?.textContent;
-   const text=q.querySelector('.full-quotation blockquote')?.textContent??q.querySelector('blockquote')?.textContent;
-   check(typeof preview==='string'&&typeof text==='string'&&text.startsWith(preview)&&Array.from(preview).length<=400&&(preview.match(/\S+/gu)||[]).length<=60,'Missing, altered or unbounded quotation preview');
-   const p=[...expectedQuotes.values()].find(p=>p.canonical_page_id===q.dataset.sourceId&&p.document_id===q.dataset.documentId&&p.text===text);
-   check(p,'Changed selected source/quotation');matched.add(sourceProofKey(p));chosen??=p;}
- check(matched.size===expectedQuotes.size&&chosen,'Missing original selected quotation');
+ const sourcePages=view.method_id==='source_realized_redaction_v1'?view.source_pages:
+   view.trace.nodes.filter(n=>n.kind==='SOURCE_PAGE');
+ const rawCandidates=view.method_id==='source_realized_redaction_v1'?view.readings.find(b=>b.reading.id===branch.id).candidates:null;
+ const checkedDOM=await (__STANDARD_VERIFY__)({data,branch,sourcePages,formatFacts:record.plan.atoms,originalCandidates:rawCandidates});
  check(document.querySelector('#stage-03 svg'),'Facts-to-evidence map missing');
- return {method_id:view.method_id,proof:chosen,control:'#stage-04 [data-testid=used-source-quote]',facts:facts.length,
-   used_quotes:shown.length,source_count:expectedQuotes.size};
+ return {method_id:view.method_id,...checkedDOM,control:'#stage-04 [data-testid=used-source-quote] [data-testid=quotation-preview]',facts:facts.length};
 }"""
+VERIFY=VERIFY.replace('__STANDARD_VERIFY__',STANDARD_VERIFY)
 
 
 def check(page,row,saved,display,params,packet,assert_source,digest,checksums):
@@ -140,11 +221,19 @@ def check(page,row,saved,display,params,packet,assert_source,digest,checksums):
     assert re.match(r'01\s+Input\s+02\s+Facts',page.locator('.workflow-nav').inner_text())
     result=page.evaluate(VERIFY,dict(row=saved,config=params['config']))
     proof=result['proof']
-    source=packet('/api/current/source-v6',dict(params,source_id=proof['canonical_page_id']))
-    source_page=source.get('page',source)
-    assert_source(saved,params['config'],source_page,full_page=True,execution=display,envelope=source)
-    assert digest(source_page['text'])==proof['page_sha256']
-    assert source_page['text'][proof['start']:proof['end']]==proof['text']
+    pages={}
+    for own in result['proofs']:
+        page_id=own['canonical_page_id']
+        if page_id not in pages:
+            source=packet('/api/current/source-v6',dict(params,source_id=page_id))
+            own_page=source.get('page',source)
+            assert_source(saved,params['config'],own_page,full_page=True,execution=display,envelope=source)
+            pages[page_id]=own_page
+        own_page=pages[page_id]
+        assert own_page['document_id']==own['document_id'] and own_page['date']==own['date']
+        assert digest(own_page['text'])==own['page_sha256']
+        assert own_page['text'][own['start']:own['end']]==own['text']
+    source_page=pages[proof['canonical_page_id']]
     control=page.locator(result['control']).first
     # Context accounts may be folded; open their actual ancestor before clicking.
     control.evaluate("n=>{for(let p=n.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
@@ -172,4 +261,5 @@ def check(page,row,saved,display,params,packet,assert_source,digest,checksums):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
     row.update(case_id=saved['case']['case_id'],native_checksums=checksums,facts=result['facts'],
         used_quotes=result['used_quotes'],source_binding_proofs=result['source_count'],exact_source_inspected=True,
+        primary_source_cards=result['primary_source_cards'],contained_source_quotes=result['contained_source_quotes'],
         original_pdf_canvases=pdf_canvases,method_id=result['method_id'],no_result_gates=True)

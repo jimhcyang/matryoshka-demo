@@ -23,6 +23,8 @@ main,.graph-grid{position:fixed;inset:0;margin:0;padding:0;max-width:none}.graph
 .toolbar-main{position:relative;z-index:2}.toolbar-popover>.popover-content{z-index:3}
 
 /* The shared header owns the top strip; all KG coordinates below are local. */
+body[data-kg-inspection-embed=true]{--app-nav-height:0px;}
+body[data-kg-inspection-embed=true] #app-navigation{display:none!important;}
 main{inset:var(--app-nav-height,64px) 0 0}main>.graph-grid{position:absolute;inset:0}
 .map-toolbar{top:calc(var(--app-nav-height,64px) + 12px)}
 .popover-content,.search-dropdown{max-height:calc(100dvh - var(--toolbar-bottom,190px) - 16px)}

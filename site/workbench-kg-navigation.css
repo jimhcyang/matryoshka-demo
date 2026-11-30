@@ -21,7 +21,8 @@
 .kg-guide-stages button[aria-current=step]{background:#1e5948;border-color:#1e5948;color:#fff;}
 .kg-guide-status{margin:6px 0 0;font-size:13px;line-height:1.4;}
 .kg-guide[aria-busy=true] .kg-guide-status{color:#6c5228;}
-.kg-inspection-window-controls{position:absolute;z-index:2;right:12px;top:12px;display:flex;gap:6px;padding:5px;background:#fffffff2;border:1px solid #b8cbc2;border-radius:7px;}
+.kg-inspection-window-controls{position:absolute;z-index:2;right:12px;bottom:12px;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:5px;background:#fffffff2;border:1px solid #b8cbc2;border-radius:7px;}
+.kg-inspection-window-controls button[aria-pressed=true]{background:#1e5948;border-color:#1e5948;color:#fff;}
 .kg-inspection-details{min-width:0;max-height:max(calc(100dvh - 125px),640px);overflow:auto;padding:4px 6px 16px;}
 .kg-inspection-details h3{font-size:18px;margin:18px 0 8px;}
 .kg-inspection-details p{font-size:14px;line-height:1.5;}
@@ -37,7 +38,7 @@
   .kg-inspection-canvas{min-height:640px;height:78dvh;}
   .kg-inspection-details{padding:8px 10px;max-height:none;}
   .kg-inspection-details blockquote{font-size:16px;}
-  .kg-inspection-window-controls{top:8px;right:8px;}
+  .kg-inspection-window-controls{bottom:8px;right:8px;max-width:calc(100% - 16px);}
   .kg-guide-stages{grid-template-columns:repeat(3,minmax(0,1fr));}
   .kg-guide{padding:9px;}
   .detail-drawer.workbench-kg-drawer[open]{width:calc(100vw - 8px);}
