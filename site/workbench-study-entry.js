@@ -1,6 +1,6 @@
 // Navigation from the verified active report, not a stale historical capsule.
-import {savedSourcePolicy} from './saved-source-policy.js';
-import {canonicalGateJSON} from './local-decisions-v65.js';
+import {savedSourcePolicy} from './saved-source-policy.js?v=20261130-polish8';
+import {canonicalGateJSON} from './local-decisions-v65.js?v=20261130-polish8';
 const SHA=/^[a-f0-9]{64}$/;
 async function hash(value){
   const bytes=new TextEncoder().encode(canonicalGateJSON(value));

@@ -1,9 +1,9 @@
-import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261129-consistency3';
-import {LiveResultHistory} from './live-history.js?v=20261129-consistency3';
-import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js';
-import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js';
-import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js';
-import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261129-consistency3';
+import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261130-polish8';
+import {LiveResultHistory} from './live-history.js?v=20261130-polish8';
+import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js?v=20261130-polish8';
+import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js?v=20261130-polish8';
+import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js?v=20261130-polish8';
+import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261130-polish8';
 
 const $ = selector => document.querySelector(selector);
 const terminal = new Set(['completed', 'failed', 'cancelled', 'timed_out', 'resource_limited']);
@@ -144,7 +144,7 @@ function openInlineWorkbench(value) {
   const target = new URL('workbench-v6.html', location.href);
   target.searchParams.set('live_run', value.run_id); target.searchParams.set('live_embed', '1');
   const stopTransfer = sendToWorkbench(frame.contentWindow, value);
-  let interval, timeout, drawerObserver;
+  let interval, timeout, drawerObserver, drawerFrame, alignDrawer;
   const stop = () => { clearInterval(interval); clearTimeout(timeout); stopTransfer(); };
   const failed = () => {
     if (epoch !== inlineEpoch) return;
@@ -153,7 +153,7 @@ function openInlineWorkbench(value) {
     $('#compact-result').open = true;
   };
   const inspect = () => {
-    if (epoch !== inlineEpoch) return;
+    if (epoch !== inlineEpoch || frame.dataset.ready === 'true') return;
     try {
       const doc = frame.contentDocument;
       if (!doc || frame.contentWindow.location.origin !== location.origin) return;
@@ -172,11 +172,22 @@ function openInlineWorkbench(value) {
         doc.querySelector('[data-testid="compact-verdict"],[data-testid="standard-summary"]')?.scrollIntoView({block: 'start'});
         const drawer = doc.getElementById('detail-drawer');
         if (drawer) {
-          // An embedded modal must remain below the outer page's fixed navigation.
-          drawerObserver = new MutationObserver(() => {
-            if (drawer.open && epoch === inlineEpoch) frame.scrollIntoView({block: 'start', behavior: 'instant'});
-          });
+          // Re-anchor open modals when responsive layout moves their iframe.
+          alignDrawer = () => {
+            cancelAnimationFrame(drawerFrame);
+            if (!drawer.open || epoch !== inlineEpoch) return;
+            drawerFrame = requestAnimationFrame(() => {
+              if (!drawer.open || epoch !== inlineEpoch || !frame.isConnected) return;
+              const headerHeight = $('#app-navigation')?.getBoundingClientRect().height || 0;
+              frame.style.scrollMarginTop = Math.ceil(headerHeight + 16) + 'px';
+              frame.scrollIntoView({block: 'start', behavior: 'instant'});
+            });
+          };
+          drawerObserver = new MutationObserver(alignDrawer);
           drawerObserver.observe(drawer, {attributes: true, attributeFilter: ['open']});
+          window.addEventListener('resize', alignDrawer);
+          window.visualViewport?.addEventListener('resize', alignDrawer);
+          alignDrawer();
         }
         $('#inline-status').textContent = 'Scroll inside the result to inspect facts, sources and scores.';
         frame.dataset.ready = 'true';
@@ -186,7 +197,12 @@ function openInlineWorkbench(value) {
   frame.addEventListener('load', inspect);
   frame.src = target.href;
   interval = setInterval(inspect, 200); timeout = setTimeout(failed, 45000);
-  inlineCleanup = () => { stop(); drawerObserver?.disconnect(); frame.removeEventListener('load', inspect); frame.remove(); };
+  inlineCleanup = () => {
+    stop(); cancelAnimationFrame(drawerFrame); drawerObserver?.disconnect();
+    window.removeEventListener('resize', alignDrawer);
+    window.visualViewport?.removeEventListener('resize', alignDrawer);
+    frame.removeEventListener('load', inspect); frame.remove();
+  };
 }
 $('#retry-view').addEventListener('click', () => { if (result) openInlineWorkbench(result); });
 localHistory.load().then(async ({removed}) => {
@@ -203,7 +219,7 @@ export async function mountLiveSourcePage(host, page, proof) {
   if ((page.id || page.canonical_page_id) !== proof.canonical_page_id || page.document_id !== proof.document_id || page.date !== proof.date) throw Error('Source identity changed.');
   const text = JSON.stringify(page.text).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   if (await digestBytes(new TextEncoder().encode(text)) !== proof.page_sha256) throw Error('Source page hash changed.');
-  const {exactSourceAnchor, appendCIBPDFPair, cibPDFPair} = await import('./source-inspection.js');
+  const {exactSourceAnchor, appendCIBPDFPair, cibPDFPair} = await import('./source-inspection.js?v=20261130-polish8');
   const anchor = exactSourceAnchor(page.text, proof), chars = Array.from(page.text), pre = node('pre', null, 'full-source-text');
   const mark = node('mark', anchor.text);
   pre.append(document.createTextNode(chars.slice(0, anchor.start).join('')), mark, document.createTextNode(chars.slice(anchor.end).join('')));

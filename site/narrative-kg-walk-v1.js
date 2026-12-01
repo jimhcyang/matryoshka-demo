@@ -59,7 +59,7 @@ function savedWalkMapNames(action,lookup,display){
   host.append(style,make('h2','KG Navigator'),make('p','Loading saved stages...'));
   try{
     const [{loadSavedCatalog},{validateTrace},{canonicalGateJSON},{buildSavedWalkPlan,savedWalkNavigationContext,NAVIGATION_CONTRACT},{loadReaderCasing,readerText},sourcePolicy]=await Promise.all([
-      import('./narrative-catalog-v1.js'),import('./narrative-trace-v1.js'),import('./local-decisions-v65.js'),import('./saved-walk-plan-v2.js'),import('./reader-casing.js'),import('./saved-source-policy.js')]);
+      import('./narrative-catalog-v1.js?v=20261130-polish8'),import('./narrative-trace-v1.js?v=20261130-polish8'),import('./local-decisions-v65.js?v=20261130-polish8'),import('./saved-walk-plan-v2.js?v=20261130-polish8'),import('./reader-casing.js?v=20261130-polish8'),import('./saved-source-policy.js?v=20261130-polish8')]);
     savedWalkPolicyTools=sourcePolicy;
     await loadReaderCasing();
     const {report}=await loadSavedCatalog(),row=report.cases.find(r=>r.case.case_id===id),config=params.get('walk_config')||'llm_readings',reading=params.get('walk_reading')||'';

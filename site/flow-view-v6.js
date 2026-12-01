@@ -1,4 +1,4 @@
-import {nestedLayout, percentChange, changeColor, formatNumber, formatTargetText} from "./flow-layout-v4.js";
+import {nestedLayout, percentChange, changeColor, formatNumber, formatTargetText} from "./flow-layout-v4.js?v=20261130-polish8";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const short = (s,n=7) => {const words=String(s||"").split(/\s+/);return words.slice(0,n).join(" ")+(words.length>n?"...":"");};

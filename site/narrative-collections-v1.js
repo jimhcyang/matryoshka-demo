@@ -1,6 +1,6 @@
 // Optional display hooks for a separately published additional collection.
 // No case is nominated, promoted or judged by these helpers.
-import {validateRetainedStudyCollection} from './graph-retained-study-guard-v1.js';
+import {validateRetainedStudyCollection} from './graph-retained-study-guard-v1.js?v=20261130-polish8';
 export const ADDITIONAL_COLLECTION='additional_real_redaction';
 export const WITHHELD_COLLECTION='withheld_delegation';
 export const CONFIGS={llm_readings:'A',llm_local:'C',llm_atoms:'B'};

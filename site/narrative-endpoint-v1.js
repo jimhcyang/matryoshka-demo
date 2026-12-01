@@ -1,5 +1,5 @@
 // Source-owned saved endpoints only. Never infer an endpoint from a fill or label.
-import {savedSourceScope, sourceScopeAllows, sourceScopesEqual} from './saved-source-policy.js';
+import {savedSourceScope, sourceScopeAllows, sourceScopesEqual} from './saved-source-policy.js?v=20261130-polish8';
 const rows=value=>Array.isArray(value)?value:[];
 const hash=value=>/^[a-f0-9]{64}$/.test(value||'');
 const samePage=(a,b)=>a?.canonical_page_id===b?.canonical_page_id&&a?.page_sha256===b?.page_sha256;

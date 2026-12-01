@@ -4,7 +4,7 @@ import re
 
 LEGACY_VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261129-consistency3');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261130-polish8');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -64,17 +64,28 @@ LEGACY_VERIFY=r"""async ({row,config})=>{
 }"""
 
 
-STANDARD_VERIFY=r"""async ({data,branch,sourcePages,formatFacts=data.facts,originalCandidates=null,allowEmpty=false})=>{
- const check=(v,t)=>{if(!v)throw Error('Current standard DOM: '+t);};
+PRESENTATION_FORMATTER=r"""async ({caseInfo,formatFacts,formatSourceTexts=[],formatTracePaths=[]})=>{
  const {presentationText,presentationNames}=await import('./workbench-text.js');
- const {exactExcerpt,renderExactQuotation}=await import('./workbench-evidence-details.js?v=20261129-consistency3');
+ const {readerText}=await import('./reader-casing.js');
+ if(!Array.isArray(formatSourceTexts)||formatSourceTexts.some(text=>typeof text!=='string')||!Array.isArray(formatTracePaths))
+   throw Error('Current standard DOM: invalid bound formatter context');
+ const sourceTexts=formatSourceTexts.map(text=>readerText(text,caseInfo.corpus));
+ const quotes=formatTracePaths.flatMap(path=>path.decision_source_refs?.length?path.decision_source_refs:path.source_refs||[])
+   .filter(ref=>ref&&typeof ref==='object').map(ref=>readerText(ref.text,caseInfo.corpus));
+ const options={corpus:caseInfo.corpus,focalMarker:caseInfo.focal_marker||'',
+   names:presentationNames([caseInfo.query,...formatFacts.map(f=>f.text),...sourceTexts,...quotes])};
+ return text=>presentationText(text,options);
+}"""
+
+
+STANDARD_VERIFY=r"""async ({data,branch,sourcePages,formatFacts=data.facts,originalCandidates=null,allowEmpty=false,formatSourceTexts=[],formatTracePaths=[]})=>{
+ const check=(v,t)=>{if(!v)throw Error('Current standard DOM: '+t);};
+ const {exactExcerpt,renderExactQuotation}=await import('./workbench-evidence-details.js?v=20261130-polish8');
  const {compactSourceGroups}=await import('./workbench-evidence-layout.js');
  const {hash,ascii}=await import('./r-contract.js');
  const key=p=>JSON.stringify([p.corpus,p.canonical_page_id,p.document_id,p.date,p.page_sha256,p.start,p.end,p.text]);
  const cp=text=>Array.from(text),cut=(text,a,b)=>cp(text).slice(a,b).join('');
- const options={corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
-   names:presentationNames([data.caseInfo.query,...formatFacts.map(f=>f.text)])};
- const format=text=>presentationText(text,options);
+ const format=await (__PRESENTATION_FORMATTER__)({caseInfo:data.caseInfo,formatFacts,formatSourceTexts,formatTracePaths});
  const facts=[...document.querySelectorAll('#stage-02 [data-testid=plan-atom]')];
  check(facts.length===data.facts.length,'fact inventory');
  facts.forEach((node,i)=>check(node.dataset.atomId===data.facts[i].id&&
@@ -149,12 +160,13 @@ STANDARD_VERIFY=r"""async ({data,branch,sourcePages,formatFacts=data.facts,origi
  return {proof:chosen??null,proofs:[...expected.values()],displayed_proofs:displayedProofs,used_quotes:shown.length,primary_source_cards:cards.length,
    contained_source_quotes:shown.length-cards.length,source_count:expected.size};
 }"""
+STANDARD_VERIFY=STANDARD_VERIFY.replace('__PRESENTATION_FORMATTER__',PRESENTATION_FORMATTER)
 
 
 VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261129-consistency3');
- const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261129-consistency3');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261130-polish8');
+ const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261130-polish8');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));

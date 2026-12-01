@@ -75,6 +75,70 @@ class StudyEntryTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     public_study(root)
 
+    def test_cachebusted_local_script_tag_forms_keep_exact_case_binding(self):
+        tags = [
+            '<script type="module" src="workbench-study-entry.js?v=20261130-polish8"></script>',
+            "<script src='workbench-study-entry.js?v=20261130-polish8' type='module'></script>",
+            '<SCRIPT\n SRC="workbench-study-entry.js?v=20261130-polish8" TYPE="module"></SCRIPT>',
+        ]
+        for tag in tags:
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                row = self.row()
+                self.fixture(root, row)
+                page = root / 'swedish-study.html'
+                page.write_text(page.read_text().replace('<script src="workbench-study-entry.js"></script>', tag))
+                reference, study = public_study(root)
+                self.assertEqual(reference['path'], 'data/report-v6.json')
+                self.assertEqual(public_cases(root, study), [row])
+
+    def test_foreign_paths_and_query_tricks_do_not_select_current_entry(self):
+        sources = [
+            'https://foreign.invalid/workbench-study-entry.js?v=20261130-polish8',
+            '//foreign.invalid/workbench-study-entry.js', '/workbench-study-entry.js',
+            '../workbench-study-entry.js', 'other/workbench-study-entry.js',
+            'workbench-study-entry.js.other', 'workbench-study-entry%2ejs',
+            'workbench-study-entry.js#entry', 'workbench-study-entry.js?v=',
+            'workbench-study-entry.js?v=one&v=two', 'workbench-study-entry.js?mode=current',
+            'workbench-study-entry.js?v=one&authority=true',
+        ]
+        for source in sources:
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                self.fixture(root, self.row())
+                page = root / 'swedish-study.html'
+                page.write_text(page.read_text().replace('src="workbench-study-entry.js"', 'src="' + source + '"'))
+                with self.assertRaises(AssertionError):
+                    public_study(root)
+
+    def test_script_comments_text_and_duplicates_do_not_bypass_entry_detection(self):
+        tags = [
+            '<!-- <script src="workbench-study-entry.js?v=20261130-polish8"></script> -->',
+            '<div>src="workbench-study-entry.js"</div>',
+            '<script src="workbench-study-entry.js"></script><script src="workbench-study-entry.js?v=two"></script>',
+            '<script src="foreign.js" src="workbench-study-entry.js"></script>',
+        ]
+        for tag in tags:
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                self.fixture(root, self.row())
+                page = root / 'swedish-study.html'
+                page.write_text(page.read_text().replace('<script src="workbench-study-entry.js"></script>', tag))
+                with self.assertRaises(AssertionError):
+                    public_study(root)
+
+    def test_cachebusted_route_preserves_report_and_index_hash_checks(self):
+        for name in ('data/report-v6.json', 'data/api-index.json'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                self.fixture(root, self.row())
+                page = root / 'swedish-study.html'
+                page.write_text(page.read_text().replace('workbench-study-entry.js', 'workbench-study-entry.js?v=20261130-polish8'))
+                with (root / name).open('ab') as stream:
+                    stream.write(b' ')
+                with self.assertRaises(AssertionError):
+                    public_study(root)
+
 
 if __name__ == '__main__':
     unittest.main()

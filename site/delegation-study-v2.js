@@ -1,5 +1,5 @@
-import {mountEvidenceMap} from './evidence-map.js?v=20261129-consistency3';
-import {renderEndingScoreChart,uniqueProofs} from './workbench-visuals.js';
+import {mountEvidenceMap} from './evidence-map.js?v=20261130-polish8';
+import {renderEndingScoreChart,uniqueProofs} from './workbench-visuals.js?v=20261130-polish8';
 const $=selector=>document.querySelector(selector),rows=value=>Array.isArray(value)?value:[];
 const state={data:null,arm:'full_middle_clue',slot:0,reading:0,map:null};
 const armNames={full_middle_clue:'Full passage',full_middle_no_clue:'Without closing clue',minimal_first_last:'Short passage',minimal_first_last_clue:'Short passage + clue'};

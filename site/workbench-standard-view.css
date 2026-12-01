@@ -102,6 +102,22 @@
 .standard-workbench pre { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 16px; line-height: 1.6; }
 .standard-workbench .sw-digest { margin-top: 24px; font-size: 22px; line-height: 1.7; }
 .standard-workbench .sw-digest p { font-size: inherit; }
+#case-view .workflow .sw-digest p :is(button,.workbench-digest-source,.sw-button) {
+  display:inline;
+  min-height:0;
+  padding:0 1px;
+  margin:0;
+  border:0;
+  border-bottom:1px solid currentColor;
+  border-radius:0;
+  background:transparent;
+  color:var(--sw-teal);
+  font:inherit;
+  line-height:inherit;
+  vertical-align:baseline;
+  white-space:nowrap;
+}
+#case-view .workflow .sw-digest p button:hover { background:#e8f2ee; }
 .standard-workbench[data-standard-stage="06"] .sw-digest .source-method-digest > h3:first-child { display: none; }
 /* Native cards and the existing map use the same recorded-role palettes. */
 .exact-quote[data-evidence-roles=support] { background: #ecf6ee; }

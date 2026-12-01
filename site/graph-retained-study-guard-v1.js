@@ -1,5 +1,5 @@
 // Publication inventory validation only; never a candidate or evidence vote.
-import {workbenchStudyTarget} from './workbench-study-entry.js';
+import {workbenchStudyTarget} from './workbench-study-entry.js?v=20261130-polish8';
 
 const identity=value=>typeof value==='string'&&value.trim()===value&&value.length>0;
 const hash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);

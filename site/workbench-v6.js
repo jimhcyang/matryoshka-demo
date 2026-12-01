@@ -1,45 +1,45 @@
-import {createViewportAnchor} from "./viewport-anchor-v64.js";
-import {formatNumber,formatTargetText} from "./flow-layout-v4.js";
-import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js";
-import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js";
-import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js";
-import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js";
-import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js';
-import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js';
-import {counterPolicyNotice} from './counter-policy-ui.js';
-import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js';
-import {mountEvidenceMap} from './evidence-map.js?v=20261129-consistency3';
-import {loadSourceLookups} from './source-lookups-v1.js';
-import {loadReaderCasing} from './reader-casing.js';
-import {presentationText,presentationNames,presentationTokens,renderPresentationText} from './workbench-text.js';
-import {applyPresentationStarters} from './workbench-presentation-config.js';
-import {nativeScorePresentation} from './workbench-score-presentation.js';
-import {compactSourceGroups} from './workbench-evidence-layout.js';
-import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261129-reference2';
-import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261129-consistency3';
-import originPageLocators from './source-pdf-locators.js';
-import {inputOriginPDFLocators} from './input-origin-locators.js';
-import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261129-consistency3';
-import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261129-consistency3';
-import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261129-consistency3';
-import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261129-consistency3';
-import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261129-consistency3';
-import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261129-pdf2';
-import {savedReserveCandidates} from './workbench-reserves.js';
-import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js';
-import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js';
-import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js';
-import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js';
-import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261129-consistency3';
-import {renderSavedSourceDigest} from './workbench-saved-digest.js';
-import {renderStandardSourceWorkspace} from './workbench-source-presentation.js?v=20261129-consistency3';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261129-consistency3';
-import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261129-consistency3';
-import {renderLocalVerdict} from './workbench-standard-view.js?v=20261129-consistency3';
-import {mountEvidenceInspection} from './workbench-kg-inspection-host.js?v=20261129-navigation2';
-import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261129-consistency3';
-import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261129-consistency3';
-import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261129-consistency3';
+import {createViewportAnchor} from "./viewport-anchor-v64.js?v=20261130-polish8";
+import {formatNumber,formatTargetText} from "./flow-layout-v4.js?v=20261130-polish8";
+import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js?v=20261130-polish8";
+import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js?v=20261130-polish8";
+import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js?v=20261130-polish8";
+import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js?v=20261130-polish8";
+import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js?v=20261130-polish8';
+import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js?v=20261130-polish8';
+import {counterPolicyNotice} from './counter-policy-ui.js?v=20261130-polish8';
+import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js?v=20261130-polish8';
+import {mountEvidenceMap} from './evidence-map.js?v=20261130-polish8';
+import {loadSourceLookups} from './source-lookups-v1.js?v=20261130-polish8';
+import {loadReaderCasing,readerText} from './reader-casing.js?v=20261130-polish8';
+import {presentationText,presentationNames,presentationTokens,renderPresentationText,inputPresentationRange,referencePresentationText} from './workbench-text.js?v=20261130-polish8';
+import {applyPresentationStarters} from './workbench-presentation-config.js?v=20261130-polish8';
+import {nativeScorePresentation} from './workbench-score-presentation.js?v=20261130-polish8';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261130-polish8';
+import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261130-polish8';
+import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261130-polish8';
+import originPageLocators from './source-pdf-locators.js?v=20261130-polish8';
+import {inputOriginPDFLocators} from './input-origin-locators.js?v=20261130-polish8';
+import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261130-polish8';
+import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261130-polish8';
+import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261130-polish8';
+import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261130-polish8';
+import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261130-polish8';
+import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261130-polish8';
+import {savedReserveCandidates} from './workbench-reserves.js?v=20261130-polish8';
+import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js?v=20261130-polish8';
+import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js?v=20261130-polish8';
+import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js?v=20261130-polish8';
+import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js?v=20261130-polish8';
+import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261130-polish8';
+import {renderSavedSourceDigest} from './workbench-saved-digest.js?v=20261130-polish8';
+import {renderStandardSourceWorkspace,normalizeSourcePresentation} from './workbench-source-presentation.js?v=20261130-polish8';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261130-polish8';
+import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261130-polish8';
+import {renderLocalVerdict,initialReading} from './workbench-standard-view.js?v=20261130-polish8';
+import {mountEvidenceInspection} from './workbench-kg-inspection-host.js?v=20261130-polish8';
+import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,normalizeRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261130-polish8';
+import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261130-polish8';
+import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261130-polish8';
 await loadReaderCasing();
 const $ = selector => document.querySelector(selector);
 const list = value => Array.isArray(value) ? value : [];
@@ -270,27 +270,27 @@ function button(text,fn,className="",attrs={}) { const node=el("button",text,{ty
 function note(text,className="note") { return el("p",text,{class:className}); }
 function badge(text,kind="") { return el("span",text,{class:"badge "+kind}); }
 function heading(text) { return el("h3",text,{class:"section-title"}); }
+let presentationNameContext=null,presentationNameQuery='',presentationNameHints;
 function textPresentationOptions(){
   const c=state.row?.case || state.recoveryHandle?.case || {};
-  return {corpus:c.corpus,names:presentationNames([c.query,...list(state.saved?.plan?.atoms).map(atom=>atom.text)])};
+  if(presentationNameContext!==state.saved||presentationNameQuery!==c.query||!presentationNameHints){
+    const sourceTexts=Object.values(currentSourcePacket()?.sources||{}).map(page=>readerText(page.text,c.corpus));
+    const quotes=list(state.trace?.paths).flatMap(path=>list(path.decision_source_refs?.length?path.decision_source_refs:path.source_refs)).filter(ref=>ref&&typeof ref==='object').map(ref=>readerText(ref.text,c.corpus));
+    presentationNameHints=presentationNames([c.query,...list(state.saved?.plan?.atoms).map(atom=>atom.text),...sourceTexts,...quotes]);
+    presentationNameContext=state.saved;presentationNameQuery=c.query;
+  }
+  return {corpus:c.corpus,names:presentationNameHints};
 }
 function readable(text) { return presentationText(text,{...textPresentationOptions(),focalMarker:state.row?.case?.focal_marker||''}); }
 // BEGIN_INPUT_MARKER_VIEW
-function inputPresentationStart(text){
-  const label=String(text).match(/^\s*Comment:\s*/i);
-  return label?Array.from(label[0]).length:0;
-}
+function inputPresentationStart(text){return inputPresentationRange(text).start;}
 function inputMarkerTokens(text,focalMarker=''){
   return presentationTokens(text,{focalMarker}).map(token=>({...token,label:token.display}));
 }
 // END_INPUT_MARKER_VIEW
-function appendInputView(host,text,{focalMarker='',focalNode=null,hideCommentLabel=false}={}){
+function appendInputView(host,text,{focalMarker='',focalNode=null,hideCommentLabel=false,input=false}={}){
   // Tokenize raw coordinates first; casing and OCR reflow need not preserve length.
-  const view=renderPresentationText(text,{...textPresentationOptions(),focalMarker,renderFocal:focalNode});
-  if(hideCommentLabel){
-    const first=view.firstChild;
-    if(first?.nodeType===Node.TEXT_NODE)first.textContent=first.textContent.replace(/^\s*Comment:\s*/i,'');
-  }
+  const view=renderPresentationText(text,{...textPresentationOptions(),focalMarker,renderFocal:focalNode,input:input||hideCommentLabel});
   host.dataset.originalText=String(text);host.append(view);
   return host;
 }
@@ -341,7 +341,7 @@ function postrunFocalButton(c,context){
   function sync(){
     try{context.assertCurrent();}catch{return;}
     const active=mask.isConnected?mask:[...document.querySelectorAll('[data-postrun-reference-context]')].find(node=>node.dataset.postrunReferenceContext===context.key)||mask;
-    active.textContent=view.visible&&view.reference?view.reference.reference.text:'[REDACTION]';
+    active.textContent=view.visible&&view.reference?referencePresentationText(view.reference.reference.text,{...textPresentationOptions(),query:c.query,focalMarker:c.focal_marker}):'[REDACTION]';
     active.dataset.referenceReady=String(!!view.reference);active.setAttribute('aria-pressed',String(view.visible));
     active.setAttribute('aria-busy',String(view.visible&&view.loading));
     const body=active.closest('#stage-01')?.querySelector('.stage-body');if(!body)return;
@@ -557,7 +557,8 @@ $("#detail-drawer").addEventListener("close",()=>{if(!$("#detail-drawer").open){
 function visibleCases() {
   if(!livePacket&&state.filters.task==='redaction'&&['','cib'].includes(state.filters.corpus)){
     const replaced=new Set([...(state.freshEntries?.values()||[])].filter(entry=>entry.replacement&&entry.case.corpus==='cib'&&entry.case.task==='redaction').map(entry=>entry.original_case_id));
-    const rows=[...catalogCases().filter(row=>row.case.corpus==='cib'&&row.case.task==='redaction'&&!replaced.has(row.case.case_id)),...list(state.recoveryRows).filter(row=>!state.freshEntries?.has(row.case.case_id))];
+    const isSeparateStudy=row=>row.reference_answer_kind==='unknown_still_withheld'||row.study_slot?.separate_entry===true;
+    const rows=[...catalogCases().filter(row=>row.case.corpus==='cib'&&row.case.task==='redaction'&&!isSeparateStudy(row)&&!replaced.has(row.case.case_id)),...list(state.recoveryRows).filter(row=>!isSeparateStudy(row)&&!state.freshEntries?.has(row.case.case_id))];
     const ids=new Set(rows.map(row=>row.case.case_id));
     const groups=casebookEpisodeGroups.filter(group=>group.case_ids.every(id=>ids.has(id)));
     return unifyCasebookCatalog(rows,{groups}).map(group=>group.representative);
@@ -647,7 +648,12 @@ async function bindCurrentRail(row,arm,record){
 }
 function readingRows() { return list((state.saved?.result?.redaction||state.saved?.result)?.readings); }
 function readingDescription(record,r){return readingText(list(record?.plan?.slot_readings).find(item=>item.id===r.id)||r);}
-function displayReadingRows(){return displayReadings(readingRows(),r=>readingDescription(state.saved,r),{preferredId:state.reading});}
+function displayReadingRows(){
+  const rows=readingRows(),visible=displayReadings(rows,r=>readingDescription(state.saved,r),{preferredId:state.reading});
+  const selected=rows.find(row=>row.reading?.id===state.reading);
+  if(selected&&!visible.some(row=>row.reading?.id===state.reading))visible.push(selected);
+  return visible;
+}
 // BEGIN_READER_READING_CHOICE
 function curatedDisplayReading(record,caseInfo,row,{live=false}={}){
   const choice=row?.presentation_selection?.reading_choice,gate=record?.local_decisions_v65;
@@ -662,9 +668,8 @@ function curatedDisplayReading(record,caseInfo,row,{live=false}={}){
     list(record?.plan?.slot_readings).filter(value=>value.id===choice.reading_id).length!==1)return '';
   return choice.reading_id;
 }
-function initialDisplayReading(record,caseInfo,row,options={}){
-  const preferred=curatedDisplayReading(record,caseInfo,row,options)||preferredProposalReading(record,caseInfo,{pool:proposalPoolCache.get(record)?.view,inputView:inputContextCache.get(record)?.view});
-  return displayReadingId(list((record?.result?.redaction||record?.result)?.readings),r=>readingDescription(record,r),preferred);
+function initialDisplayReading(record,caseInfo,row,{selectedReadingId}={}){
+  return initialReading(list((record?.result?.redaction||record?.result)?.readings),{selectedReadingId});
 }
 // END_READER_READING_CHOICE
 function currentReading() { const rows=displayReadingRows();return rows.find(r=>r.reading?.id===state.reading)||rows[0]; }
@@ -723,7 +728,7 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
       state.saved=input.packet.condition;state.trace=input.packet.source_method_handle.method.trace;
       state.row={...row,resource_binding:liveSourceInspectionBinding(input.packet.source_method_handle)};
       const readings=input.packet.source_method_handle.method.readings||[];
-      state.reading=readings.some(item=>item.reading.id===reading)?reading:input.packet.source_method_handle.method.selected_reading_id||'';
+      state.reading=initialReading(readings,{selectedReadingId:reading});
       state.candidate='';state.loading=false;
       renderWorkspace();renderRail();savePosition();$('#page-state').textContent='';
       if(scroll&&state.stage!=='01')stagePosition(state.stage,{push:false});
@@ -779,12 +784,17 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
       state.reviewedSource=reviewed;
     }
     if(epoch!==state.epoch)return;
-    const rows=readingRows();
-    if(!rows.some(r=>r.reading?.id===state.reading)){
-      const ordinal=/^reading_(\d+)$/.exec(state.reading);state.reading=(ordinal?rows[Number(ordinal[1])-1]?.reading?.id:null)||initialDisplayReading(state.saved,state.row.case,state.row);
+    if(activeReviewedSource()){
+      const data=normalizeSourcePresentation(state.reviewedSource.view,state.saved,reviewedSourceSummary(state.reviewedSource));
+      state.sourceReading=initialReading(data.readings,{selectedReadingId:reading});
+      state.reading=state.sourceReading;state.candidate='';
+    }else{
+      const rows=readingRows();
+      if(!rows.some(r=>r.reading?.id===state.reading)){
+        const ordinal=/^reading_(\d+)$/.exec(state.reading);state.reading=(ordinal?rows[Number(ordinal[1])-1]?.reading?.id:null)||initialDisplayReading(state.saved,state.row.case,state.row);
+      }
+      if(!flowItems().some(c=>c.id===state.candidate))state.candidate=flowItems()[0]?.id||"";
     }
-    state.reading=displayReadingId(rows,r=>readingDescription(state.saved,r),state.reading);
-    if(!flowItems().some(c=>c.id===state.candidate))state.candidate=flowItems()[0]?.id||"";
     if(state.saved)await bindCurrentRail(state.row,arm,state.saved);
     if(state.saved)await initializeIndependentReview();
     if(epoch!==state.epoch)return;
@@ -858,7 +868,7 @@ function renderWorkspace() {
     host.dataset.sourceRunId=currentSourcePacket().run_id;
     const handle=currentSourcePacket().source_method_handle,epoch=state.epoch;
     const panels=renderLiveSourceWorkspace(handle,{stage,formatText:readable,
-      selectedReadingId:state.reading||undefined,onSource:sourceDrawer,onKG:openEvidenceInspection,
+      selectedReadingId:state.reading||undefined,onSource:sourceDrawer,onKG:openEvidenceInspection,graphHops:proofGraphHops,
       assertCurrent:()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle,
       onDetails:value=>sourcePresentationDetails({...value,details:{...value.details,completedInput:value.details?.completed_input}}),
       onReadingChange:id=>viewportAnchor.run(()=>{state.reading=id;renderWorkspace();savePosition();}),
@@ -877,7 +887,7 @@ function renderWorkspace() {
     const panels=renderStandardSourceWorkspace(activeReviewedSource(),{record:state.saved,stage,formatText:readable,
       selectedReadingId:state.sourceReading,
       policyText:sourceScopeText(),onSource:proof=>sourceDrawer(proof),
-      onKG:proof=>openEvidenceInspection(proof),
+      onKG:proof=>openEvidenceInspection(proof),graphHops:proofGraphHops,
       onOrigin:()=>$('#stage-01 [data-testid=origin-open]')?.click(),
       onBaseline:undefined,
       onDetails:sourcePresentationDetails,
@@ -928,7 +938,8 @@ async function chooseRecoveryStudy(id,{push=true,reading='',historical=false}={}
       assertSelectionCurrent:()=>{if(epoch!==state.epoch)throw new DOMException('Study changed','AbortError');}});
     if(epoch!==state.epoch)return;
     state.recoveryStudy=handle;state.row={case:handle.case,recovery_metadata:handle.metadata,resource_binding:handle.resourceBinding,presentation_title:handle.metadata.title};
-    state.saved=handle.packet;state.loading=false;state.reading=reading||handle.primaryReadingId;
+    state.saved=handle.packet;state.loading=false;
+    state.reading=initialReading(normalizeRecoveryStudy(handle).readings,{selectedReadingId:reading});
     renderRail();renderWorkspace();savePosition();$('#page-state').textContent='';
   }catch(error){if(error.name!=='AbortError'&&epoch===state.epoch){state.loading=false;showError(error.message);}}
 }
@@ -940,14 +951,14 @@ function renderRecoveryWorkspace(host){
   host.append(nav,workflow);$('.workspace-toolbar').hidden=true;
   const onSource=(proof,packet)=>recoverySourceDrawer(proof,packet||recoverySourcePacket(handle,proof));
   const panels=renderRecoveryStudy(handle,{stage,formatText:readable,selectedReadingId:state.reading,
-    renderInput:(host,c)=>appendInputView(host,c.query,{focalMarker:c.focal_marker,
+    renderInput:(host,c)=>appendInputView(host,c.query,{focalMarker:c.focal_marker,input:true,
       focalNode:()=>{const context=historicalPostrunContext(c);return context?postrunFocalButton(c,context):
         button('[REDACTION]',async()=>{const origin=await recoveryOrigin(handle);
           if(state.recoveryStudy===handle&&epoch===state.epoch)recoveryOriginDrawer(origin);},'focal-mask',
           {'data-testid':'focal-mask','aria-label':'Inspect the focal source; no paired reference is published','data-reference-ready':'false'});}}),
     renderDigest:(digestHost,context)=>renderRecoveryDigest(digestHost,context,{signal:request.signal}),
     assertSelectionCurrent:()=>{if(state.recoveryStudy!==handle||state.epoch!==epoch)throw new DOMException('Study changed','AbortError');},
-    onSource,onKG:(proof,inspection)=>openRecoveryInspection(proof,inspection,onSource),onOrigin:recoveryOriginDrawer,
+    onSource,onKG:(proof,inspection)=>openRecoveryInspection(proof,inspection,onSource),graphHops:proofGraphHops,onOrigin:recoveryOriginDrawer,
     onReadingChange:id=>viewportAnchor.run(()=>{state.reading=id;state.sourceReading=id;renderWorkspace();savePosition();}),
     onDetails:value=>sourcePresentationDetails({...value,details:{...value.details,qualification:null}}),
     onMapMount:(mapHost,data)=>{state.flow=mountSourceAccountMap(mapHost,{data,onSource,onDetails:sourcePresentationDetails,
@@ -1058,7 +1069,7 @@ function renderQuestion() {
   query.dataset.nativeText=c.query;
   const postrunContext=historicalPostrunContext(c);
   appendInputView(query,c.query,{focalMarker:c.focal_marker,hideCommentLabel:true,focalNode:()=>postrunContext?postrunFocalButton(c,postrunContext):
-    button(state.reference&&key!=null?readable(String(key)):'[REDACTION]',toggleReference,"focal-mask",{"aria-pressed":state.reference,"aria-busy":awaitingReference,"data-testid":"focal-mask","data-reference-ready":key!=null,...(!canReveal?{disabled:""}:{})})});
+    button(state.reference&&key!=null?referencePresentationText(String(key),{...textPresentationOptions(),query:c.query,focalMarker:c.focal_marker}):'[REDACTION]',toggleReference,"focal-mask",{"aria-pressed":state.reference,"aria-busy":awaitingReference,"data-testid":"focal-mask","data-reference-ready":key!=null,...(!canReveal?{disabled:""}:{})})});
   const questionKind=queryKindBadge(state.row);if(questionKind)s.body.append(questionKind);s.body.append(query);
   if(awaitingReference)s.body.append(el("p","Loading the verified reference. Click the redaction again to keep it hidden.",{class:"note",role:"status","aria-live":"polite","data-testid":"reference-loading"}));
   const actions=el("div",null,{class:"actions"});
@@ -1086,7 +1097,7 @@ function syncFocalReference(c,context){
   mask.dataset.referenceReady=String(reference!=null);
   mask.setAttribute('aria-pressed',String(state.reference));
   mask.setAttribute('aria-busy',String(state.reference&&reference==null));
-  mask.textContent=state.reference&&reference!=null?readable(String(reference)):'[REDACTION]';
+  mask.textContent=state.reference&&reference!=null?referencePresentationText(String(reference),{...textPresentationOptions(),query:c.query,focalMarker:c.focal_marker}):'[REDACTION]';
   if(reference!=null){
     $('#stage-01 [data-testid=reference-loading]')?.remove();
     if(state.reference&&!$('#stage-01 [data-testid=reference-key]'))
@@ -1610,7 +1621,8 @@ function readingControl(testid) {
     const r=list(state.saved.plan?.slot_readings).find(r=>r.id===row.reading.id)||row.reading;
     const b=button("",async()=>{state.reading=row.reading.id;state.candidate="";await changeReading();const chooser=$("#reading-thoughts");if(chooser){chooser.hidden=false;$("[data-testid=reading-choice][aria-pressed=true]")?.focus({preventScroll:true});}},"reading-thought",{"data-testid":"reading-choice","data-reading-id":row.reading.id,"aria-pressed":state.reading===row.reading.id});
     b.append(el("span",'Interpretation '+(index+1),{class:"eyebrow"}),el("p",readingText(r)));
-    if(livePacket)b.append(el('small',`${list(row.candidates).length} recorded candidates / rank is not acceptance`,{'data-testid':'reading-candidate-count'}));
+    const count=list(row.candidates).length;
+    b.append(el('small',`${count} recorded candidate${count===1?'':'s'}`,{'data-testid':'reading-candidate-count'}));
     panel.append(b);
   }
   panel.append(button("Reading details",()=>{const r=list(state.saved.plan?.slot_readings).find(r=>r.id===state.reading)||currentReading()?.reading;if(r)readingDetail(r);},"quiet"));return panel;
@@ -1679,7 +1691,7 @@ function quoteCard(proof,contained=[]){
     }
     if(!owners.size)raw.append(note(roles.description));b.append(raw);
   }
-  if(!bar.querySelector('.quote-kg'))bar.append(button('View on KG',()=>openEvidenceInspection(proof),'quote-kg',{'data-testid':'quote-view-on-kg','data-route-mode':'POSTSELECTION_SOURCE_INSPECTION'}));
+  if(!bar.querySelector('.quote-kg'))bar.append(button('Inspect source',()=>sourceDrawer(proof),'quote-kg',{'data-testid':'quote-view-on-kg','data-route-mode':'SOURCE_INSPECTION'}));
   const text=el('div',null,{class:'excerpt-text',"data-testid":"used-source-quote","data-source-id":proof.canonical_page_id,"data-document-id":proof.document_id,"data-digest-ids":proof.digest_ids?.join(' ')}),epoch=state.epoch;
   text.append(renderExactQuotation(proof.text,{formatText:readable,onInspect:()=>sourceDrawer(proof),assertCurrent:()=>epoch===state.epoch,inspectHost:text}));
   const ownerLabels=[...b.querySelectorAll('.quote-owner-role')];
@@ -1695,6 +1707,12 @@ function quoteCard(proof,contained=[]){
   b.prepend(bar);b.append(text);return b;
 }
 // BEGIN_SELECTED_EVIDENCE_KG
+function proofGraphPaths(proof){
+  return list(state.trace?.paths).filter(path=>sourceGraphHops(state.trace,path)>0&&
+    list(path.decision_source_refs?.length?path.decision_source_refs:path.source_refs).some(ref=>
+      typeof ref==='object'&&['canonical_page_id','document_id','date','page_sha256','start','end','text'].every(key=>ref[key]===proof[key])));
+}
+function proofGraphHops(proof){return Math.max(0,...proofGraphPaths(proof).map(path=>sourceGraphHops(state.trace,path)));}
 async function openSelectedEvidenceKG(proof,paths){
   paths=paths.filter(path=>sourceGraphHops(state.trace,path)>1);if(!paths.length)return;
   const savedPath=paths.find(path=>state.trace?.paths?.includes(path));
@@ -1705,31 +1723,10 @@ async function openSelectedEvidenceKG(proof,paths){
     return;
   }
 }
-const SOURCE_INSPECTION_PINS={cib:'006f944a08c38fa10d898dc19a28c706e4cf3a01b2fba99afb842a1d05385b15',
-  iran:'fd35f3aa6131edd0b4027ac4fbe23249ead78b0a6b97c71654ed8b7b681b7260',
-  vietnam:'d7ab02e78974462334e9c6d5db6bc1b5db119fd940b72e829906d25bf9347c3b'};
 async function openEvidenceInspection(proof){
-  const c=state.row.case,record=state.saved,epoch=state.epoch,binding=currentSourcePacket()?.source_method_handle
-    ?liveSourceInspectionBinding(currentSourcePacket().source_method_handle):state.row.resource_binding||currentBinding(c.case_id,c.corpus);
-  const scope=selectedSourceScope(c),policy=scope.source_view_policy,body=box('workbench-kg-inspection');body.dataset.testid='workbench-kg-inspection';
-  const drawerEpoch=openDrawer('KG Navigator','Selected evidence',body),controller=new AbortController();state.inspectionRequest=controller;
-  const assertCurrent=()=>{if(epoch!==state.epoch||record!==state.saved||drawerEpoch!==state.drawerEpoch||!$('#detail-drawer').open)throw new DOMException('Inspection changed','AbortError');};
-  try{
-    state.inspectionMount=await mountEvidenceInspection({host:body,caseInfo:c,config:ARMS[state.arm].key,binding,
-      facts:list(record.plan?.atoms),proof,sourcePolicy:policy,signal:controller.signal,assertCurrent,
-      sourceIndex:policy.id==='later_release_inclusive'?null:
-        {url:'./data/source-inspection-v1/'+c.corpus+'/manifest.json',content_sha256:SOURCE_INSPECTION_PINS[c.corpus]},
-      getSourcePage:async selected=>{
-        const response=await getJSON('/api/current/source-v6?'+caseQuery({source_id:selected.canonical_page_id}),{signal:controller.signal});assertCurrent();
-        return currentSourcePacket()?{...response,resource_binding:binding,source_view_policy:policy,cutoff:c.date,whole_origin_excluded:scope.whole_origin_excluded}:response;
-      },
-      getNode:async id=>{
-        if(livePacket)return null;
-        const path='/api/current/node-v6?'+caseQuery({node_id:id}),url=localURL(path);
-        if(!globalThis.PublicReplay.hasSaved(url))return null;
-        return getJSON(path,{signal:controller.signal});
-      },onSource:sourceDrawer});
-  }catch(error){if(error.name!=='AbortError'&&drawerEpoch===state.drawerEpoch){body.replaceChildren(note(error.message,'error-card'),button('Inspect selected source',()=>sourceDrawer(proof)));}}
+  const recorded=proofGraphPaths(proof).filter(path=>sourceGraphHops(state.trace,path)>1);
+  if(recorded.length)return openSelectedEvidenceKG(proof,recorded);
+  return sourceDrawer(proof);
 }
 // END_SELECTED_EVIDENCE_KG
 function renderDiffusion(){
@@ -2467,7 +2464,7 @@ async function hydrateFlowAudit(epoch,{expanded=false}={}) {
     if(projection.reading_id!=null&&projection.reading_id!==state.reading)throw Error("The flow projection belongs to another reading.");
     if(!Array.isArray(projection.nodes)||!Array.isArray(projection.frames))throw Error("The hierarchy projection is not a readable saved flow.");
     state.projection=projection;
-    flowModule ||= import("./flow-view-v6.js");
+    flowModule ||= import("./flow-view-v6.js?v=20261130-polish8");
     const {mountFlow,mountPaths}=await flowModule;
     if(epoch!==state.epoch||!host.isConnected)return;
     state.flow?.destroy();state.paths?.destroy();state.flow=null;state.paths=null;host.replaceChildren();
@@ -2584,7 +2581,7 @@ function selectCandidate(id,{fromFlow=false}={}) {
   state.flow?.selectCandidate?.(id);state.paths?.selectCandidate?.(id);
 }
 async function changeReading() {
-  state.reading=displayReadingId(readingRows(),r=>readingDescription(state.saved,r),state.reading);
+  state.reading=initialReading(readingRows(),{selectedReadingId:state.reading});
   clearIndependentReview();state.epoch++;state.projection=null;state.trace=null;
   if(!flowItems().some(c=>c.id===state.candidate))state.candidate=flowItems()[0]?.id||"";
   updateRailStatus(state.row,state.arm);
@@ -3596,11 +3593,11 @@ async function mountLiveWorkbench(packet){
   livePacket=packet;state.report=packet.report;state.sourceReport=packet.report;
   state.row=packet.row;state.saved=packet.condition;state.arm='A';state.stage='01';
   state.loading=false;state.pending='';state.epoch++;state.catalog=null;state.casebookPending='';
-  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js'),import('./narrative-attempts-v1.js'),import('./narrative-endpoint-v1.js')]);
+  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-endpoint-v1.js?v=20261130-polish8')]);
   state.casebook={primary:[{case_id:packet.row.case.case_id,corpus:packet.row.case.corpus,task:packet.row.case.task,row:packet.row}],special_redactions:[],backgrounds:{},selection_scope:'live',completed_primary_count:1};
   state.readySingleMethod=true;$('.workspace-toolbar').hidden=true;
   if(packet.source_method_handle){
-    state.reading=packet.source_method_handle.method.selected_reading_id||'';state.reviewedSource=null;
+    state.reading=initialReading(packet.source_method_handle.method.readings,{selectedReadingId:new URLSearchParams(location.search).get('reading')});state.reviewedSource=null;
     state.trace=packet.source_method_handle.method.trace;state.candidate='';
     renderWorkspace();renderRail();savePosition();$('#casebook-notice').hidden=true;
     $('#page-state').textContent='';return;
@@ -3608,7 +3605,7 @@ async function mountLiveWorkbench(packet){
   await prepareControllerAudit(state.saved,state.row.case);
   await prepareInputContext(state.saved,state.row.case);
   await prepareProposalPool(state.saved,state.row.case);
-  state.reading=initialDisplayReading(state.saved,state.row.case,state.row,{live:true});
+  state.reading=initialDisplayReading(state.saved,state.row.case,state.row,{selectedReadingId:new URLSearchParams(location.search).get('reading')});
   state.candidate=flowItems()[0]?.id||'';
   railDecisionCache.set(railKey(state.row),{record:state.saved});
   renderWorkspace();renderRail();savePosition();await hydrateFlow(state.epoch);
@@ -3620,7 +3617,7 @@ try{
   const liveRun=new URLSearchParams(location.search).get('live_run');
   if(liveRun){
     $('#page-state').textContent='Receiving the authenticated Live execution...';
-    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261129-consistency3');
+    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261130-polish8');
     await mountLiveWorkbench(await loadWorkbenchRun(liveRun));
   }else{
   let selection=null;
@@ -3628,7 +3625,7 @@ try{
   state.report=state.sourceReport;
   if(!Array.isArray(state.report.cases))throw Error("The publication contains no case catalog.");
   if(isNarrativePublication()){
-    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js'),import('./narrative-attempts-v1.js'),import('./narrative-endpoint-v1.js')]);
+    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-endpoint-v1.js?v=20261130-polish8')]);
     state.manifest=await getJSON('/api/narrative-v1/manifest');
     const health=await getJSON('/api/health');
     await narrativeUI.validateManifest(state.manifest,health,state.report,publicationByteHashes.get(state.report));

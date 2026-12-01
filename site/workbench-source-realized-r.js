@@ -1,5 +1,5 @@
-import {METHOD_ID,check,sha,same,stable,parseRaw,validateEnvelope} from './r-contract.js';
-import {mountFinalDigest} from './workbench-final-digest.js';
+import {METHOD_ID,check,sha,same,stable,parseRaw,validateEnvelope} from './r-contract.js?v=20261130-polish8';
+import {mountFinalDigest} from './workbench-final-digest.js?v=20261130-polish8';
 export const R_METHOD_ID=METHOD_ID;
 const handles=new WeakMap(),attempts=new WeakMap();
 const snapshot=o=>JSON.stringify(stable([o.row,o.record,o.config,o.resourceBinding]));
@@ -35,7 +35,7 @@ export function reviewedSourceSummary(handle){bound(handle);const view=handle.vi
 }
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const button=(label,action,attrs={})=>{const n=el('button',label,{type:'button',...attrs});n.addEventListener('click',action);return n;};
-function style(){if(document.querySelector('link[data-source-realized-r]'))return;document.head.append(el('link',null,{rel:'stylesheet',href:new URL('./workbench-source-realized-r.css',import.meta.url).href,'data-source-realized-r':''}));}
+function style(){if(document.querySelector('link[data-source-realized-r]'))return;document.head.append(el('link',null,{rel:'stylesheet',href:new URL('./workbench-source-realized-r.css?v=20261130-polish8',import.meta.url).href,'data-source-realized-r':''}));}
 export function evidenceLabel(p){if(p.evidence_state==='INFERENTIAL_CONTEXT'){
     const states=Object.values(p.focal_row?.raw_focal_assessment?.assessment?.facets||{}).map(x=>x.status);
     if(states.includes('MATCHED')&&states.includes('INFERRED'))return 'Partially corroborated candidate';return 'Contextual candidate';}

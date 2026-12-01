@@ -112,6 +112,7 @@ main{inset:var(--app-nav-height,64px) 0 0}main>.graph-grid{position:absolute;ins
 .map-label{border-color:transparent;background:#fffffff0;border-radius:3px;box-shadow:none;font-weight:600}
 .map-label[data-placement=side]::before,.map-label[data-placement=above]::before{display:none}
 .map-label[data-placement=lower-half]{background:#fffdf6f5;border:1px solid #a5bdb5;border-radius:5px;box-shadow:0 2px 6px #153a3c15}
+.map-label[data-explicit=true]{z-index:2;border-color:#9bb8af;background:#fffdf5}
 .map-label[data-selected=true]{z-index:3;border-color:#9a3e2c;background:#fffdf5;color:#173f40;box-shadow:0 2px 8px #153a3c30}
 .graph-original-pdfs{margin-block:18px;border-top:1px solid var(--line);padding-top:12px}
 .graph-original-pdf-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

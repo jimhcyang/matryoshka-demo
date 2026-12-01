@@ -1,7 +1,7 @@
 // Click-only archival comparison. Never an inference/source-evidence authority.
-import {parseRaw,hash,ascii,stable,same} from './r-contract.js';
-import {RECOVERY_STUDIES_MANIFEST} from './workbench-recovery-studies.js?v=20261129-consistency3';
-import {postrunReferenceRef} from './workbench-postrun-reference-catalog.js';
+import {parseRaw,hash,ascii,stable,same} from './r-contract.js?v=20261130-polish8';
+import {RECOVERY_STUDIES_MANIFEST} from './workbench-recovery-studies.js?v=20261130-polish8';
+import {postrunReferenceRef} from './workbench-postrun-reference-catalog.js?v=20261130-polish8';
 
 const REVIEWED_SHA='92133b433d32c25aac2d4da7fc88449082d3ffed4c322f55b2b1e42c789338de';
 const SHA=/^[a-f0-9]{64}$/,CASE=/^cloze_[a-f0-9]{24}$/;

@@ -1,5 +1,5 @@
 /* Presentation actions reference saved objects; they never extend native topology. */
-import {traceSourceScope} from './saved-source-policy.js';
+import {traceSourceScope} from './saved-source-policy.js?v=20261130-polish8';
 export const NAVIGATION_CONTRACT='saved-walk-navigation/2';
 
 export function buildSavedWalkPlan(trace,path){

@@ -1,8 +1,8 @@
 // Explicit 8/10 dispatch. Every earlier validator remains in its exact frozen module.
-import * as legacy from './legacy-decision-scores.js';
-import * as v8 from './context-priority-v8.js';
-import * as v10 from './context-priority-v10.js';
-export * from './legacy-decision-scores.js';
+import * as legacy from './legacy-decision-scores.js?v=20261130-polish8';
+import * as v8 from './context-priority-v8.js?v=20261130-polish8';
+import * as v10 from './context-priority-v10.js?v=20261130-polish8';
+export * from './legacy-decision-scores.js?v=20261130-polish8';
 export const CONTEXT_PRIORITY_V10_VERSION=v10.CONTEXT_PRIORITY_V10_VERSION;
 export const CONTEXT_PRIORITY_VERSIONS=Object.freeze([v8.CONTEXT_PRIORITY_VERSION,v10.CONTEXT_PRIORITY_V10_VERSION]);
 export function isContextPriorityVersion(version){return CONTEXT_PRIORITY_VERSIONS.includes(version);}

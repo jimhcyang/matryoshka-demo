@@ -1,5 +1,5 @@
-import {CORPORA,TASKS,loadSavedCatalog,savedInvestigation,savedStoryQuestion,savedQuestionURL} from './narrative-catalog-v1.js';
-import {contextSections} from './narrative-context-v1.js';
+import {CORPORA,TASKS,loadSavedCatalog,savedInvestigation,savedStoryQuestion,savedQuestionURL} from './narrative-catalog-v1.js?v=20261130-polish8';
+import {contextSections} from './narrative-context-v1.js?v=20261130-polish8';
 
 const descriptions={
   mosaic:'Assemble only the components supported by eligible source quotations. Unresolved components remain gaps.',

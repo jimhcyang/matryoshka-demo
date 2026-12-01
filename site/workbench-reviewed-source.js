@@ -1,6 +1,6 @@
 // Additive dispatch only. All five previous H5 assets are exact delegates.
-import * as prior from './workbench-reviewed-source-h5.js';
-import * as r from './workbench-source-realized-r.js';
+import * as prior from './workbench-reviewed-source-h5.js?v=20261130-polish8';
+import * as r from './workbench-source-realized-r.js?v=20261130-polish8';
 export const REVIEWED_SOURCE_METHOD=prior.REVIEWED_SOURCE_METHOD;
 export const REVIEWED_SOURCE_METHOD_IDS=Object.freeze([...prior.REVIEWED_SOURCE_METHOD_IDS,r.R_METHOD_ID]);
 const routes=new WeakMap(),attempts=new WeakMap();

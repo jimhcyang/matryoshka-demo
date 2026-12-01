@@ -1,3 +1,3 @@
-export const manifestRef = Object.freeze({"path":"data/fresh-saved-v1/publications/bf927f9c3fa449636989fd6300dbbead37c0bebd17919cfd7d091650174c519d.json","sha256":"bf927f9c3fa449636989fd6300dbbead37c0bebd17919cfd7d091650174c519d","bytes":82993});
+export const manifestRef = Object.freeze({"path":"data/fresh-saved-v1/publications/5fe66298149b681c49b35e7f46149d42c8015961ca302a5311d0e867bc53710b.json","sha256":"5fe66298149b681c49b35e7f46149d42c8015961ca302a5311d0e867bc53710b","bytes":82998});
 export const reportRef = Object.freeze({"path":"data/report-v6.json","sha256":"35a8e5bd03a1bb597bb6bf6bb50a059ef69013574c9d1ea17d88a177bf8d6fb8","bytes":197197});
 export const secondaryCatalogRef = Object.freeze({"path":"data/fresh-saved-v1/publications/58165589827dbbf96db9ea335b2b6b649ca622a22a6d758a7ca7676a3d24fabe.json","sha256":"58165589827dbbf96db9ea335b2b6b649ca622a22a6d758a7ca7676a3d24fabe","bytes":15511});

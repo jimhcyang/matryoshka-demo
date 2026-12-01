@@ -21,6 +21,22 @@ with four focal-sentence BM25 choices from different documents where possible.
 All choices come from the already admitted eligible pool. Whole-page byte limits
 can reduce the final count. This is a discovery rule, not evidence of support.
 
+The first lane preserves that assessment set, then selects complementary whole
+pages from the same eligible pool, up to 16 pages and 64,000 UTF8 bytes. A second
+Redaction lane considers the native retrieval pool's first 16 positions, with
+the same whole-page byte bound. It stops before exceeding that bound rather
+than clipping a page or replacing it with a later, smaller page. The first lane
+is retained in full, followed by previously unseen page IDs from the second.
+The Redaction union is bounded by 32 pages and 128,000 bytes. Different pages
+of the same document remain distinct; duplicate page IDs must have identical
+canonical text and metadata.
+
+Mosaic and Hypothesis retain the single-lane 16-page/64,000-byte bound. The
+initial protected prefix is limited to eight pages and 32,000 bytes. These are
+processing bounds, not scoring weights. Every result records which pages and
+readings were actually assessed; intake selection does not imply completion or
+evidence support. Per-request, time and spending limits still apply.
+
 Source dates, release visibility, document exclusions and handling restrictions
 constrain the available evidence. An exact quotation must replay against its
 recorded source text. Graph inspection follows the extraction linked to that
@@ -54,6 +70,15 @@ In source-assessed results, candidate phrases originate in inspected corpus
 passages. Any permitted change
 of form retains its source wording and recorded transformation. Completed
 insertions must pass the applicable slot, grammar and scope checks.
+
+New phrases found during the later nomination pass receive the same construction
+checks as early phrases. Each new source form requires fresh review and focal
+assessment; an earlier hold is not upgraded. Both passes share the existing
+call, cost and time limits, and unfinished reviews remain pending.
+
+Added leading-article variants are deduplicated only when their reading, source
+page, exact quotation, source phrase and qualification are identical. Printed
+qualifiers are never removed, and deduplication adds no score or source vote.
 
 The source assessment concerns the candidate's inserted contribution, not every
 statement in the surrounding input. The current redaction score uses both the
@@ -102,22 +127,68 @@ paragraph and its incomplete status are retained. This route requires separate
 review and exact source replay, cannot supply missing actors or qualifications,
 and cannot receive direct-support status.
 
-Earlier recorded source-assessed results retain their original A from the
-alignment formula above, without the newer fill/focal blend or role factor.
-Their details identify the recorded recipe. Reformatting a saved result does
-not assert that its calculation was rerun.
+A literal adjective attached to a named person or organization in a complete
+visible source quotation can also motivate a contextual lead. The attachment,
+owner type, sentence and quotation must be replayable; a place name or an
+unresolved masked actor cannot substitute. A coordinated noun-phrase grammar
+check may validate the whole visible subject against its plural verb, while
+retaining the original parse. This establishes insertion syntax, not identity
+or factual support.
 
-Context-only proposal records instead use:
+An incomplete direct-support account remains held. A separate contextual account
+may be considered only through a fresh assessment and independent review that
+retain the old account and its rejection. Relabeling the rejected account is
+not an alternative route to admission. None of these processing and grammar
+changes alters the class-first score formula above.
 
-    priority = 0.55 * own_page_focal_coverage
-             + 0.25 * local_grammatical_fit
-             + 0.20 * nonrepeated_content_fraction
+A complete source noun phrase describing a condition or process can also become
+a new contextual proposal when it preserves an already-proposed connective and
+passes the ordinary insertion grammar. The original proposal and any rejection
+remain recorded; the new literal form requires its own proposal review, focal
+assessment and independent review. It is not a way to reuse an old approval.
 
-That score can reach one without factual support. Saved candidate ranking
-points retain their own recorded evidence, fit and ordering rules; they are not
-rescaled into this source-priority formula. Their score details identify the
-applicable calculation. Replaying a score does not create a missing semantic
-assessment or independent review.
+For these noun-phrase forms, a short nomination and a selected branch undergo
+the same qualifier checks. Shared modifiers on an enclosing coordinated phrase
+cannot be discarded through a different construction route. Retaining the full
+quotation or receiving contextual model approval does not waive that check.
+
+An exact source adjective on a common-noun carrier can motivate a qualified
+contextual proposal when a pinned lexical relation links that carrier to the
+input's attachment. This lexical relation does not establish actor identity or
+prove that a conditional event occurred. The complete source sentence, actor
+anchors, conditional operators and input assumptions remain attached. Both new
+routes are capped at contextual evidence and cannot grant direct support.
+The source-only evaluation flag restricts what is being assessed; it does not
+mean that the filled input is true. Independent review can still reject a
+contextual proposal, including one with complete quotation provenance.
+
+A literal possessive name can supply a contextual anchor even when the source
+parser includes it inside a larger person or organization tag. Both full tags,
+the exact name spans and their possessive relationships are retained. This does
+not identify the person with the organization or establish that they acted.
+
+An exact source noun phrase can have a second, recorded syntax analysis only
+when the original parse has a specifically witnessed modifier attachment across
+a visible noun-phrase coordination. The full original parse and wording remain
+unchanged. Both analyses, all modifiers and source conditions remain available
+to independent review. A successful alternative parse alone cannot admit a
+candidate or grant direct support.
+
+When a nomination contains a coordinated list, complete constituent noun phrases
+may be considered separately. The parent wording, siblings, qualifications and
+original parse remain attached; arbitrary substrings or lost qualifiers are not
+allowed. Each selected phrase requires fresh reviews. A newly licensed account
+may retain the same wording, but a description change alone is not a new account,
+and repeated accounts cannot create additional candidate or ranking votes.
+
+A coordinated noun phrase inside a prepositional phrase may retain a second
+syntax witness when the original parser selected the connective as the fill's
+head. The noun, conjunction, governing preposition and attachments must already
+be present in the original parse. The original held analysis is retained. This
+syntax check cannot change an actor's identity, repair a verb into a person's
+name, waive another failed check or grant source support. The resulting form
+still requires the ordinary source and focal reviews. This does not change the
+ranking formula or authorize substituting a better historical result.
 
 ## Mosaic
 
@@ -162,6 +233,21 @@ Source quotations and checks explain the result; the Analyst Summary digests
 that result after processing and does not determine the ranking. Each source
 label links to its document and exact quotation. Unprocessed work and empty
 bounded searches do not establish that no answer exists in the corpus.
+
+An explicit reading choice always wins. Otherwise the initial display preserves
+the highest available leading evidence class, then favors a reading with more
+admitted candidates, breaking ties in declared order. This only selects a view:
+it does not change recorded defaults, candidate scores, ranks or the digest.
+
+## Request Timing
+
+The current processor permits source responses up to 180 seconds, further limited
+by a smaller caller bound and remaining job time after reserving the digest.
+The 600-second job, 17-source-call and spending limits are unchanged. Earlier
+saved records retain their actual 90-second policy; they are not relabeled as
+new executions. The scoring and source-checking rules are shared, but different
+network limits can change how much work finishes. The demo cohort is therefore
+not a controlled comparison proving that the longer timeout improves accuracy.
 
 ## Visiting Delegation
 

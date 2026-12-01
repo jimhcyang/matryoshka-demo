@@ -1,6 +1,6 @@
 // Source-bound presentation graph. Lookup/readout links never become KG edges.
-import {sourcePageLookupLinks} from './source-lookups-v1.js';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261129-consistency3';
+import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261130-polish8';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261130-polish8';
 const rows=value=>Array.isArray(value)?value:[];
 const proofKey=p=>JSON.stringify([p?.canonical_page_id,p?.document_id,p?.date,p?.page_sha256,p?.start,p?.end,p?.text]);
 const brief=(value,limit=15)=>String(value||'').trim().split(/\s+/).slice(0,limit).join(' ');
@@ -266,13 +266,22 @@ export function evidenceMapEdgeRoutes(edges,points){
   return routes;
 }
 
-export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,pageLookups,formatText=value=>value,onNode,onSource,onEdge}){
+export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,candidateLabels=[],pageLookups,formatText=value=>value,onNode,onSource,onEdge}){
   const graph=buildEvidenceMap({trace,plan,items,task,nativeCandidates,pageLookups}),useful=usefulFactIds(graph);
   const display=value=>String(formatText(String(value??'')));
   host.replaceChildren();host.classList.add('evidence-map');host.dataset.testid='evidence-map';
   const toolbar=element('div',null,{class:'evidence-map-toolbar'}),legend=element('div',null,{class:'evidence-map-legend'});
-  const presentTones=new Set(graph.nodes.flatMap(node=>node.tones||[]));
-  for(const [tone,text]of [['support','Support'],['oppose','Opposition'],['context','Context / partial']])if(presentTones.has(tone))legend.append(element('span',text,{'data-tone':tone}));
+  legend.append(element('span','Source material; green is not a confidence or support score.',{'data-tone':'source'}));
+  const owners=new Map();
+  for(const item of [...rows(nativeCandidates),...rows(items),...rows(candidateLabels)])if(typeof item?.fill==='string'&&item.id){
+    const label=Number.isSafeInteger(item.rank)&&item.rank>0?'Fill #'+item.rank+' ('+display(item.fill)+')':display(item.fill);
+    owners.set((item.reading_id||trace?.reading_id)+'/'+item.id,label);
+  }
+  const associations=node=>[...new Set(graph.paths.filter(path=>node.pathIds.includes(path.id)).map(path=>{
+    const owner=task==='redaction'?owners.get(path.candidate_or_atom_id):graph.nodes.find(n=>n.id==='fact:'+path.query_atom_id)?.shortId;
+    const role=evidenceRoles([path.direction]).description;
+    return owner?owner+': '+role:null;
+  }).filter(Boolean))];
   toolbar.append(legend);
   const controls=element('div',null,{class:'evidence-map-controls','aria-label':'Map controls'});
   const compact=element('input',null,{type:'checkbox','data-testid':'evidence-map-compact'}),compactLabel=element('label');
@@ -355,7 +364,8 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,pa
           (node.pageLookupAtoms?.length?'Recorded fact search matched this page, not excerpt entailment or support.':'Selected source context; not an additional support verdict.')+'\n'+origins:
           node.type==='fact'&&!useful.has(node.id)?'No retained selected-evidence endpoint':node.type==='raw phrase'?'Exact source wording before realization; not additional support.':'';
         const roles=evidenceRoles(node.recordedDirections||(node.tones||[]).map(tone=>tone.toUpperCase()));
-        const roleDescription=node.type==='excerpt'?'Recorded quotation roles: '+roles.description:'';
+        const ownRoles=associations(node);
+        const roleDescription=node.type==='excerpt'?'Recorded quotation roles: '+(ownRoles.length?ownRoles.join('; '):roles.description):'';
         const label=display(node.label),button=element('button',null,{type:'button',class:'evidence-map-node','data-node-kind':node.type,'data-map-node':node.id,
           'aria-label':[node.shortId||node.type,label,detail,roleDescription].filter(Boolean).join('. '),title:[label,detail,roleDescription].filter(Boolean).join('\n')});
         if(node.tones?.length){button.dataset.tone=node.tones.length>1?'mixed':node.tones[0];button.dataset.palette=roles.palette;}

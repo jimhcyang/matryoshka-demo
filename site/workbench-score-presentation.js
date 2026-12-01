@@ -1,5 +1,5 @@
 // Only exposes arithmetic already accepted by the existing score validators.
-import {computeDecisionScores} from './decision-scores.js';
+import {computeDecisionScores} from './decision-scores.js?v=20261130-polish8';
 export function nativeScorePresentation(record,readingId,item,task){
   const scores=computeDecisionScores(record);
   if(!scores)return null;

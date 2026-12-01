@@ -29,6 +29,7 @@ select, input { width: 100%; min-width: 0; border: 1px solid #ccd8d6; border-rad
 .rail-footnote { font-size: 10px; color: var(--muted); margin: 20px 3px 0; }
 .case-workspace { padding: 16px 28px 65px; min-width: 0; max-width: 1500px; width: 100%; margin: 0 auto; }
 .workspace-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 13px; }
+.case-workspace > .workspace-toolbar { display:none; }
 .saved-label { color: var(--teal); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 .arm-control { display: flex; align-items: center; gap: 10px; }
 .arm-control select { width: 285px; border-color: #8bacb6; background: #eef6f9; }
@@ -858,6 +859,7 @@ select,input { padding:.45rem; font-size:.73rem; border-radius:4px; }
 @media(max-width:760px){.workbench-pdf-views{grid-template-columns:1fr}.workbench-pdf-column iframe{height:54vh;min-height:300px}}
 /* Summary citations keep source identities visible without exposing raw audits. */
 .workbench-digest-citation{display:inline;padding:0 .22em;margin:0 .04em;border:0;border-bottom:1px solid currentColor;border-radius:2px;background:transparent;color:var(--accent,#006b69);font:inherit;font-weight:700;cursor:pointer}
+#case-view .workflow #stage-06 p :is(.workbench-digest-citation,.workbench-digest-source){display:inline;min-height:0;padding:0 1px;margin:0;border:0;border-bottom:1px solid currentColor;border-radius:0;background:transparent;font:inherit;line-height:inherit;vertical-align:baseline;white-space:nowrap}
 .workbench-digest-source-key{display:grid;gap:.5rem;margin:1rem 0;padding:1rem;border-left:3px solid var(--accent,#006b69);background:rgba(0,107,105,.04)}
 .workbench-digest-source-key h3{margin:0 0 .25rem;font-size:1rem}
 .workbench-digest-source{text-align:left;overflow-wrap:anywhere;line-height:1.5;padding:.65rem .8rem}
@@ -937,6 +939,5 @@ dialog.workbench-kg-drawer{width:min(1320px,96vw);max-width:96vw;}
 #case-view .workflow .original-score-audit { margin:16px 0; }
 #case-view .exact-quotation button { font-size:17px; }
 #case-view .exact-quotation blockquote { font-size:22px; line-height:1.65; }
-#case-view .evidence-map .evidence-map-node[data-palette=support-context] { background:#ecf6ee; }
-#case-view .evidence-map .evidence-map-node[data-palette=oppose-context] { background:#fcf0eb; }
-#case-view .evidence-map .evidence-map-node:is([data-palette=support-oppose],[data-palette=support-oppose-context]) { background:#f2f3ee; }
+#case-view .evidence-map .evidence-map-node:not([data-node-kind=fact]) { background:#e0f0e5; border-color:#70a48c; opacity:1; }
+#case-view .evidence-map .evidence-map-node.is-muted { opacity:1; }

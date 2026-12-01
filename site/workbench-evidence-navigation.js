@@ -1,5 +1,5 @@
 /* Postselection source inspection. This never manufactures a retrieval trace. */
-import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js';
+import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261130-polish8';
 
 export const INSPECTION_VERSION = 'workbench-evidence-navigation/2';
 const SHA = /^[a-f0-9]{64}$/;

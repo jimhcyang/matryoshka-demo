@@ -1,9 +1,9 @@
 "use strict";
 
 let kgSearch;
-const kgSearchReady=import('./kg-search-v1.js').then(module=>{kgSearch=module;return module;});
+const kgSearchReady=import('./kg-search-v1.js?v=20261130-polish8').then(module=>{kgSearch=module;return module;});
 let graphSourcePresentation;
-const graphSourcePresentationReady=import('./workbench-text.js').then(module=>{graphSourcePresentation=module;return module;});
+const graphSourcePresentationReady=import('./workbench-text.js?v=20261130-polish8').then(module=>{graphSourcePresentation=module;return module;});
 function graphSourceNode(raw,anchors=[]){
   if(!graphSourcePresentation)throw Error('Source presentation is not ready.');
   return graphSourcePresentation.renderPresentationText(raw,{corpus:corpusId,anchors});
@@ -90,7 +90,7 @@ function verifyCurrentMapBinding(resource,viewer=refreshBinding){
 if(priorViewerBindingV70)viewerBindingURL=currentAwareViewerBindingURL;
 if(priorExplorationBindingV70)renderExplorationBinding=currentAwareExplorationBinding;
 async function currentGraphJSON(path,options={}){
-  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js'):null;
+  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js?v=20261130-polish8'):null;
   const url=helpers?helpers.currentResourceURL(path,binding,location.href):path;
   const response=await fetch(url,{cache:'no-store',...options});
   if(!response.ok)throw Error('The explicitly selected saved guide or source is unavailable. No archived study resource is substituted.');
@@ -99,7 +99,7 @@ async function currentGraphJSON(path,options={}){
 async function currentGraphPDFURL(path){
   const binding=currentGraphResource(),selection=guideSelection(pageParams);
   if(!binding||!selection)return new URL(path,location.href);
-  const {currentPDFURL}=await import('./local-decisions-v65.js');
+  const {currentPDFURL}=await import('./local-decisions-v65.js?v=20261130-polish8');
   return currentPDFURL(path,{binding,caseId:selection.case_id,config:selection.config},location.href);
 }
 // END CURRENT_RESOURCE_GRAPH_BRIDGE
@@ -522,6 +522,115 @@ function focusScope(level, left, right) {
   return hierarchyScope(left, right);
 }
 
+// BEGIN_DISPLAY_EQUILIBRIUM_V2
+// Display forces only. Source weights, node masses and graph membership are read-only.
+function createGraphEquilibrium(nodes,edges=[]){
+  const finite=v=>Number.isFinite(v)?v:0,dt=1/60;
+  const limits={speed:36,acceleration:320,maxSteps:4,samples:32,gap:5};
+  const byId=new Map(nodes.map((n,i)=>[n.id,i])),degrees=new Uint32Array(nodes.length);
+  const links=edges.filter(e=>e.source!==e.target&&byId.has(e.source)&&byId.has(e.target));
+  for(const e of links){degrees[byId.get(e.source)]++;degrees[byId.get(e.target)]++;}
+  const springs=links.map(e=>({a:byId.get(e.source),b:byId.get(e.target)}));
+  const mass=nodes.map(n=>Math.min(4,1+Math.log1p(Math.max(0,finite(Number(n.mass??n.document_count??1))))/4));
+  const fx=new Float64Array(nodes.length),fy=new Float64Array(nodes.length);
+  const stats={steps:0,pairChecks:0,maxStepPx:0,maxSpeedPx:0,maxEnergyPx:0};
+  let accumulator=0;
+  for(const n of nodes){n.vx=finite(n.vx);n.vy=finite(n.vy);}
+  function step(interval,{scale=1,anchor=null,centerId=null,angularRate=0,spatialFlowPx=0}={}){
+    scale=Math.max(.000001,finite(scale));
+    const elapsed=GraphMotion.elapsed(interval);if(!elapsed){accumulator=0;return {...stats,substeps:0};}
+    accumulator=Math.min(accumulator+elapsed/1000,dt*limits.maxSteps);
+    let substeps=0,pairChecks=0;
+    const radius=n=>Math.max(0,finite(n.motionRadius??n.r)),pinned=n=>n.id===anchor||n.id===centerId;
+    while(accumulator+1e-10>=dt){
+      accumulator=Math.max(0,accumulator-dt);substeps++;fx.fill(0);fy.fill(0);
+      const radii=nodes.map(radius),largest=Math.max(1/scale,...radii),cellSize=2*largest+32/scale,cells=new Map(),contacts=[];
+      const origins=nodes.map(n=>({x:n.x,y:n.y}));
+      for(let i=0;i<nodes.length;i++){
+        const n=nodes[i],key=Math.floor(n.x/cellSize)+':'+Math.floor(n.y/cellSize);
+        if(!cells.has(key))cells.set(key,[]);cells.get(key).push(i);
+      }
+      for(let i=0;i<nodes.length;i++){
+        const a=nodes[i],cx=Math.floor(a.x/cellSize),cy=Math.floor(a.y/cellSize);
+        for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++){
+          const bucket=cells.get(x+':'+y)||[],stride=Math.max(1,Math.ceil(bucket.length/limits.samples));
+          for(let k=i%stride;k<bucket.length;k+=stride){
+            const j=bucket[k];if(j<=i)continue;pairChecks++;
+            const b=nodes[j];let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
+            const contact=radii[i]+radii[j]+limits.gap/scale,range=contact+26/scale;
+            if(d>=range||pinned(a)&&pinned(b))continue;
+            if(d<contact+2/scale)contacts.push(i,j);
+            if(d<1e-8){const angle=GraphMotion.phase?.(a.id+'|'+b.id)??((i*97+j*31)%628)/100;dx=Math.cos(angle);dy=Math.sin(angle);d=1;}
+            // Inverse-cube proximity rises steeply, but has a finite force ceiling.
+            const proximity=Math.min(6,range/Math.max(d,range/6));
+            const charge=Math.sqrt(mass[i]*mass[j])*Math.sqrt(1+(radii[i]+radii[j])*scale/28);
+            const force=Math.min(1200/scale,24/scale*charge*(proximity**3-1));
+            const share=pinned(a)?0:pinned(b)?1:mass[j]/(mass[i]+mass[j]);
+            fx[i]+=dx/d*force*share;fy[i]+=dy/d*force*share;
+            fx[j]-=dx/d*force*(1-share);fy[j]-=dy/d*force*(1-share);
+          }
+        }
+      }
+      for(const {a,b}of springs){
+        const left=nodes[a],right=nodes[b],dx=right.x-left.x,dy=right.y-left.y,d=Math.max(1e-8,Math.hypot(dx,dy));
+        const rest=radii[a]+radii[b]+24/scale;
+        const force=Math.min(400/scale,Math.max(0,d-rest)*2.4/Math.sqrt(Math.max(1,degrees[a]*degrees[b])));
+        fx[a]+=dx/d*force;fy[a]+=dy/d*force;fx[b]-=dx/d*force;fy[b]-=dy/d*force;
+      }
+      let energy=0;
+      for(let i=0;i<nodes.length;i++){
+        const n=nodes[i];if(pinned(n)){n.vx=n.vy=0;continue;}
+        const band=n.motionBand,distance=Math.hypot(n.x,n.y),r=radii[i];let low=0,high=Infinity;
+        if(band){low=band.inner+r;high=band.outer-r;if(low>high)low=high=(band.inner+band.outer)/2;
+          const radial=(Math.max(low,Math.min(high,distance))-distance)*65;
+          if(distance){fx[i]+=n.x/distance*radial;fy[i]+=n.y/distance*radial;}}
+        const omega=Math.max(0,finite(angularRate))/(1+Math.max(0,finite(band?.index))*.12);
+        const flow=Math.max(0,Math.min(.3,finite(spatialFlowPx)))/scale,drive=(Math.exp(5*dt)-1)/dt;
+        let ax=fx[i]+drive*(-n.y*omega+flow*Math.sin(n.y*scale/160));
+        let ay=fy[i]+drive*(n.x*omega-flow*Math.sin(n.x*scale/160));
+        const acceleration=Math.hypot(ax,ay),cap=limits.acceleration/scale;
+        if(acceleration>cap){ax*=cap/acceleration;ay*=cap/acceleration;}
+        n.vx=(finite(n.vx)+ax*dt)*Math.exp(-5*dt);n.vy=(finite(n.vy)+ay*dt)*Math.exp(-5*dt);
+        const speed=Math.hypot(n.vx,n.vy),limit=limits.speed/scale;
+        if(speed>limit){n.vx*=limit/speed;n.vy*=limit/speed;}
+        const beforeX=n.x,beforeY=n.y;n.x+=n.vx*dt;n.y+=n.vy*dt;
+        if(band&&distance>=low&&distance<=high){
+          const next=Math.hypot(n.x,n.y),bound=Math.max(low,Math.min(high,next));
+          if(next&&next!==bound){n.x*=bound/next;n.y*=bound/next;
+            const radial=(n.vx*n.x+n.vy*n.y)/(bound*bound||1);n.vx-=radial*n.x;n.vy-=radial*n.y;}}
+        stats.maxStepPx=Math.max(stats.maxStepPx,Math.hypot(n.x-beforeX,n.y-beforeY)*scale);
+        stats.maxSpeedPx=Math.max(stats.maxSpeedPx,Math.hypot(n.vx,n.vy)*scale);energy+=(n.vx*n.vx+n.vy*n.vy)*scale*scale;
+      }
+      // A bounded contact projection prevents aggregate springs overpowering a gap.
+      fx.fill(0);fy.fill(0);
+      for(let k=0;k<contacts.length;k+=2){
+        const i=contacts[k],j=contacts[k+1],a=nodes[i],b=nodes[j];
+        let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
+        const penetration=radii[i]+radii[j]+limits.gap/scale-d;if(penetration<=0)continue;
+        if(d<1e-8){const angle=((i*97+j*31)%628)/100;dx=Math.cos(angle);dy=Math.sin(angle);d=1;}
+        const share=pinned(a)?0:pinned(b)?1:mass[j]/(mass[i]+mass[j]),push=Math.min(3/scale,penetration);
+        fx[i]+=dx/d*push*share;fy[i]+=dy/d*push*share;fx[j]-=dx/d*push*(1-share);fy[j]-=dy/d*push*(1-share);
+      }
+      for(let i=0;i<nodes.length;i++){
+        const n=nodes[i];if(pinned(n))continue;
+        const length=Math.hypot(fx[i],fy[i]),factor=length?Math.min(1,1.2/scale/length):0;
+        const dx=fx[i]*factor,dy=fy[i]*factor;n.x+=dx;n.y+=dy;
+        const band=n.motionBand,r=radii[i],prior=Math.hypot(origins[i].x,origins[i].y);
+        if(band&&prior>=band.inner+r&&prior<=band.outer-r){
+          const distance=Math.hypot(n.x,n.y),bound=Math.max(band.inner+r,Math.min(band.outer-r,distance));
+          if(distance&&bound!==distance){n.x*=bound/distance;n.y*=bound/distance;}}
+        const inward=n.vx*dx+n.vy*dy,normal=dx*dx+dy*dy;
+        if(inward<0&&normal){n.vx-=inward/normal*dx;n.vy-=inward/normal*dy;}
+        stats.maxStepPx=Math.max(stats.maxStepPx,Math.hypot(n.x-origins[i].x,n.y-origins[i].y)*scale);
+      }
+      stats.maxEnergyPx=Math.max(stats.maxEnergyPx,energy);stats.steps++;
+    }
+    stats.pairChecks=pairChecks;return {...stats,substeps};
+  }
+  return {step,stats,resetClock:()=>{accumulator=0;},version:'graph-display-equilibrium/2'};
+}
+// END_DISPLAY_EQUILIBRIUM_V2
+
 class GraphPanel {
   constructor(name) {
     this.name=name; this.canvas=$(`#${name}-canvas`); this.ctx=this.canvas.getContext("2d");
@@ -576,7 +685,11 @@ class GraphPanel {
   observeResize() {
     const width=this.width,height=this.height,dpr=this.dpr;
     this.resize();
-    if(width!==this.width||height!==this.height){this.fit();this.startOrbit();}
+    if(width!==this.width||height!==this.height){
+      if(width>1&&height>1&&this.nodes.length){this.transform.x+=(this.width-width)/2;this.transform.y+=(this.height-height)/2;this.draw();}
+      else this.fit();
+      this.startOrbit();
+    }
     else if(dpr!==this.dpr)this.draw();
   }
 
@@ -871,6 +984,7 @@ class GraphPanel {
     if(sameMembers&&this.compactHomes){
       for(const node of this.nodes){const old=priorNodes.get(node.id);node.x=old.x;node.y=old.y;node.vx=old.vx;node.vy=old.vy;node.orbitAngle=old.orbitAngle;node.orbitRadius=old.orbitRadius;}
     }else{
+      this.packedSeedKey=null;
       this.packedLayout=this.nodes.length>700&&!this.graph.focusMode;
       this.layout();
       this.fit();
@@ -881,12 +995,8 @@ class GraphPanel {
         else points.forEach((point,index)=>{this.nodes[index].x=point.x;this.nodes[index].y=point.y;});
       }
       this.compactHomes=new Map(this.nodes.map(node=>[node.id,{x:node.x,y:node.y}]));
-      if(sameScope&&!state.guidePath&&!this.v64Busy&&!guideReducedMotion()){
-        for(const node of this.nodes){const old=priorNodes.get(node.id);if(old){node.x=old.x;node.y=old.y;}}
-        this.compactLayout();
-      }
     }
-    this.equilibrium=GraphMotion.createEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
+    this.equilibrium=createGraphEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
     if(this.graph.focusMode)this.reserveFocusLabelHole();
     this.renderInspector();this.updateChrome();
     if(this.graph.focusMode)this.showRingLegend();else this.ringLegend.hidden=true;
@@ -1036,7 +1146,7 @@ class GraphPanel {
       this.canvas.dataset.orbitState=this.orbitEnabled?'moving':'stopped';
       this.canvas.dataset.motionKind='local-force-equilibrium';
       if((this.orbitEnabled||this.dragCollisionPending)&&elapsed){
-        this.equilibrium??=GraphMotion.createEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
+        this.equilibrium??=createGraphEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
         for(const node of this.nodes){
           node.motionRadius=(this.nodeRadius(node,0,3.5)+this.nodeStrokeRadius(node))/scale;
           node.motionBand=this.graph?.focusMode?this.focusBands.find(band=>band.index===node.orbitBand):null;
@@ -1096,7 +1206,23 @@ class GraphPanel {
   fit() {
     if (!(this.width>0&&this.height>0)) return;
     if (!this.nodes.length) { this.transform={x:0,y:0,scale:1};this.draw();return; }
-    if(this.packedLayout&&!this.graph?.focusMode){this.planPackedFit();this.draw();return;}
+    if(this.packedLayout&&!this.graph?.focusMode&&this.packedSeedKey!==this.layoutKey){this.planPackedFit();this.packedSeedKey=this.layoutKey;this.draw();return;}
+    if(!this.graph?.focusMode){
+      const area=this.usableBounds(),previous=this.transform.scale;
+      const measure=scale=>{
+        this.transform.scale=scale;let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+        for(const node of this.nodes){const r=this.nodeRadius(node,0,3.5)+this.nodeStrokeRadius(node);
+          left=Math.min(left,node.x*scale-r);right=Math.max(right,node.x*scale+r);
+          top=Math.min(top,node.y*scale-r);bottom=Math.max(bottom,node.y*scale+r);}
+        return {left,right,top,bottom};
+      };
+      let low=.000001,high=3.2,bounds=measure(low);
+      for(let i=0;i<20;i++){const scale=(low+high)/2,box=measure(scale);
+        if(box.right-box.left<=area.width*.94&&box.bottom-box.top<=area.height*.94){low=scale;bounds=box;}else high=scale;}
+      this.transform.scale=previous;
+      this.transform={scale:low,x:(area.left+area.right-bounds.left-bounds.right)/2,y:(area.top+area.bottom-bounds.top-bounds.bottom)/2};
+      this.fitScale=low;this.draw();return;
+    }
     const available=this.usableBounds(),diameter=Math.min(available.width,available.height)*(this.graph?.focusMode ? .88 : .78);
     const area={width:diameter,height:diameter,left:available.left+(available.width-diameter)/2,top:available.top+(available.height-diameter)/2};
     const extent=this.graph?.focusMode?Math.max(this.focusBands.at(-1)?.outer||0,...this.nodes.map(n=>n.r+8)):null;
@@ -1214,7 +1340,7 @@ class GraphPanel {
       localIncidentNeighborhood:this.localIncidentNeighborhood,selectedId:this.selected?.id||this.external?.id,
       pinnedFocusIds:[...this.pinnedFocusIds],pinnedSearchRecords:[...this.pinnedSearchRecords],
       searchMatchIds:[...this.searchMatchIds],labelOverrides:[...this.labelOverrides],fitScale:this.fitScale,
-      transform:{...this.transform},flowElapsedMs:this.flowElapsedMs,width:this.width,height:this.height,positions:this.nodes.map(n=>({id:n.id,x:n.x,y:n.y}))};
+      transform:{...this.transform},flowElapsedMs:this.flowElapsedMs,width:this.width,height:this.height,positions:this.nodes.map(n=>({id:n.id,x:n.x,y:n.y,vx:n.vx,vy:n.vy}))};
   }
 
   restoreLocation(saved) {
@@ -1228,7 +1354,7 @@ class GraphPanel {
     this.refreshGraph(saved.selectedId);
     this.flowElapsedMs=Number.isFinite(saved.flowElapsedMs)?saved.flowElapsedMs:0;
     for(const position of saved.positions){const node=this.nodeMap.get(position.id);if(node)Object.assign(node,{x:position.x,y:position.y});}
-    if(saved.width===this.width&&saved.height===this.height){this.transform={...saved.transform};this.fitScale=saved.fitScale||this.fitScale;}else this.fit();
+    restorePanelPose(this,saved);
     this.draw();this.updateChrome();
   }
 
@@ -1530,7 +1656,7 @@ class GraphPanel {
   wheel(event) { event.preventDefault();if(this.studyContext)pauseGuide();const point=this.pointer(event),before=this.world(point),scale=Math.max(this.zoomFloor(),Math.min(3.2,this.transform.scale*Math.exp(-event.deltaY*.0012)));this.transform.scale=scale;this.transform.x=point.x-before.x*scale;this.transform.y=point.y-before.y*scale;this.compactLayout();this.draw(); }
 
   toggleLabel(node){
-    const shown=this.labelButtons.has(node.id),next=!shown;
+    const shown=this.labelOverrides.has(node.id)?this.labelOverrides.get(node.id):this.labelButtons.has(node.id),next=!shown;
     this.selected=node;this.external=null;this.labelOverrides.set(node.id,next);
     this.tooltip.hidden=true;
     $('#map-keyboard-status').textContent=`${node.label}. Selected tag ${next?'shown':'hidden'}. Click again or press Space to toggle. Enter for sources.`;
@@ -1610,7 +1736,7 @@ class GraphPanel {
       const measured=Math.max(...lines.map(value=>this.ctx.measureText(value).width))+26;
       if(lines.length<=3&&measured<=area.width-8)return {text:lines.join('\n'),font,width:Math.ceil(measured),height:Math.ceil(lines.length*font*1.25+12)};
     }
-    if(this.selected?.id===node.id){
+    if(this.selected?.id===node.id||this.labelOverrides.get(node.id)===true){
       const width=Math.max(60,Math.min(220,area.width-8)),font=14;
       const words=label.split(/\s+/),lines=[];let line='';this.ctx.font=`600 ${font}px ${family}`;
       for(const word of words){if(line&&this.ctx.measureText(line+' '+word).width>width-20){lines.push(line);line=word;}else line=line?line+' '+word:word;}
@@ -1629,9 +1755,10 @@ class GraphPanel {
     const requested=this.mapLabelNodes();
     for(const node of requested){
       const p=this.screen(node),r=this.nodeRadius(node),wrapped=this.mapLabelSize(node);
-      if(p.x+r<area.left||p.x-r>area.right||p.y+r<area.top||p.y-r>area.bottom)continue;
+      const explicit=this.labelOverrides.get(node.id)===true;
+      if(!explicit&&(p.x+r<area.left||p.x-r>area.right||p.y+r<area.top||p.y-r>area.bottom))continue;
       if(!wrapped)continue;
-      const required=this.selected?.id===node.id;
+      const required=this.selected?.id===node.id||explicit;
       const box=GraphLabelLayout.lowerHalfBox({point:p,radius:r,size:wrapped,bounds:area,placed,required,
         neighbors:this.nodes.filter(other=>other.id!==node.id).map(other=>({...this.screen(other),r:this.nodeRadius(other)}))});
       if(!box)continue;
@@ -1645,7 +1772,7 @@ class GraphPanel {
       }
       if(button.textContent!==wrapped.text)button.textContent=wrapped.text;
       button.title='Open information and sources for '+node.label;button.setAttribute('aria-label',button.title);button.dataset.placement=box.placement;button.dataset.labelText=mapDisplayLabel(node);
-      button.dataset.selected=String(required);button.dataset.collision=String(box.collision);
+      button.dataset.selected=String(this.selected?.id===node.id);button.dataset.explicit=String(explicit);button.dataset.collision=String(box.collision);
       button.style.setProperty('--label-anchor',Math.max(12,Math.min(box.width-12,p.x-box.x))+'px');
       Object.assign(button.style,{left:box.x+'px',top:box.y+'px',width:box.width+'px',height:box.height+'px',fontSize:wrapped.font+'px'});button.classList.toggle('dimmed',Boolean(node.visibility_dimmed));
       placed.push(box);visible.add(node.id);
@@ -2302,7 +2429,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
   const documentId=sourceDocumentId(item?.document_id);
   if(item.source||item.aggregate_kind||panel.studyContext||guideSelection(pageParams)||pageParams.has('walk_case'))return;
   try{
-    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js');
+    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js?v=20261130-polish8');
     const proofs=(await nativeNodeSourceProofs(item.id,refreshBinding))
       .filter(proof=>isDocumentAvailableAsOf(proof.document_id,proof.date));
     if(!renderAnchor.isConnected||!panel.drawerOpen||(panel.external||panel.selected)?.id!==item.id)return;
@@ -2353,7 +2480,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
 
 async function appendGraphPDFPair(host,page,proof={}){
   if(corpusId!=='cib'||!host?.isConnected)return;
-  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js');
+  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js?v=20261130-polish8');
   if(!page.source_sha256&&typeof page.text==='string'&&page.canonical_page_id){
     const ascii=JSON.stringify(page.text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ascii));
@@ -2431,7 +2558,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
     if(!active&&pages.length)active=[...pages].sort((left,right)=>sourceMatchScore(right,terms)-sourceMatchScore(left,terms)||left.sequence_in_document-right.sequence_in_document)[0];
     let exactAnchor=null,sourceAnchorTools=null;
     if(sourceProof){
-      sourceAnchorTools=await import('./graph-node-source-anchors.js');
+      sourceAnchorTools=await import('./graph-node-source-anchors.js?v=20261130-polish8');
       if(!active)throw Error('The exact node quotation page is unavailable.');
       exactAnchor=await sourceAnchorTools.exactNodeSourceAnchor(sourceProof,{...active,document_id:documentId},{
         nodeId:sourceNodeId,documentId,date:source.document_date_iso||source.date,release});
@@ -2451,7 +2578,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       state.pdfApiAvailable?"The frozen transcript supplies the release and PDF page. No PDF box coordinates are guessed; highlighted terms are text matches, not exact-offset entailment proofs.":"This frozen source transcript is available. Highlighted terms are text matches, not exact-offset entailment proofs; no PDF box coordinates are guessed.";
     const noPages='<section class="cib-source-page"><p>No canonical aligned transcript page is retained for this pair. No PDF page is inferred.</p></section>';
     // Only presentation is clipped, after the exact node/page/hash checks above.
-    const {renderSourceText}=await import('./source-inspection.js?v=20261129-consistency3');
+    const {renderSourceText}=await import('./source-inspection.js?v=20261130-polish8');
     if(revision!==state.sourceRequestRevision)return;
     const isCurrent=()=>revision===state.sourceRequestRevision&&drawer.classList.contains('open')&&drawer.getAttribute('aria-hidden')==='false';
     const renderPage=page=>{
@@ -2692,9 +2819,41 @@ function renderMetrics(legacy,current) {
   $("#metric-grid").innerHTML=`<div class="metric-cell header"><b>Full-artifact measure</b><span>Definitions shown row by row</span></div><div class="metric-cell header"><b>${esc(legacy.label)}</b><span>${esc(legacy.metrics.model)}</span></div><div class="metric-cell header current"><b>${esc(current.label)}</b><span>${esc(current.metrics.model)}</span></div>`+rows.map(([key,label,note])=>`<div class="metric-cell label">${esc(label)}<span>${esc(note)}</span></div><div class="metric-cell"><b>${display(metricValue(legacy,key))}</b></div><div class="metric-cell"><b>${display(metricValue(current,key))}</b></div>`).join("");
 }
 
-async function renderRelease() {
+function restorePanelPose(panel,saved){
+  for(const position of saved.positions||[]){const node=panel.nodeMap.get(position.id);if(node)Object.assign(node,position);}
+  panel.transform={...saved.transform,x:saved.transform.x+(panel.width-saved.width)/2,y:saved.transform.y+(panel.height-saved.height)/2};
+  panel.fitScale=saved.fitScale||panel.fitScale;panel.draw();
+}
+
+async function mirrorPairScope(source,target,revision){
+  // Resolve exact IDs in the other projection; never copy later source rows into it.
+  const trail=[];
+  for(const original of source.trail){
+    const node=await target.hierarchyNode(nodeLevel[original.type],original.id);
+    if(!node)throw Error('This exact hierarchy scope is absent from the paired projection.');
+    trail.push(node);
+  }
+  const focus=source.neighborhood?.node?.id;
+  const detail=focus?await ensureNodeNeighborhood(target.view,focus):null;
+  if(revision!==state.renderRevision)return;
+  target.level=source.level;target.trail=trail;target.nodeLimit=source.nodeLimit;
+  target.neighborhood=detail;target.localIncidentNeighborhood=null;target.investigativeContext=null;
+  target.showNeighborEdges=source.showNeighborEdges;target.inducedNeighborEdges=[];
+  target.pinnedFocusIds=new Set([...source.pinnedFocusIds,...(source.selected&&!source.selected.source?[source.selected.id]:[])]);target.searchMatchIds=new Set(source.searchMatchIds);
+  target.labelOverrides=new Map(source.labelOverrides);target.pinnedSearchRecords.clear();
+  target.refreshGraph(source.selected?.id);target.resize();
+  // Cross-release band geometry remains its own; only the camera is shared.
+  restorePanelPose(target,{...source.rememberLocation(),positions:[]});
+  target.canvas.dataset.pairScopeState='exact-id-scope';
+  if(detail&&target.showNeighborEdges)target.loadInducedNeighborEdges();
+}
+
+async function renderRelease({preserveLocations=false}={}) {
   const revision=++state.renderRevision;
   const {legacy,current}=currentViews();
+  const source=state.panels.current,saved=new Map(Object.values(state.panels).map(p=>[p.name,p.rememberLocation()]));
+  const origin=saved.get('current'),originScope={...origin,selected:source.selected,rememberLocation:()=>origin};
+  const locationsByView=new Map([...saved.values()].map(location=>[location.viewKey,location]));
   await Promise.all([ensureHierarchyCatalog(legacy,state.level),ensureHierarchyCatalog(current,state.level)]);
   if (revision!==state.renderRevision) return;
   $("#pair-title").textContent=singleCorpusMode?(state.displayMode==="pair"?"Confidential and expanded Secret projections":"Fixed Confidential hierarchy with optional Secret evidence"):(state.displayMode==="pair"?"Earlier and later release projections":"Earlier-release hierarchy with optional later evidence");
@@ -2705,7 +2864,27 @@ async function renderRelease() {
     $(".graph-grid")?.classList.toggle("single-panel",visiblePanelNames().length===1);
     $(".reveal-control")?.removeAttribute("hidden");
   }
-  state.panels.legacy.setGraph(legacy); state.panels.current.setGraph(current); renderMetrics(legacy,current); applySearch();
+  for(const [name,view]of [['legacy',legacy],['current',current]]){
+    const panel=state.panels[name],location=locationsByView.get(view.key)||saved.get(name);
+    if(preserveLocations&&panel.view?.key===view.key){
+      if(location!==saved.get(name))panel.restoreLocation(location);
+      else{panel.refreshGraph(panel.selected?.id);panel.resize();restorePanelPose(panel,location);}
+    }
+    else{panel.setGraph(view);if(preserveLocations&&locationsByView.has(view.key))panel.restoreLocation(locationsByView.get(view.key));}
+  }
+  if(preserveLocations&&state.displayMode==='pair'&&!source.studyContext){
+    for(const target of Object.values(state.panels))if(target.view.key!==origin.viewKey){
+      try{await mirrorPairScope(originScope,target,revision);}
+      catch(error){
+        if(revision!==state.renderRevision)return;
+        target.nodes=[];target.edges=[];target.nodeMap.clear();target.selected=null;
+        target.canvas.dataset.pairScopeState='scope-unavailable';target.draw();
+        $(`#${target.name}-caption`).textContent=error.message+' No other scope is substituted.';
+      }
+    }
+  }
+  if(revision!==state.renderRevision)return;
+  renderMetrics(legacy,current);if(!preserveLocations)applySearch();syncPairActions();
 }
 
 async function ensureSearchCatalog(keys) {
@@ -3152,7 +3331,7 @@ async function savedStorySourceAccess(caseId){
   const id=caseId||guideId||walkId;
   if(!id)return null;
   if(!savedStoryCatalogPromise)savedStoryCatalogPromise=Promise.all([
-    import('./narrative-catalog-v1.js'),import('./narrative-attempts-v1.js'),import('./narrative-guide-access-v1.js')
+    import('./narrative-catalog-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-guide-access-v1.js?v=20261130-polish8')
   ]).then(async([catalog,access,guide])=>{
     const {report}=await catalog.loadSavedCatalog();guide.gateWalkthrough(report);return {report,access};
   });
@@ -3172,7 +3351,7 @@ async function allowSavedStorySource(action,{landing=false,caseId}={}){
 async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
   if(!caseInfo||!proof?.canonical_page_id)throw Error('An exact saved source and case are required.');
   const [{savedSourceScope,sourcePagePolicyAllows,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse},{canonicalGateJSON},access]=await Promise.all([
-    import('./saved-source-policy.js'),import('./local-decisions-v65.js'),savedStorySourceAccess(caseInfo.case_id)]);
+    import('./saved-source-policy.js?v=20261130-polish8'),import('./local-decisions-v65.js?v=20261130-polish8'),savedStorySourceAccess(caseInfo.case_id)]);
   const row=access?.row,saved=row?.configurations?.[config];
   if(!saved||canonicalGateJSON(row.case)!==canonicalGateJSON(caseInfo)||canonicalGateJSON(row.resource_binding)!==canonicalGateJSON(resourceBinding))throw Error('The source request changes its released case, execution or resource.');
   const scope=savedSourceScope(row.case,saved.source_view_policy);
@@ -3191,7 +3370,7 @@ async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
           canonicalGateJSON(record.native_checkpoint)!==canonicalGateJSON(saved.native_checkpoint))throw Error('The supplied source differs from its saved native execution.');
       await bindRegisteredSourceResponse(data,{record,caseInfo,binding:resourceBinding});
     }
-    const reader=await import('./reader-casing.js');await reader.loadReaderCasing();
+    const reader=await import('./reader-casing.js?v=20261130-polish8');await reader.loadReaderCasing();
     const digest=async text=>{const canonical=JSON.stringify(text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)))].map(v=>v.toString(16).padStart(2,'0')).join('');};
     const eligible=p=>p.document_id===proof.document_id&&p.date===proof.date&&sourcePagePolicyAllows(p,caseInfo,scope)&&
       (caseInfo.corpus==='cib'||p.classification==='CONFIDENTIAL');
@@ -3231,7 +3410,7 @@ async function savedWalkGraphReady(signal){
 const savedNavigationContexts=new Map();
 async function verifySavedNavigationContext(context,node,previousNode,connection,resourceBinding){
   if(context?.version!=='saved-walk-navigation/2')throw Error('The saved connection requires its exact navigation context.');
-  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js'),import('./narrative-trace-v1.js'),import('./saved-source-policy.js')]);
+  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js?v=20261130-polish8'),import('./narrative-trace-v1.js?v=20261130-polish8'),import('./saved-source-policy.js?v=20261130-polish8')]);
   const access=await savedStorySourceAccess(context.caseInfo?.case_id),row=access?.row,saved=row?.configurations?.[context.config];
   const same=(a,b)=>canonicalGateJSON(a)===canonicalGateJSON(b);
   const scope=row&&saved?savedSourceScope(row.case,saved.source_view_policy):null;
@@ -3404,7 +3583,7 @@ function normalizeSavedGuide(packet,selection) {
 }
 
 async function selectGuideHandoff(g,params){
-  const {sourceScopeAllows}=await import('./saved-source-policy.js');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
   const keys=['guide_source','guide_start','guide_end','guide_hash'];
   if(!keys.some(key=>params.has(key)))return;
   if(keys.some(key=>params.getAll(key).length!==1)||!params.get('guide_source')||!/^\d+$/.test(params.get('guide_start'))||!/^\d+$/.test(params.get('guide_end'))||!/^[a-f0-9]{64}$/.test(params.get('guide_hash')))throw Error('Incomplete or mixed exact-quotation handoff. No alternate source is selected.');
@@ -3483,7 +3662,7 @@ function closeSavedGuide() {
 }
 
 async function validateGuideOverlay(value,g) {
-  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js');
+  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
   if(value?.version!=="full-kg-source-overlay/6.4"||value.lens!=="full_browser_overlay"||value.corpus!==corpusId||value.case_id!==g.packet.case_id||value.topology_replaced!==false||
     value.browser_binding?.graph_id!==refreshBinding.graph_run_id||value.browser_binding?.hierarchy_id!==refreshBinding.hierarchy_run_id||value.browser_binding?.comparison_sha256!==refreshBinding.comparison_sha256||
     value.study_binding?.graph_id!==g.packet.graph_binding.graph_id||value.study_binding?.hierarchy_id!==g.packet.graph_binding.hierarchy_id||
@@ -3506,7 +3685,7 @@ async function validateGuideOverlay(value,g) {
 }
 
 async function guideFetch(extra={},signal) {
-  const {sourceScopesEqual}=await import('./saved-source-policy.js');
+  const {sourceScopesEqual}=await import('./saved-source-policy.js?v=20261130-polish8');
   const g=state.guidePath;
   if(extra.phase!=="source"&&!g?.caseContext)throw Error("Guide overlays do not request replacement study graphs.");
   const data=await currentGraphJSON("/api/guide-view-v6?"+new URLSearchParams({...g.selection,...extra}),{signal});
@@ -3691,7 +3870,7 @@ async function guideCaseView(phase,{limit=256}={}) {
   const shown=new Set(supplied.nodes.map(n=>n.id));
   const edges=[...supplied.edges,...(supplied.incident?.edges||[]).filter(e=>shown.has(e.source)&&shown.has(e.target))];
   const data={...supplied,edges:[...new Map(edges.map(e=>[e.id,e])).values()]};
-  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js');
+  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js?v=20261130-polish8');
   verifyCurrentCaseGuideView(data,g);
   if(g!==state.guidePath||epoch!==guideEpoch)return;
   await guideCrossfade(()=>{
@@ -3758,7 +3937,7 @@ function guideVerifiedSourceMarkup(text,start,end,wording){
 }
 
 async function openStudySource(citation,{manual=true}={}) {
-  const {sourceScopeAllows}=await import('./saved-source-policy.js');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
   if(!await allowSavedStorySource(()=>openStudySource(citation,{manual})))return;
   if(manual)pauseGuide();guideCloseSource();const epoch=++guideSourceEpoch;
   const scrim=document.createElement('div');scrim.id='study-guide-scrim';scrim.onclick=()=>{pauseGuide();guideCloseSource();};document.body.append(scrim);
@@ -3817,14 +3996,14 @@ async function activateGuideStep(index,{automatic=false}={}) {
 async function loadSavedGuide(params) {
   try{
     const selection=guideSelection(params);if(!selection)return;
-    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js'),savedStorySourceAccess(selection.case_id)]);
+    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js?v=20261130-polish8'),savedStorySourceAccess(selection.case_id)]);
     const row=access?.row,saved=row?.configurations?.[selection.config];
     if(!saved)throw Error('The saved guide has no bound released execution.');
     if(['source_day_inclusive','supplied_documents_inclusive','later_release_inclusive'].includes(saved.source_view_policy?.id)){
       for(const key of ['guide_case','guide_arm','guide_reading','guide_candidate','guide_route'])
         if(params.getAll(key).length>1)throw Error('Conflicting saved-guide selectors.');
       const [{validateTrace},{traceSourceScope},{canonicalGateJSON},{savedGuideWalkURL}]=await Promise.all([
-        import('./narrative-trace-v1.js'),import('./saved-source-policy.js'),import('./local-decisions-v65.js'),import('./saved-guide-redirect.js')]);
+        import('./narrative-trace-v1.js?v=20261130-polish8'),import('./saved-source-policy.js?v=20261130-polish8'),import('./local-decisions-v65.js?v=20261130-polish8'),import('./saved-guide-redirect.js?v=20261130-polish8')]);
       const query=new URLSearchParams({case_id:row.case.case_id,config:selection.config,reading:selection.reading,
         ...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(key=>[key,row.resource_binding[key]]))});
       const envelope=await currentGraphJSON('/api/narrative-v1/trace?'+query);
@@ -3846,7 +4025,7 @@ async function loadSavedGuide(params) {
     const overlay=await currentGraphJSON('/api/guide-overlay-v64?'+new URLSearchParams(selection));
     if(overlay.version==='current-context-inspection/1'){
       const resource=currentGraphResource();if(!resource)throw Error('A current overlay requires explicit URL resource pins');
-      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js');
+      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js?v=20261130-polish8');
       const panel=state.panels.current;
       g.overlay=g.caseContext?adaptCurrentCaseGuideOverlay(overlay,g,{resourceBinding:resource}):await adaptCurrentGuideOverlay(overlay,g,{resourceBinding:resource,viewer:refreshBinding,
         resolveHierarchy:(level,id)=>panel.hierarchyNode(level,id),resolveNode:async id=>{try{return (await ensureNodeNeighborhood(panel.view,id)).node;}catch(error){if(error.missingExactNode)return null;throw error;}}});
@@ -4393,7 +4572,7 @@ async function init() {
     state.panels.legacy=new GraphPanel("legacy"); state.panels.current=new GraphPanel("current");initializeLocalSearch();bindRedactionNavigator();
     $$('[data-release]').forEach((button)=>button.classList.toggle("active",button.dataset.release===state.release)); $$('[data-level]').forEach((button)=>button.classList.toggle("active",button.dataset.level===state.level)); $("#level-explanation").textContent=levelCopy[state.level]; syncVisibilityControl(); await renderRelease();await loadRedactionNavigatorData();
     $$('[data-release]').forEach((button)=>button.addEventListener("click",async()=>{ state.release=button.dataset.release; $$('[data-release]').forEach((item)=>item.classList.toggle("active",item===button)); const url=new URL(window.location.href); url.searchParams.set("release",state.release); history.replaceState(null,"",url); await renderRelease(); }));
-    $$('[data-display-mode]').forEach((button)=>{button.classList.toggle("active",button.dataset.displayMode===state.displayMode);button.addEventListener("click",async()=>{state.displayMode=button.dataset.displayMode;$$('[data-display-mode]').forEach((item)=>item.classList.toggle("active",item===button));const url=new URL(window.location.href);url.searchParams.set("view",state.displayMode);history.replaceState(null,"",url);await renderRelease();});});
+    $$('[data-display-mode]').forEach((button)=>{button.classList.toggle("active",button.dataset.displayMode===state.displayMode);button.addEventListener("click",async()=>{if(state.displayMode===button.dataset.displayMode)return;state.displayMode=button.dataset.displayMode;$$('[data-display-mode]').forEach((item)=>{item.classList.toggle("active",item===button);item.setAttribute('aria-pressed',String(item===button));});const url=new URL(window.location.href);url.searchParams.set("view",state.displayMode);history.replaceState(null,"",url);await renderRelease({preserveLocations:true});});});
     $$('[data-eligibility-style]').forEach((button)=>button.addEventListener("click",()=>setVisibilityMode(button.dataset.eligibilityStyle)));
     $("#show-ineligible")?.addEventListener("change",(event)=>setIneligiblePresence(event.target.checked));
     $$('[data-level]').forEach((button)=>button.addEventListener("click",async()=>{ state.level=button.dataset.level; $$('[data-level]').forEach((item)=>item.classList.toggle("active",item===button)); $("#level-explanation").textContent=levelCopy[state.level]; const url=new URL(window.location.href); url.searchParams.set("level",state.level); history.replaceState(null,"",url); await renderRelease(); }));
@@ -4486,7 +4665,7 @@ renderPathGuide=function(){guideOriginalRenderV65();guideRenderRouteBadgeV65();}
 function bindMapToolbar(){
   const toolbar=$('.map-toolbar'),search=$('#graph-search'),dropdown=$('#map-search-dropdown');
   if(!toolbar||!search||!dropdown)return;
-  const resize=()=>{const bottom=Math.ceil(toolbar.getBoundingClientRect().bottom),origin=$('main').getBoundingClientRect().top;document.documentElement.style.setProperty('--toolbar-height',Math.max(0,bottom-origin)+'px');document.documentElement.style.setProperty('--toolbar-bottom',bottom+'px');for(const panel of Object.values(state.panels))panel.fit();};
+  const resize=()=>{const bottom=Math.ceil(toolbar.getBoundingClientRect().bottom),origin=$('main').getBoundingClientRect().top;document.documentElement.style.setProperty('--toolbar-height',Math.max(0,bottom-origin)+'px');document.documentElement.style.setProperty('--toolbar-bottom',bottom+'px');for(const panel of Object.values(state.panels))panel.draw();};
   new ResizeObserver(resize).observe(toolbar);
   const closePopovers=except=>$$('.toolbar-popover[open]').forEach(d=>{if(d!==except)d.open=false;});
   $$('.toolbar-popover').forEach(d=>d.addEventListener('toggle',()=>{if(d.open){closePopovers(d);dropdown.hidden=true;}}));

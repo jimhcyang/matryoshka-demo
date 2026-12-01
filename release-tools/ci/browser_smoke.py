@@ -62,7 +62,7 @@ SOURCE_DRAWER_DISPLAY_VERIFY = r'''async ({proof,corpus})=>{
 LEGACY_SOURCE_QUOTE_DISPLAY_VERIFY = r'''async (node,{caseInfo,atoms})=>{
  const check=(v,t)=>{if(!v)throw Error('Legacy source quotation: '+t);};
  const {presentationText,presentationNames}=await import('./workbench-text.js');
- const {renderExactQuotation,exactExcerpt}=await import('./workbench-evidence-details.js?v=20261129-consistency3');
+ const {renderExactQuotation,exactExcerpt}=await import('./workbench-evidence-details.js?v=20261130-polish8');
  const exact=node.querySelector(':scope > .exact-quotation'),preview=exact?.querySelector('[data-testid=quotation-preview]');
  const full=exact?.querySelector('.full-quotation blockquote'),original=exact?.dataset.originalText;
  check(typeof original==='string'&&original.length>0&&preview,'nonempty original raw quotation/preview required');
@@ -142,6 +142,7 @@ class Metadata(HTMLParser):
         super().__init__()
         self.values = {}
         self.attributes = {}
+        self.script_sources = []
         self.feed(text)
 
     def handle_starttag(self, tag, attributes):
@@ -149,6 +150,28 @@ class Metadata(HTMLParser):
         if tag == 'meta' and attrs.get('name'):
             self.values[attrs['name']] = attrs.get('content', '')
             self.attributes[attrs['name']] = attrs
+        if tag == 'script':
+            sources = [value for name, value in attributes if name == 'src']
+            assert len(sources) <= 1, 'Duplicate script src attributes'
+            if sources:
+                self.script_sources.append(sources[0])
+
+
+def has_study_entry(metadata):
+    entries = []
+    for source in metadata.script_sources:
+        if not isinstance(source, str):
+            continue
+        try:
+            parts = urlsplit(source)
+        except ValueError:
+            continue
+        if (not parts.scheme and not parts.netloc and not parts.fragment
+                and parts.path == 'workbench-study-entry.js'
+                and re.fullmatch(r'(?:v=[A-Za-z0-9_-]{1,128})?', parts.query)):
+            entries.append(source)
+    assert len(entries) <= 1, 'Duplicate study entry scripts'
+    return bool(entries)
 
 
 def public_study(site):
@@ -156,7 +179,7 @@ def public_study(site):
     metadata = Metadata(html)
     meta = metadata.values
     expected = meta.get('study-data-sha256', '')
-    if not expected and 'src="workbench-study-entry.js"' in html:
+    if not expected and has_study_entry(metadata):
         manifest = json.loads((site / 'release-manifest.json').read_bytes())
         assert meta.get('source-api-index-sha256') == manifest['api_index']['sha256']
         assert hashlib.sha256(safe_path(site, manifest['api_index']['path']).read_bytes()).hexdigest() == manifest['api_index']['sha256']

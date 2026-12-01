@@ -1,5 +1,5 @@
 /* New submissions use inclusive dates; old result captions retain their policy. */
-import {usesLiveSourcePolicy} from './source-policy-contract.js';
+import {usesLiveSourcePolicy} from './source-policy-contract.js?v=20261130-polish8';
 export function dayAfter(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) throw Error('Choose a valid evidence date.');
   const date = new Date(value + 'T00:00:00Z');

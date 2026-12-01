@@ -1,13 +1,37 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261129-consistency3';
-import {presentationText,presentationNames} from './workbench-text.js';
-import {compactSourceGroups} from './workbench-evidence-layout.js';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261130-polish8';
+import {presentationText,presentationNames} from './workbench-text.js?v=20261130-polish8';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261130-polish8';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 
 const list = value => Array.isArray(value) ? value : [];
 export const readingDisplayText = value => String(value || '')
   .replace(/\s*(?:Function:|Legacy subset route:)[\s\S]*$/i, '').trim();
+// Presentation choice only: compare admitted tops, never held rows or scores.
+// An untyped historical candidate has no inferred C class.
+export function initialReading(readings, {selectedReadingId} = {}) {
+  const rows = list(readings), id = row => row.reading?.id ?? row.id;
+  if (rows.some(row => id(row) === selectedReadingId)) return selectedReadingId;
+  const topClass = row => {
+    const top = list(row.candidates)[0];
+    const recorded = top?.evidence_class ?? top?.priority?.evidence_class;
+    if (Number.isInteger(recorded) && recorded >= 0 && recorded <= 2) return recorded;
+    const state = top?.source_focal_class ?? top?.evidenceState ?? top?.priority?.evidence_state;
+    if (state === 'DIRECT_TARGET_SOURCE' || state === 'DIRECT_SOURCE_APPROVED') return 2;
+    if (state === 'INFERENTIAL_CONTEXT') return 1;
+    if (state === 'OPEN_CONTEXTUAL_OPTION' || state === 'EXPLICIT_CONFLICT') return 0;
+    return -1;
+  };
+  let best = null;
+  for (const row of rows) {
+    const count = list(row.candidates).length;
+    if (!count) continue;
+    if (!best || topClass(row) > topClass(best) ||
+        topClass(row) === topClass(best) && count > list(best.candidates).length) best = row;
+  }
+  return id(best ?? rows[0] ?? {}) ?? '';
+}
 export function standardReadingOptions(readings, selectedId) {
   const nonempty = list(readings).filter(reading => list(reading.candidates).length);
   const pool = nonempty.length ? nonempty : list(readings), groups = new Map();
@@ -238,7 +262,9 @@ export function renderStandardWorkbench(options) {
     // identity visible; never substitute another branch's fills or source proof.
     if (!visibleReadings.some(reading => reading.id === selectedReadingId)) visibleReadings.push(selected);
     for (const [readingIndex, reading] of visibleReadings.entries()) {
-      const option = node('option', readingDisplayText(reading.label) || 'Reading ' + (readingIndex + 1));
+      const count = list(reading.candidates).length;
+      const option = node('option', (readingDisplayText(reading.label) || 'Reading ' + (readingIndex + 1)) +
+        ' / ' + count + (count === 1 ? ' candidate' : ' candidates'));
       option.value = reading.id; option.selected = reading.id === selectedReadingId; select.append(option);
     }
     select.addEventListener('change', () => {
@@ -271,10 +297,14 @@ export function renderStandardWorkbench(options) {
     card.setAttribute('aria-describedby', roleId);
     const header = node('header', null, 'sw-source-header');
     header.append(node('p', line || 'Selected source', 'sw-source-label'));
-    if (typeof options.onKG === 'function') {
+    if (typeof options.onKG === 'function' || typeof options.onSource === 'function') {
       const hops = typeof options.graphHops === 'function' ? options.graphHops(proof) : null;
-      const kg = action('View on KG' + (Number.isSafeInteger(hops) && hops >= 0 ? ' (' + hops + ')' : ''), () => options.onKG(proof), 'sw-button sw-quiet');
-      kg.setAttribute('aria-label', 'View on KG' + (Number.isSafeInteger(hops) && hops >= 0 ? ': ' + hops + ' recorded graph hops' : ': selected source inspection'));
+      const walk = Number.isSafeInteger(hops) && hops > 1;
+      const callback = walk ? options.onKG : options.onSource;
+      const kg = action(walk ? 'View on KG (' + hops + ')' : 'Inspect source', typeof callback === 'function' ? () => callback(proof) : null, 'sw-button sw-quiet');
+      kg.setAttribute('aria-label', walk ? 'View on KG: ' + hops + ' verified native graph hops' : 'Inspect the exact selected source; no verified multi-hop native route is retained');
+      kg.dataset.routeMode = walk ? 'RECORDED_NATIVE_MULTI_HOP' : 'SOURCE_INSPECTION';
+      if (Number.isSafeInteger(hops) && hops >= 0) kg.dataset.nativeGraphHops = String(hops);
       kg.dataset.testid = 'standard-view-on-kg'; header.append(kg);
     }
     card.append(header);

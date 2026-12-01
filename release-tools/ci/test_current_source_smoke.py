@@ -71,11 +71,15 @@ def fixture(*, task='mosaic', long=False, mode='contained'):
 
 HTML = '''<!doctype html><meta charset="utf-8"><main id="root"></main>
 <script type="module">
-import {renderStandardWorkbench} from '/site/workbench-standard-view.js?v=20261129-consistency3';
+import {renderStandardWorkbench} from '/site/workbench-standard-view.js?v=20261130-polish8';
 import {presentationText,presentationNames} from '/site/workbench-text.js';
+import {readerText} from '/site/reader-casing.js';
 window.renderFixture=async input=>{
+ const sourceTexts=(input.formatSourceTexts||[]).map(text=>readerText(text,input.data.caseInfo.corpus));
+ const quotes=(input.formatTracePaths||[]).flatMap(path=>path.decision_source_refs?.length?path.decision_source_refs:path.source_refs||[])
+  .filter(ref=>ref&&typeof ref==='object').map(ref=>readerText(ref.text,input.data.caseInfo.corpus));
  const {data,branch}=input,options={corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
-  names:presentationNames([data.caseInfo.query,...input.formatFacts.map(f=>f.text)])};
+  names:presentationNames([data.caseInfo.query,...input.formatFacts.map(f=>f.text),...sourceTexts,...quotes])};
  const stage=(id,title)=>{const outer=document.createElement('section'),body=document.createElement('div');
   outer.id='stage-'+id;outer.append(Object.assign(document.createElement('h2'),{textContent:title}),body);return{outer,body};};
  window.inspected=[];window.previous?.destroy();
@@ -172,6 +176,64 @@ class CurrentStandardSourceTests(unittest.TestCase):
         self.assertEqual(self.verify(value)['source_count'], 2)
         self.assertTrue(self.page.locator('.full-quotation').count())
 
+    def test_source_and_trace_names_match_main_documented_context(self):
+        for context in (dict(formatSourceTexts=['A report from the Harbor Board.']),
+                        dict(formatTracePaths=[dict(source_refs=[dict(text='The Harbor Board is waiting.')])])):
+            with self.subTest(context=context):
+                value = fixture(task='redaction', long=True)
+                value.update(context)
+                self.render(value)
+                self.verify(value)
+                omitted = deepcopy(value)
+                omitted.pop(next(iter(context)))
+                self.reject(omitted)
+
+    def test_formatter_context_rejects_nonstring_source_and_preserves_proof_hash(self):
+        value = fixture(task='redaction')
+        value['formatSourceTexts'] = ['A report from the Harbor Board.']
+        self.render(value)
+        bad = deepcopy(value)
+        bad['formatSourceTexts'] = [dict(text='not a raw source string')]
+        self.reject(bad)
+        bad = deepcopy(value)
+        bad['sourcePages'][0]['page_sha256'] = '0'*64
+        self.reject(bad)
+
+    def test_archive_input_headers_and_trailing_masks_use_input_presentation(self):
+        from fresh_source_smoke import ARCHIVE_QUERY_DISPLAY_VERIFY
+        for query in ('Comment: Nepal: THE COUNCIL ASKED [REDACTION].',
+                      '1. EGYPTIAN CABINET CHANGES\nTHE COUNCIL ASKED [REDACTION].\n[MASKED]'):
+            case = dict(case_id='archive-input-fixture', corpus='cib', query=query, focal_marker='[REDACTION]')
+            args = dict(id=case['case_id'], caseInfo=case, atoms=[])
+            self.page.evaluate('''async ({caseInfo})=>{
+              const T=await import('./workbench-text.js'),host=document.createElement('main');
+              host.dataset.recoveryStudy=caseInfo.case_id;
+              const stage=document.createElement('section');stage.id='stage-01';
+              const query=document.createElement('div');query.className='query-block';
+              query.dataset.originalText=caseInfo.query;query.dataset.nativeText=caseInfo.query;
+              query.append(T.renderPresentationText(caseInfo.query,{input:true,corpus:caseInfo.corpus,
+                focalMarker:caseInfo.focal_marker,names:T.presentationNames([caseInfo.query])}));
+              stage.append(query);host.append(stage);document.querySelector('#root').replaceChildren(host);
+            }''', args)
+            self.assertTrue(self.page.evaluate(ARCHIVE_QUERY_DISPLAY_VERIFY, args))
+            self.page.locator('.query-block').evaluate("n=>n.dataset.originalText+=' changed'")
+            with self.assertRaises(Exception): self.page.evaluate(ARCHIVE_QUERY_DISPLAY_VERIFY, args)
+
+    def test_archive_input_wrong_display_or_case_still_rejected(self):
+        from fresh_source_smoke import ARCHIVE_QUERY_DISPLAY_VERIFY
+        case = dict(case_id='archive-input-fixture', corpus='cib', query='Comment: THE COUNCIL ASKED [REDACTION].', focal_marker='[REDACTION]')
+        self.page.evaluate('''async c=>{
+          const T=await import('./workbench-text.js'),host=document.createElement('main');host.dataset.recoveryStudy=c.case_id;
+          const stage=document.createElement('section');stage.id='stage-01';const q=document.createElement('div');
+          q.className='query-block';q.dataset.originalText=c.query;q.append(T.renderPresentationText(c.query,
+            {input:true,corpus:c.corpus,focalMarker:c.focal_marker,names:T.presentationNames([c.query])}));
+          stage.append(q);host.append(stage);document.querySelector('#root').replaceChildren(host);
+        }''', case)
+        args = dict(id=case['case_id'], caseInfo=case, atoms=[])
+        self.assertTrue(self.page.evaluate(ARCHIVE_QUERY_DISPLAY_VERIFY, args))
+        self.page.locator('.presentation-text').evaluate("n=>n.append(' fabricated')")
+        with self.assertRaises(Exception): self.page.evaluate(ARCHIVE_QUERY_DISPLAY_VERIFY, args)
+
     def test_raw_preview_full_source_and_format_tampering_rejected(self):
         mutations = [
             "document.querySelector('.exact-quotation').dataset.originalText='fabricated'",
@@ -264,12 +326,22 @@ class CurrentStandardSourceTests(unittest.TestCase):
                       'Changed source verdict', 'Facts-to-evidence map missing']:
             self.assertIn(guard, VERIFY)
         self.assertIn("blockquote')?.textContent===e.citation.text", LEGACY_VERIFY)
-        self.assertEqual(hashlib.sha256(LEGACY_VERIFY.encode()).hexdigest(),
+        # Only local asset URL versions changed in the retained verifier.
+        legacy = LEGACY_VERIFY.replace('20261130-polish8', '20261129-consistency3')
+        self.assertEqual(hashlib.sha256(legacy.encode()).hexdigest(),
             'd74c3acf650ccbd7e862abec6919e0039796ec3419e74d0a1ca5c422dd3e30c7')
 
 
 class SourceEndpointReplayTests(unittest.TestCase):
     """The Python adapter must recheck every proof, not just the clicked card."""
+
+    def test_separate_study_requires_original_metadata_not_missing_sidebar_or_fill(self):
+        from fresh_source_smoke import _is_separate_study
+        self.assertTrue(_is_separate_study(dict(reference_answer_kind='unknown_still_withheld')))
+        self.assertTrue(_is_separate_study(dict(study_slot=dict(separate_entry=True))))
+        for row in (None, {}, dict(study_slot='slot1'), dict(study_slot=dict(separate_entry=1)),
+                    dict(case_id='delegation', fill='Swedish'), dict(status_missing=True)):
+            self.assertFalse(_is_separate_study(row))
 
     def inputs(self):
         value = fixture(mode='different_page')
