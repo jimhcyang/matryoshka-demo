@@ -1,6 +1,6 @@
 // Exact typed dispatcher; source R never falls through to MH/native summaries.
-import {renderSourceDigest} from './workbench-reviewed-digest.js?v=20261130-polish8';
-import {renderRealizedRedactionDigest} from './workbench-realized-digest.js?v=20261130-polish8';
+import {renderSourceDigest} from './workbench-reviewed-digest.js?v=20261201-closure1';
+import {renderRealizedRedactionDigest} from './workbench-realized-digest.js?v=20261201-closure1';
 const MH=new Set(['reviewed_source_model_accounts_v3_coverage1','reviewed_source_model_accounts_v3_v4_explicit_composite1','reviewed_source_model_accounts_v3_temporal_qualified1','reviewed_h_source_views_issue_direction_document_voice5']);
 let epoch=0,previous=null;
 export async function renderSavedSourceDigest(context,options){

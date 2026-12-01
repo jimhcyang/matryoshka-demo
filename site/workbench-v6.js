@@ -1,45 +1,49 @@
-import {createViewportAnchor} from "./viewport-anchor-v64.js?v=20261130-polish8";
-import {formatNumber,formatTargetText} from "./flow-layout-v4.js?v=20261130-polish8";
-import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js?v=20261130-polish8";
-import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js?v=20261130-polish8";
-import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js?v=20261130-polish8";
-import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js?v=20261130-polish8";
-import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js?v=20261130-polish8';
-import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js?v=20261130-polish8';
-import {counterPolicyNotice} from './counter-policy-ui.js?v=20261130-polish8';
-import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js?v=20261130-polish8';
-import {mountEvidenceMap} from './evidence-map.js?v=20261130-polish8';
-import {loadSourceLookups} from './source-lookups-v1.js?v=20261130-polish8';
-import {loadReaderCasing,readerText} from './reader-casing.js?v=20261130-polish8';
-import {presentationText,presentationNames,presentationTokens,renderPresentationText,inputPresentationRange,referencePresentationText} from './workbench-text.js?v=20261130-polish8';
-import {applyPresentationStarters} from './workbench-presentation-config.js?v=20261130-polish8';
-import {nativeScorePresentation} from './workbench-score-presentation.js?v=20261130-polish8';
-import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261130-polish8';
-import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261130-polish8';
-import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261130-polish8';
-import originPageLocators from './source-pdf-locators.js?v=20261130-polish8';
-import {inputOriginPDFLocators} from './input-origin-locators.js?v=20261130-polish8';
-import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261130-polish8';
-import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261130-polish8';
-import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261130-polish8';
-import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261130-polish8';
-import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261130-polish8';
-import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261130-polish8';
-import {savedReserveCandidates} from './workbench-reserves.js?v=20261130-polish8';
-import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js?v=20261130-polish8';
-import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js?v=20261130-polish8';
-import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js?v=20261130-polish8';
-import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js?v=20261130-polish8';
-import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261130-polish8';
-import {renderSavedSourceDigest} from './workbench-saved-digest.js?v=20261130-polish8';
-import {renderStandardSourceWorkspace,normalizeSourcePresentation} from './workbench-source-presentation.js?v=20261130-polish8';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261130-polish8';
-import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261130-polish8';
-import {renderLocalVerdict,initialReading} from './workbench-standard-view.js?v=20261130-polish8';
-import {mountEvidenceInspection} from './workbench-kg-inspection-host.js?v=20261130-polish8';
-import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,normalizeRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261130-polish8';
-import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261130-polish8';
-import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261130-polish8';
+import {createViewportAnchor} from "./viewport-anchor-v64.js?v=20261201-closure1";
+import {formatNumber,formatTargetText} from "./flow-layout-v4.js?v=20261201-closure1";
+import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js?v=20261201-closure1";
+import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js?v=20261201-closure1";
+import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js?v=20261201-closure1";
+import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js?v=20261201-closure1";
+import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js?v=20261201-closure1';
+import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js?v=20261201-closure1';
+import {counterPolicyNotice} from './counter-policy-ui.js?v=20261201-closure1';
+import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js?v=20261201-closure1';
+import {mountEvidenceMap} from './evidence-map.js?v=20261201-closure1';
+import {loadSourceLookups} from './source-lookups-v1.js?v=20261201-closure1';
+import {loadReaderCasing,readerText} from './reader-casing.js?v=20261201-closure1';
+import {presentationText,presentationNames,presentationTokens,renderPresentationText,inputPresentationRange,referencePresentationText} from './workbench-text.js?v=20261201-closure1';
+import {applyPresentationStarters} from './workbench-presentation-config.js?v=20261201-closure1';
+import {nativeScorePresentation} from './workbench-score-presentation.js?v=20261201-closure1';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-closure1';
+import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261201-closure1';
+import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261201-closure1';
+import originPageLocators from './source-pdf-locators.js?v=20261201-closure1';
+import {inputOriginPDFLocators} from './input-origin-locators.js?v=20261201-closure1';
+import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261201-closure1';
+import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261201-closure1';
+import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-closure1';
+import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261201-closure1';
+import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261201-closure1';
+import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261201-closure1';
+import {savedReserveCandidates} from './workbench-reserves.js?v=20261201-closure1';
+import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js?v=20261201-closure1';
+import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js?v=20261201-closure1';
+import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js?v=20261201-closure1';
+import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js?v=20261201-closure1';
+import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261201-closure1';
+import {renderSavedSourceDigest} from './workbench-saved-digest.js?v=20261201-closure1';
+import {renderStandardSourceWorkspace,normalizeSourcePresentation} from './workbench-source-presentation.js?v=20261201-closure1';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261201-closure1';
+import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261201-closure1';
+import {renderLocalVerdict,initialReading} from './workbench-standard-view.js?v=20261201-closure1';
+import {mountEvidenceInspection,inspectionJSON} from './workbench-kg-inspection-host.js?v=20261201-closure1';
+import {prepareSourceGraphPath,verifiedSourceGraphOptions,SOURCE_GRAPH_INDEXES} from './workbench-source-graph.js?v=20261201-closure1';
+import {homeCurationSelection} from './home-catalog-v2.js?v=20261201-closure1';
+import {mountCandidateReviewView} from './workbench-candidate-review-view.js?v=20261201-closure1';
+import {attachSourceGraphPaths,sourceGraphProofKey} from './workbench-source-path-map.js?v=20261201-closure1';
+import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,normalizeRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261201-closure1';
+import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-closure1';
+import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261201-closure1';
 await loadReaderCasing();
 const $ = selector => document.querySelector(selector);
 const list = value => Array.isArray(value) ? value : [];
@@ -241,6 +245,10 @@ async function loadPublishedFreshCatalog(){
       configurations:{llm_readings:{source_view_policy:original.source_view_policy}}});
   }
   state.casebookStatuses=Object.freeze({...state.casebookStatuses,...freshPublicationStatuses(publication)});
+  const selection=homeCurationSelection(publication,{publicationRef:freshManifestRef});
+  state.homeCuration=selection;
+  const reserves=new Set(selection.reserve_case_ids);
+  state.casebook.special_redactions=state.casebook.special_redactions.filter(entry=>!reserves.has(entry.case_id));
 }
 async function loadCasebook(){
   try{
@@ -557,8 +565,9 @@ $("#detail-drawer").addEventListener("close",()=>{if(!$("#detail-drawer").open){
 function visibleCases() {
   if(!livePacket&&state.filters.task==='redaction'&&['','cib'].includes(state.filters.corpus)){
     const replaced=new Set([...(state.freshEntries?.values()||[])].filter(entry=>entry.replacement&&entry.case.corpus==='cib'&&entry.case.task==='redaction').map(entry=>entry.original_case_id));
-    const isSeparateStudy=row=>row.reference_answer_kind==='unknown_still_withheld'||row.study_slot?.separate_entry===true;
-    const rows=[...catalogCases().filter(row=>row.case.corpus==='cib'&&row.case.task==='redaction'&&!isSeparateStudy(row)&&!replaced.has(row.case.case_id)),...list(state.recoveryRows).filter(row=>!isSeparateStudy(row)&&!state.freshEntries?.has(row.case.case_id))];
+    const reserves=new Set(state.homeCuration?.reserve_case_ids||[]);
+    const isSeparateStudy=row=>row.case.case_id===state.homeCuration?.unknown_answer_case_id||row.reference_answer_kind==='unknown_still_withheld'||row.study_slot?.separate_entry===true;
+    const rows=[...catalogCases().filter(row=>row.case.corpus==='cib'&&row.case.task==='redaction'&&!isSeparateStudy(row)&&!replaced.has(row.case.case_id)&&!reserves.has(row.case.case_id)),...list(state.recoveryRows).filter(row=>!isSeparateStudy(row)&&!reserves.has(row.case.case_id)&&!state.freshEntries?.has(row.case.case_id))];
     const ids=new Set(rows.map(row=>row.case.case_id));
     const groups=casebookEpisodeGroups.filter(group=>group.case_ids.every(id=>ids.has(id)));
     return unifyCasebookCatalog(rows,{groups}).map(group=>group.representative);
@@ -872,11 +881,36 @@ function renderWorkspace() {
       assertCurrent:()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle,
       onDetails:value=>sourcePresentationDetails({...value,details:{...value.details,completedInput:value.details?.completed_input}}),
       onReadingChange:id=>viewportAnchor.run(()=>{state.reading=id;renderWorkspace();savePosition();}),
-      onMapMount:(mapHost,data)=>{
-        state.flow=mountSourceAccountMap(mapHost,{data,onSource:sourceDrawer,onDetails:sourcePresentationDetails,formatText:readable,
-          assertCurrent:()=>{if(epoch!==state.epoch)throw new DOMException('Live selection changed','AbortError');}});
+      onMapMount:async(mapHost,data)=>{
+        const reading=state.reading,current=()=>{
+          if(epoch!==state.epoch||currentSourcePacket()?.source_method_handle!==handle||state.reading!==reading||!mapHost.isConnected)
+            throw new DOMException('Input selection changed','AbortError');
+        };
+        current();
+        const proofs=[...new Map(data.map.trace.paths.flatMap(path=>path.decision_source_refs?.length?path.decision_source_refs:path.source_refs||[])
+          .filter(proof=>proof&&typeof proof==='object').map(proof=>[sourceGraphProofKey(proof),proof])).values()];
+        const guides=new Map(),holds=[];
+        await Promise.all(proofs.map(async proof=>{
+          try{const guide=await prepareSourceGraphPath(handle,proof,{fetchJSON:inspectionJSON,config:'llm_readings',assertCurrent:current});
+            current();guides.set(sourceGraphProofKey(proof),guide);
+          }catch(error){if(error.name==='AbortError')throw error;holds.push({proof:sourceGraphProofKey(proof),reason:error.message});}
+        }));
+        current();
+        const map=await attachSourceGraphPaths({...data.map,inspectionContext:{caseInfo:handle.method.public_case,
+          config:'llm_readings',binding:liveSourceInspectionBinding(handle),sourcePolicy:data.sourcePolicy}},guides);
+        current();mapHost.dataset.graphPathHolds=String(holds.length);
+        state.flow=mountSourceAccountMap(mapHost,{data:{...data,map},onSource:sourceDrawer,onKG:openEvidenceInspection,
+          onDetails:sourcePresentationDetails,formatText:readable,assertCurrent:current});
+        return state.flow;
       }});
-    state.standardPanels=panels;workflow.append(...panels);host.setAttribute('aria-busy','false');return;
+    state.standardPanels=panels;workflow.append(...panels);
+    if(c.task==='redaction'){
+      const reviews=el('section');workflow.querySelector('#stage-05 .stage-body')?.append(reviews);
+      void mountCandidateReviewView(reviews,{handle,selectedReadingId:state.reading,onSource:sourceDrawer,formatText:readable,
+        assertCurrent:()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle})
+        .catch(error=>{if(error.name!=='AbortError'){reviews.dataset.reviewError=error.message;reviews.textContent='Examined options could not be loaded.';}});
+    }
+    host.setAttribute('aria-busy','false');return;
   }
   if(activeReviewedSource()){
     const digestRow=list(state.sourceReport?.cases).find(row=>row.case.case_id===state.row.case.case_id);
@@ -1002,7 +1036,7 @@ async function openRecoveryInspection(proof,options,onSource){
   const body=box('workbench-kg-inspection');body.dataset.testid='workbench-kg-inspection';
   const epoch=openDrawer('KG Navigator','Selected source',body),controller=new AbortController();state.inspectionRequest=controller;
   try{state.inspectionMount=await mountEvidenceInspection({...options,host:body,signal:controller.signal,onSource,
-    sourceIndex:{url:'./data/source-inspection-v1/cib/manifest.json',content_sha256:SOURCE_INSPECTION_PINS.cib}});}
+    sourceIndex:SOURCE_GRAPH_INDEXES.cib});}
   catch(error){if(error.name!=='AbortError'&&state.drawerEpoch===epoch)body.replaceChildren(note(error.message,'error-card'),button('Inspect source',()=>onSource(proof)));}
 }
 
@@ -1712,7 +1746,13 @@ function proofGraphPaths(proof){
     list(path.decision_source_refs?.length?path.decision_source_refs:path.source_refs).some(ref=>
       typeof ref==='object'&&['canonical_page_id','document_id','date','page_sha256','start','end','text'].every(key=>ref[key]===proof[key])));
 }
-function proofGraphHops(proof){return Math.max(0,...proofGraphPaths(proof).map(path=>sourceGraphHops(state.trace,path)));}
+function proofGraphHops(proof){
+  const handle=currentSourcePacket()?.source_method_handle,epoch=state.epoch;
+  if(handle)return prepareSourceGraphPath(handle,proof,{fetchJSON:inspectionJSON,config:'llm_readings',
+    assertCurrent:()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle})
+    .then(guide=>guide.graph_hop_count);
+  return Math.max(0,...proofGraphPaths(proof).map(path=>sourceGraphHops(state.trace,path)));
+}
 async function openSelectedEvidenceKG(proof,paths){
   paths=paths.filter(path=>sourceGraphHops(state.trace,path)>1);if(!paths.length)return;
   const savedPath=paths.find(path=>state.trace?.paths?.includes(path));
@@ -1724,6 +1764,26 @@ async function openSelectedEvidenceKG(proof,paths){
   }
 }
 async function openEvidenceInspection(proof){
+  const handle=currentSourcePacket()?.source_method_handle,epoch=state.epoch;
+  if(handle){
+    const current=()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle;
+    const options=verifiedSourceGraphOptions(handle,proof,{config:'llm_readings',assertCurrent:current});
+    const body=box('workbench-kg-inspection');body.dataset.testid='workbench-kg-inspection';
+    const drawerEpoch=openDrawer('KG Navigator','Source graph route',body),controller=new AbortController();
+    state.inspectionRequest=controller;
+    body.append(note('Opening graph path...','empty'));
+    try{
+      const guide=await prepareSourceGraphPath(handle,proof,{fetchJSON:inspectionJSON,signal:controller.signal,
+        config:'llm_readings',assertCurrent:current});
+      if(!current()||state.drawerEpoch!==drawerEpoch)return;
+      state.inspectionMount=await mountEvidenceInspection({...options,guide,host:body,signal:controller.signal,
+        onSource:sourceDrawer});
+    }catch(error){
+      if(error.name!=='AbortError'&&current()&&state.drawerEpoch===drawerEpoch)
+        body.replaceChildren(note(error.message,'error-card'),button('Inspect source',()=>sourceDrawer(proof),'quiet'));
+    }
+    return;
+  }
   const recorded=proofGraphPaths(proof).filter(path=>sourceGraphHops(state.trace,path)>1);
   if(recorded.length)return openSelectedEvidenceKG(proof,recorded);
   return sourceDrawer(proof);
@@ -2464,7 +2524,7 @@ async function hydrateFlowAudit(epoch,{expanded=false}={}) {
     if(projection.reading_id!=null&&projection.reading_id!==state.reading)throw Error("The flow projection belongs to another reading.");
     if(!Array.isArray(projection.nodes)||!Array.isArray(projection.frames))throw Error("The hierarchy projection is not a readable saved flow.");
     state.projection=projection;
-    flowModule ||= import("./flow-view-v6.js?v=20261130-polish8");
+    flowModule ||= import("./flow-view-v6.js?v=20261201-closure1");
     const {mountFlow,mountPaths}=await flowModule;
     if(epoch!==state.epoch||!host.isConnected)return;
     state.flow?.destroy();state.paths?.destroy();state.flow=null;state.paths=null;host.replaceChildren();
@@ -3593,7 +3653,7 @@ async function mountLiveWorkbench(packet){
   livePacket=packet;state.report=packet.report;state.sourceReport=packet.report;
   state.row=packet.row;state.saved=packet.condition;state.arm='A';state.stage='01';
   state.loading=false;state.pending='';state.epoch++;state.catalog=null;state.casebookPending='';
-  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-endpoint-v1.js?v=20261130-polish8')]);
+  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-endpoint-v1.js?v=20261201-closure1')]);
   state.casebook={primary:[{case_id:packet.row.case.case_id,corpus:packet.row.case.corpus,task:packet.row.case.task,row:packet.row}],special_redactions:[],backgrounds:{},selection_scope:'live',completed_primary_count:1};
   state.readySingleMethod=true;$('.workspace-toolbar').hidden=true;
   if(packet.source_method_handle){
@@ -3617,7 +3677,7 @@ try{
   const liveRun=new URLSearchParams(location.search).get('live_run');
   if(liveRun){
     $('#page-state').textContent='Receiving the authenticated Live execution...';
-    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261130-polish8');
+    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261201-closure1');
     await mountLiveWorkbench(await loadWorkbenchRun(liveRun));
   }else{
   let selection=null;
@@ -3625,7 +3685,7 @@ try{
   state.report=state.sourceReport;
   if(!Array.isArray(state.report.cases))throw Error("The publication contains no case catalog.");
   if(isNarrativePublication()){
-    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-endpoint-v1.js?v=20261130-polish8')]);
+    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-endpoint-v1.js?v=20261201-closure1')]);
     state.manifest=await getJSON('/api/narrative-v1/manifest');
     const health=await getJSON('/api/health');
     await narrativeUI.validateManifest(state.manifest,health,state.report,publicationByteHashes.get(state.report));

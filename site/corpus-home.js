@@ -1,10 +1,10 @@
-import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261130-polish8';
-import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261130-polish8';
-import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261130-polish8';
-import {manifestRef,reportRef,secondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261130-polish8';
-import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261130-polish8';
-import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261130-polish8';
-import {buildHomeCatalog} from './home-catalog-v2.js?v=20261130-polish8';
+import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261201-closure1';
+import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261201-closure1';
+import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261201-closure1';
+import {manifestRef,reportRef,secondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261201-closure1';
+import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261201-closure1';
+import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-closure1';
+import {buildHomeCatalog} from './home-catalog-v2.js?v=20261201-closure1';
 
 const ABOUT={
   cib:'Daily intelligence bulletins bring together political and military reporting. These questions follow alliances, independent nuclear policy and military influence in civilian affairs.',
@@ -23,21 +23,22 @@ function render(model){
   corpora.replaceChildren(...model.corpora.map(corpus=>{
     const card=node('article',null,'corpus-card');card.dataset.corpus=corpus.corpus;
     card.append(node('h3',corpus.title));
-    const about=node('details',null,'corpus-about');about.append(node('summary','About'),node('p',ABOUT[corpus.corpus]),node('p',corpus.narrative,'corpus-narrative'));
+    const about=node('div',null,'corpus-about');about.append(node('p',ABOUT[corpus.corpus]),node('p',corpus.narrative,'corpus-narrative'));
     card.append(about);
     const links=node('nav',null,'corpus-actions');links.setAttribute('aria-label',corpus.title+' destinations');
-    const graph=node('a','KG');graph.href=corpus.graphHref;graph.setAttribute('aria-label',corpus.title+' knowledge graph');links.append(graph);
+    const graph=node('a','Knowledge graph');graph.href=corpus.graphHref;graph.setAttribute('aria-label',corpus.title+' knowledge graph');links.append(graph);
     for(const task of corpus.tasks){const link=node('a',task.label);link.href=task.href;link.dataset.caseId=task.case_id;links.append(link);}
     card.append(links);return card;
   }));
   corpora.dataset.status='ready';
   document.querySelector('#additional-redaction-cases').replaceChildren(...model.additional.map(caseCard));
   const studies=document.querySelector('#delegation-studies');
-  studies.replaceChildren(...model.delegation.map(record=>caseCard({...record,title:'Visiting military delegation'})));
+  studies.replaceChildren(...model.delegation.map(record=>caseCard({...record,title:'Visiting military delegation: answer remains unknown'})));
   document.querySelector('#delegation-section').hidden=model.delegation.length===0;
   document.querySelector('#home-status').hidden=true;
   document.querySelector('main').dataset.currentCases=String(model.counts.current);
   document.querySelector('main').dataset.additionalCases=String(model.counts.additional);
+  document.querySelector('main').dataset.redactionDemonstrations=String(model.counts.redactionDemonstrations);
 }
 
 async function openHome(){
@@ -49,11 +50,11 @@ async function openHome(){
       loadFreshPublication({manifestRef,reportRef,secondaryCatalogRef,fetchBytes:(ref,options)=>globalThis.PublicReplay.staticBytes(ref,options)}),
       loadRecoveryStudies()
     ]);
-    const model=buildHomeCatalog(report,publication,{historicalCases:studies.cases,episodeGroups:casebookEpisodeGroups});
+    const model=buildHomeCatalog(report,publication,{historicalCases:studies.cases,episodeGroups:casebookEpisodeGroups,publicationRef:manifestRef});
     render(model);gateWalkthrough(report);
   }catch(error){
     document.querySelector('#narrative-stories').dataset.status='unavailable';
-    status.hidden=false;status.textContent='The current case catalog could not be verified. KG and AW remain available.';
+    status.hidden=false;status.textContent='The current case catalog could not be verified. The knowledge graph and analyst workbench remain available.';
     document.querySelector('main').dataset.catalogError=error.message;
   }
 }

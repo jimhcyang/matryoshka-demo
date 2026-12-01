@@ -1,5 +1,6 @@
 /* Postselection source inspection. This never manufactures a retrieval trace. */
-import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261130-polish8';
+import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261201-closure1';
+import {assertSourceGraphPath,excludeSourceGraphEdges} from './workbench-graph-route-catalog.js?v=20261201-closure1';
 
 export const INSPECTION_VERSION = 'workbench-evidence-navigation/2';
 const SHA = /^[a-f0-9]{64}$/;
@@ -81,7 +82,7 @@ function boundGraph(value, viewer) {
  * sourceIndex is a page lookup hint; original source-proof shards remain the endpoint authority. */
 export async function buildInspectionGuide(options) {
   const {caseInfo, config, binding, facts = [], proofs = [], fetchJSON, signal, sourceIndex,
-    atomNodeMatches = [], sourcePolicy, getSourcePage, getNode} = options;
+    atomNodeMatches = [], sourcePolicy, getSourcePage, getNode, sourceGraphPath} = options;
   check(caseInfo && textId(caseInfo.case_id) && ['cib', 'iran', 'vietnam'].includes(caseInfo.corpus) &&
     /^\d{4}-\d{2}-\d{2}$/.test(caseInfo.date || '') && typeof caseInfo.document_id === 'string' && caseInfo.document_id.length <= 512 &&
     typeof caseInfo.query === 'string' && textId(config) && typeof fetchJSON === 'function', 'case/config/transport required');
@@ -91,11 +92,15 @@ export async function buildInspectionGuide(options) {
     new Set(facts.map(f => f.id)).size === facts.length, 'public fact or source inventory invalid');
   check(sourcePolicy != null, 'explicit native source policy required');
   const scope = savedSourceScope(caseInfo, savedSourcePolicy(sourcePolicy));
+  const route = sourceGraphPath ? assertSourceGraphPath(sourceGraphPath) : null;
+  if (route) check(equal(route.caseInfo, caseInfo) && route.config === config && equal(route.execution_binding, binding) &&
+    equal(route.source_policy, scope.source_view_policy) && proofs.length === 1 && equal(route.proof, proofs[0]),
+  'catalog route belongs to another exact case/config/source');
   if (caseInfo.document_id === '') scope.whole_origin_excluded = null;
   const sameOriginScope = value => caseInfo.document_id === '' ? [null, false, ''].includes(value) : value === scope.whole_origin_excluded;
-  const inputs = [caseInfo, config, binding, facts, proofs, sourcePolicy, atomNodeMatches, sourceIndex ?? null];
+  const inputs = [caseInfo, config, binding, facts, proofs, sourcePolicy, atomNodeMatches, sourceIndex ?? null, route];
   const snapshot = canonical(inputs);
-  const ensure = () => { aborted(signal); check(canonical(inputs) === snapshot, 'inputs changed during inspection'); };
+  const ensure = () => { aborted(signal); if (route) assertSourceGraphPath(route); check(canonical(inputs) === snapshot, 'inputs changed during inspection'); };
   const get = async (path, pins = {}) => { ensure(); const v = await fetchJSON(path, {...pins, signal}); ensure(); return v; };
   const pageCache = new Map();
   const pageFor = async proof => {
@@ -146,9 +151,20 @@ export async function buildInspectionGuide(options) {
     'original graph source-proof manifest differs');
     proofEntry = proofManifest.corpora?.[caseInfo.corpus];
     const b = proofEntry?.binding;
+    let proofIndex = binding.index_sha256;
+    if (route?.binding_bridge) {
+      const bridge = route.binding_bridge;
+      check(later && caseInfo.corpus === 'cib' && bridge.version === 'source-inspection-later-parent-bridge/1' &&
+        bridge.source_view_contract === 'public-native-later-source-projection/1' && bridge.postselection_only === true &&
+        bridge.earlier_index_eligibility_upgraded === false && equal(bridge.execution_binding, binding) &&
+        equal(bridge.proof_parent_binding, b) && equal(route.proof_parent_binding, b),
+      'typed later child/parent proof bridge differs');
+      proofIndex = bridge.proof_parent_binding.index_sha256;
+      check(proofIndex !== binding.index_sha256, 'later bridge cannot substitute its execution index');
+    }
     check(b?.corpus === caseInfo.corpus && b.browser_graph_id === viewer.graph_run_id &&
       b.browser_hierarchy_id === viewer.hierarchy_run_id && b.native_graph_id === binding.graph_id &&
-      (current ? b.resource_id === binding.resource_id : b.resource_id === null) && b.index_sha256 === binding.index_sha256,
+      (current ? b.resource_id === binding.resource_id : b.resource_id === null) && b.index_sha256 === proofIndex,
     'source proofs belong to a different native graph/index');
   }
   const shardCache = new Map();
@@ -221,6 +237,80 @@ export async function buildInspectionGuide(options) {
     neighborhoods.set(id, detail); return detail;
   };
   const finalSources = [], actions = [], admittedEdges = new Map();
+  if (route && ['PATH', 'QUOTE_OWNED_NODE_ONLY'].includes(route.status)) {
+    check(sourceIndex && equal(route.proof_parent_binding, proofEntry.binding), 'route needs its original pinned node-proof manifest');
+    let walk = route;
+    const projectionExclusions = [];
+    const exactBrowserEdge = (detail, edge) => array(detail.edges).find(b =>
+      ((b.source === edge.source && b.target === edge.target) || (b.target === edge.source && b.source === edge.target)) &&
+      b.channel_counts?.explicit_relation > 0 && !b.slot_navigation && !b.investigative_only &&
+      array(b.supporting_document_ids).includes(edge.citation.document_id) &&
+      String(b.edge_type || '').split(',').map(s => s.trim()).includes(edge.relation));
+    for (let attempt = 0; ; attempt++) {
+      const excluded = [];
+      for (const edge of walk.edges) {
+        const detail = await neighborhood(edge.traversal_from);
+        check(detail?.node.id === edge.traversal_from, 'catalog source node has no actual browser identity');
+        if (!exactBrowserEdge(detail, edge) || !array(detail.neighbors).some(n => n.id === edge.traversal_to)) {
+          excluded.push(edge.id);
+          projectionExclusions.push({source_edge_id: edge.id, reason: 'NOT_EXACTLY_REPRESENTABLE_IN_CURRENT_BROWSER_PROJECTION'});
+        }
+      }
+      if (!excluded.length) break;
+      check(attempt < 32, 'compatible browser route unresolved within explicit projection-search bound');
+      walk = await excludeSourceGraphEdges(walk, excluded); ensure();
+    }
+    const endpoint = walk.endpoint, endpointId = endpoint?.node_id;
+    check(textId(endpointId) && endpoint.original_proof?.node_id === endpointId &&
+      sourceAnchor(endpoint.original_proof, proofs[0], pageCache.get(proofs[0].canonical_page_id)),
+    'route endpoint does not own the exact selected quotation');
+    check(walk.graph_hop_count === walk.edges.length && new Set(walk.edges.map(e => e.id)).size === walk.edges.length,
+      'catalog route hop count or edge uniqueness differs');
+    const orderedIds = walk.edges.length ? [walk.edges[0].traversal_from, ...walk.edges.map(e => e.traversal_to)] : [endpointId];
+    check(orderedIds.at(-1) === endpointId && new Set(orderedIds).size === orderedIds.length, 'catalog route is padded or disconnected');
+    for (const identity of orderedIds) {
+      const detail = await neighborhood(identity), declared = walk.nodes.find(n => n.id === identity);
+      check(detail?.node.id === identity && detail.node.type === declared?.type, 'catalog node has no exact actual browser node');
+    }
+    const first = nodes.get(orderedIds[0]);
+    if (first.community_id) actions.push({kind: 'HIERARCHY_NAVIGATION', title: 'Source community',
+      node_id: first.id, community_id: first.community_id, node: structuredClone(first), graph_hops: 0});
+    actions.push({kind: 'GRAPH_NODE', title: 'Source search candidate', node_id: first.id,
+      node: structuredClone(first), anchor: structuredClone(walk.seed?.observation.original_proof || endpoint.original_proof), graph_hops: 0});
+    for (const [index, edge] of walk.edges.entries()) {
+      const from = orderedIds[index], to = orderedIds[index + 1];
+      check(edge.kind === 'SOURCE' && edge.route_class === 'SOURCE_ASSERTION' && edge.traversal_from === from &&
+        edge.traversal_to === to && ((edge.source === from && edge.target === to) || (edge.source === to && edge.target === from)),
+      'catalog edge traversal differs from exact source endpoints');
+      const detail = await neighborhood(from), previous = nodes.get(from), target = nodes.get(to);
+      const browserEdge = exactBrowserEdge(detail, edge);
+      check(browserEdge && array(detail.neighbors).some(n => n.id === to), 'catalog source relation has no actual explicit browser projection edge');
+      const crossCommunity = !previous.community_id || previous.community_id !== target.community_id;
+      if (crossCommunity) actions.push({kind: 'DIRECT_CONNECTIONS', title: 'Source connections', edge, browser_edge: browserEdge,
+        node_id: from, node: structuredClone(previous), from_node_id: from, previous_node: structuredClone(previous),
+        target_node_id: to, target_node: structuredClone(target), graph_hops: 0});
+      actions.push({kind: 'SOURCE_CONNECTION', title: edge.relation, edge, browser_edge: structuredClone(browserEdge),
+        from_node_id: from, node_id: to, node: structuredClone(target), previous_node: structuredClone(previous),
+        perspective: crossCommunity ? 'DIRECT_CONNECTIONS' : 'COMMUNITY', reverse_lookup: edge.source !== from, graph_hops: 1});
+      admittedEdges.set(edge.id, edge);
+      if (crossCommunity && target.community_id) actions.push({kind: 'HIERARCHY_NAVIGATION', title: 'Destination community',
+        node_id: to, community_id: target.community_id, node: structuredClone(target), graph_hops: 0});
+    }
+    actions.push({kind: 'SOURCE_READOUT', title: 'Exact selected quotation', proof: structuredClone(proofs[0]), node_id: endpointId, graph_hops: 0});
+    const guide = frozen({version: INSPECTION_VERSION, case_id: caseInfo.case_id, config, corpus: caseInfo.corpus,
+      query_sha256: await digest(caseInfo.query), resource_binding: structuredClone(binding), scope,
+      route_mode: 'POSTSELECTION_SOURCE_INSPECTION', original_traversal_claimed: false,
+      historical_identity_or_query_support_certified: false, graph_hop_count: admittedEdges.size,
+      source_connection_step_count: walk.edges.length, lookup_coverage: 'PINNED_SOURCE_RELATION_CATALOG',
+      source_proof_inspection: {complete: true, compiled_node_and_relation_witnesses: true}, source_graph_path: walk,
+      projection_exclusions: projectionExclusions,
+      sources: [{proof: structuredClone(proofs[0]), endpoint: {id: endpointId, node: structuredClone(nodes.get(endpointId)),
+        anchor: structuredClone(endpoint.original_proof)}, status: 'EXACT_QUOTE_OWNED_GRAPH_NODE',
+        connection_inventory_status: 'VERIFIED_SOURCE_RELATION_CATALOG', source_account_support_implied: false, node_assertion_certified: false}],
+      actions, viewer: {corpus: caseInfo.corpus, graph_id: viewer.graph_run_id, hierarchy_id: viewer.hierarchy_run_id,
+        view: viewKey, resource_binding: structuredClone(binding)}});
+    ensure(); guides.set(guide, {ensure}); return guide;
+  }
   for (const proof of proofs) {
     const rows = await hints(proof);
     check(rows.length <= 4096, 'page lookup candidate bound');

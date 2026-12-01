@@ -1,5 +1,5 @@
 // Local, byte-verified release inspection only; no evidence or page inference.
-import {renderVerifiedPDF} from './source-pdf-canvas.js?v=20261130-polish8';
+import {renderVerifiedPDF} from './source-pdf-canvas.js?v=20261201-closure1';
 const SHA=/^[a-f0-9]{64}$/;
 export function workbenchPDFURL(item,base=location.href){
   const url=new URL(item.asset_url,base),root=new URL(base);

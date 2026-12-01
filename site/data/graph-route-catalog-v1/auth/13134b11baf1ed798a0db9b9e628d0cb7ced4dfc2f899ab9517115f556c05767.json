@@ -1,0 +1,33 @@
+{
+  "version": "matryoshka-current-typed-source-index/1",
+  "identity": {
+    "version": "matryoshka-current-typed-source-index/1",
+    "registry_digest": "db09a0bd26047428e9350b578c71967096e8bb531919e3ca2c2816e5e5f976dc",
+    "builder_sha256": "afc89684c65a0cc0f40ca8d14ebb7b3a5cbbaa4af2ac5864e964e831df9b415b",
+    "resources_sha256": "86ed96b7b4fb33b8013f98e2863fb6a466bd445445d66bc3992f57499683df86"
+  },
+  "index_id": "current_index_0c8587c8fa8e78ddad1c24cc",
+  "resource_id": "cib_resource_623c60e1e128944377f0",
+  "registry_digest": "db09a0bd26047428e9350b578c71967096e8bb531919e3ca2c2816e5e5f976dc",
+  "index_sha256": "b152ab5f086cfa120c5d4ece5781f6e7d5bf09827b8de0daa6311c594e66b980",
+  "counts": {
+    "document": 3009,
+    "page": 22579,
+    "canonical": 64821,
+    "node": 214704,
+    "assignment": 337436,
+    "observation": 569049,
+    "assertion": 359412,
+    "context": 7157,
+    "route": 1747,
+    "membership": 214704,
+    "audit": 374412,
+    "eligible_observations": 399845,
+    "eligible_assertions": 356610
+  },
+  "authority_contract": "native-reference-authority-mapping/2",
+  "source_policy": "paired_earlier_strict_prior_whole_origin_quarantine",
+  "api_calls": 0,
+  "historical_identities_and_hierarchy_retrospective": true,
+  "benchmark_authorized": false
+}

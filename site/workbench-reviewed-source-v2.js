@@ -283,7 +283,7 @@ export function reviewedSourceSummary(handle){
 }
 function node(tag,text,attributes={}){const el=document.createElement(tag);if(text!=null)el.textContent=text;for(const [key,value]of Object.entries(attributes))el.setAttribute(key,value);return el;}
 function button(text,action,attributes={}){const b=node('button',text,{type:'button',...attributes});b.addEventListener('click',action);return b;}
-function style(){if(document.querySelector('link[data-reviewed-source-style]'))return;const link=node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-source.css?v=20261130-polish8',import.meta.url).href,'data-reviewed-source-style':'1'});document.head.append(link);}
+function style(){if(document.querySelector('link[data-reviewed-source-style]'))return;const link=node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-source.css?v=20261201-closure1',import.meta.url).href,'data-reviewed-source-style':'1'});document.head.append(link);}
 const directionLabel={SUPPORT:'Supporting source',OPPOSE:'Opposing source',PARTIAL:'Partial source account',CONTEXT:'Related context'};
 const statusLabel={SOURCE_ASCRIBED:'Source-account supported',PARTIAL_SOURCE_ASCRIPTION:'Partial source account',OPPOSING_SOURCE_ACCOUNT:'Opposing source account',
   CONTESTED_SOURCE_ACCOUNTS:'Conflicting source accounts',SOURCE_VIEWS_RECORDED:'Qualified source views recorded',CONTEXT_ONLY:'Related source context',UNRESOLVED:'Unresolved'};

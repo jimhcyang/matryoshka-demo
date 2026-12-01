@@ -49,9 +49,10 @@
 .standard-workbench .sw-source[data-palette=support] { background: #ecf6ee; border-color: #a8c9b4; }
 .standard-workbench .sw-source[data-palette=oppose] { background: #fcf0eb; border-color: #dbb6aa; }
 .standard-workbench .sw-source[data-palette=context] { background: #fcf6e4; border-color: #d6c590; }
-.standard-workbench .sw-source[data-palette=support-context] { background: #ecf6ee; border-color: #a8c9b4; }
-.standard-workbench .sw-source[data-palette=support-oppose], .standard-workbench .sw-source[data-palette=support-oppose-context] { background: #f2f3ee; border-color: #aabbb1; }
-.standard-workbench .sw-source[data-palette=oppose-context] { background: #fcf0eb; border-color: #dbb6aa; }
+.standard-workbench .sw-source[data-palette=support-context] { background: linear-gradient(125deg, #ecf6ee 30%, #fcf6e4); border-color: #b9c9a6; }
+.standard-workbench .sw-source[data-palette=support-oppose] { background: linear-gradient(125deg, #ecf6ee 30%, #fcf0eb); border-color: #c8bfb0; }
+.standard-workbench .sw-source[data-palette=support-oppose-context] { background: linear-gradient(125deg, #ecf6ee, #fcf0eb 55%, #fcf6e4); border-color: #c8bfb0; }
+.standard-workbench .sw-source[data-palette=oppose-context] { background: linear-gradient(125deg, #fcf0eb 30%, #fcf6e4); border-color: #d6bca0; }
 .standard-workbench .sw-source-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; margin-bottom: 10px; }
 .standard-workbench .sw-source-header > .sw-source-role { order:3; flex-basis:100%; margin:0; }
 .standard-workbench .sw-source-header .sw-button { font-size:15px; min-height:32px; padding:2px 0; margin-left:auto; }

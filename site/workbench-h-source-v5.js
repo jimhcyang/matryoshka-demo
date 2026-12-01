@@ -249,7 +249,7 @@ export function reviewedSourceSummary(handle){
 }
 const node=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const button=(label,action,attrs={})=>{const n=node('button',label,{type:'button',...attrs});n.addEventListener('click',action);return n;};
-function style(){if(document.querySelector('link[data-reviewed-h5-style]'))return;const n=node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-source.css?v=20261130-polish8',import.meta.url).href,'data-reviewed-h5-style':''});document.head.append(n);}
+function style(){if(document.querySelector('link[data-reviewed-h5-style]'))return;const n=node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-source.css?v=20261201-closure1',import.meta.url).href,'data-reviewed-h5-style':''});document.head.append(n);}
 function locator(p){return p.date+' / p. '+(p.physical_page??p.earlier_page??p.later_page??p.page??'?');}
 const directionText={SUPPORT:'Supporting source argument',OPPOSE:'Opposing source argument',CONTEXT:'Related context'};
 function balance(atom){const maximum={SUPPORT:new Map(),OPPOSE:new Map()};for(const e of atom.evidence)if(maximum[e.direction]){

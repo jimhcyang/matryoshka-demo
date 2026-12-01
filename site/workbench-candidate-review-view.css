@@ -1,0 +1,17 @@
+.candidate-review { margin-top: 36px; border-top: 1px solid #ccd5cd; padding-top: 24px; }
+.candidate-review h3 { margin: 0 0 10px; font: inherit; font-size: 25px; font-weight: 600; }
+.candidate-review-intro { font-size: 17px; color: #51635c; margin: 0 0 18px; }
+.candidate-review-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.candidate-review-card { min-width: 0; background: #f8f4e9; border: 1px solid #d7c9aa; border-radius: 12px; padding: 20px; }
+.candidate-review-card[data-bucket=REJECTED_WRONG_ISSUE], .candidate-review-card[data-bucket=RECORDED_SOURCE_CONFLICT] { background: #faf0eb; border-color: #d5b7a8; }
+.candidate-review-card h4 { margin: 0 0 12px; font: inherit; font-size: 22px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.candidate-review-card p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
+.candidate-review-state { font-weight: 600; color: #6b5030; }
+.candidate-review-score { color: #5b675e; font-variant-numeric: tabular-nums; }
+.candidate-review-source { display: block; border: 0; border-left: 2px solid #a8956c; border-radius: 0; background: transparent; font: inherit; font-size: 18px; line-height: 1.5; padding: 6px 0 6px 12px; text-align: left; width: 100%; cursor: pointer; }
+.candidate-review-source:hover { background: #fff8; }
+.candidate-review details { font-size: 17px; margin-top: 14px; }
+.candidate-review-more { margin-top: 20px; }
+.candidate-review-more > summary { margin-bottom: 16px; cursor: pointer; }
+@media(max-width:1000px) { .candidate-review-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) { .candidate-review-grid { grid-template-columns:minmax(0,1fr); } }

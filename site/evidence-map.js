@@ -1,6 +1,7 @@
 // Source-bound presentation graph. Lookup/readout links never become KG edges.
-import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261130-polish8';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261130-polish8';
+import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261201-closure1';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261201-closure1';
+import {bindEvidenceOutcomes,evidenceOutcomeLabel} from './evidence-outcomes.js?v=20261201-closure1';
 const rows=value=>Array.isArray(value)?value:[];
 const proofKey=p=>JSON.stringify([p?.canonical_page_id,p?.document_id,p?.date,p?.page_sha256,p?.start,p?.end,p?.text]);
 const brief=(value,limit=15)=>String(value||'').trim().split(/\s+/).slice(0,limit).join(' ');
@@ -43,7 +44,7 @@ function rawPhrase(candidate,citation){
   return {wording,span};
 }
 
-export function buildEvidenceMap({trace,plan,items=null,task=null,nativeCandidates=[],pageLookups=null}){
+export function buildEvidenceMap({trace,plan,items=null,task=null,nativeCandidates=[],candidateLabels=[],pageLookups=null,outcomes=null}){
   const pageMatches=sourcePageLookupLinks(pageLookups,{trace,plan});
   const nodes=new Map(),edges=new Map(),steps=new Map(rows(trace?.steps).map(s=>[s.id,s]));
   const allowed=items==null?null:new Set(items.flatMap(item=>[item.id,trace?.reading_id+'/'+item.id]));
@@ -70,6 +71,7 @@ export function buildEvidenceMap({trace,plan,items=null,task=null,nativeCandidat
       candidates.set(id,candidates.has(id)?null:candidate);
     }
   }
+  const outcomeSources=[];
   let assignedPaths=0,unassignedPaths=0,rawPhrases=0,pageLookupPaths=0;
   for(const path of selected){
     const pathSteps=rows(path.steps).map(id=>steps.get(id)).filter(Boolean);
@@ -145,24 +147,58 @@ export function buildEvidenceMap({trace,plan,items=null,task=null,nativeCandidat
       for(const last of lasts)connect(last.id,document.id,'SOURCE_PROVENANCE',path);
       connect(document.id,endpoint.id,'SELECTED_QUOTATION',path,{citation});
       const candidate=candidates.get(path.candidate_or_atom_id),raw=rawPhrase(candidate,citation);
+      let outcomeSource=endpoint;
       if(raw){
         const phrase=addNode({id:'raw:'+JSON.stringify([path.candidate_or_atom_id,proofKey(citation),raw.span]),
           type:'raw phrase',layer:documentLayer+2,label:raw.wording,citation,path,candidateId:candidate.id,
           readingId:candidate.reading_id,sourceSpan:[...raw.span],constructionOnly:true,supportCertified:false});
         if(!phrase.pathIds.includes(path.id))phrase.pathIds.push(path.id);
         connect(endpoint.id,phrase.id,'NATIVE_SOURCE_PHRASE',path,{citation,inspectionOnly:true});
+        outcomeSource=phrase;
         rawPhrases++;
       }
+      outcomeSources.push({path_id:path.id,owner_id:path.candidate_or_atom_id,citation,
+        source_id:outcomeSource.id,fact_ids:starts.map(node=>node.atom.id),direction:path.direction,
+        path_unique:selected.filter(other=>other.id===path.id).length===1});
     }
   }
+  const recordedCandidates=[...rows(nativeCandidates),...rows(items),...rows(candidateLabels)].filter(c=>c?.id&&typeof c.fill==='string').map(c=>({
+    owner_id:(c.reading_id||trace?.reading_id)+'/'+c.id,reading_id:c.reading_id||trace?.reading_id,fill:c.fill}));
+  const decisions=bindEvidenceOutcomes({outcomes,task,readingId:trace?.reading_id,sources:outcomeSources,candidates:recordedCandidates});
+  for(const {outcome,bindings}of decisions.admitted){
+    const fact=nodes.get('fact:'+outcome.fact_id),node=addNode({id:'outcome:'+JSON.stringify([task,outcome.id]),
+      type:'outcome',layer:documentLayer+3,label:evidenceOutcomeLabel(outcome,fact?.shortId),outcome,
+      ownerId:outcome.owner_id,reason:outcome.reason||null,recordedDirections:[]});
+    for(const binding of bindings){
+      const path=selected.find(path=>path.id===binding.path_id);
+      if(!node.pathIds.includes(path.id))node.pathIds.push(path.id);
+      connect(binding.source_id,node.id,'SOURCE_DECISION_OUTCOME',path,{citation:binding.citation,
+        ownerId:outcome.owner_id,outcomeId:outcome.id,record:binding,inspectionOnly:true,is_graph_edge:false,
+        original_traversal_claimed:false});
+    }
+  }
+  // A shared source can carry different recorded roles for distinct facts/fills.
+  for(const node of nodes.values())if(node.type!=='fact'){
+    node.recordedDirections=[...new Set(selected.filter(path=>node.pathIds.includes(path.id)).map(path=>path.direction).filter(Boolean))];
+    node.tones=evidenceRoles(node.recordedDirections).tones;
+  }
   return {nodes:[...nodes.values()],edges:[...edges.values()],paths:selected,
-    layers:documentLayer+2+(rawPhrases?1:0),attribution:{assignedPaths,unassignedPaths},pageLookupPaths,
+    layers:decisions.admitted.length?documentLayer+4:documentLayer+2+(rawPhrases?1:0),
+    outcomeHolds:decisions.held,decisionEndpoints:decisions.admitted.length,
+    attribution:{assignedPaths,unassignedPaths},pageLookupPaths,
     sourceGraphEdgesAltered:false,originalTraversalClaimed:selected.some(p=>p.original_traversal_claimed===true)};
 }
 
 function element(tag,text,attrs={}){
   const node=document.createElement(tag);if(text!=null)node.textContent=text;
   for(const [key,value]of Object.entries(attrs))node.setAttribute(key,String(value));return node;
+}
+
+function ensureMapStyles(){
+  const url=new URL('./evidence-map.css?v=20261201-closure1',import.meta.url);url.search=new URL(import.meta.url).search;
+  if([...document.querySelectorAll('link[rel=stylesheet]')].some(link=>link.href===url.href))return;
+  const link=element('link',null,{rel:'stylesheet',href:url.href,'data-evidence-map-style':'true'});
+  document.head.append(link);
 }
 
 export function usefulFactIds(graph){
@@ -224,6 +260,7 @@ function edgeDescription(edge){
   if(edge.kind==='SOURCE_PROVENANCE')return 'Source provenance: recorded document for this route, not entailment';
   if(edge.kind==='SELECTED_QUOTATION')return 'Selected quotation from this document';
   if(edge.kind==='NATIVE_SOURCE_PHRASE')return 'Exact source phrase';
+  if(edge.kind==='SOURCE_DECISION_OUTCOME')return 'Recorded decision for this exact owner and source quotation; presentation link, not a KG edge or graph hop';
   return edge.kind.replaceAll('_',' ')+(edge.inspectionOnly?'. Recorded source-graph inspection, not original inference traversal':'');
 }
 
@@ -266,19 +303,22 @@ export function evidenceMapEdgeRoutes(edges,points){
   return routes;
 }
 
-export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,candidateLabels=[],pageLookups,formatText=value=>value,onNode,onSource,onEdge}){
-  const graph=buildEvidenceMap({trace,plan,items,task,nativeCandidates,pageLookups}),useful=usefulFactIds(graph);
+export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,candidateLabels=[],pageLookups,outcomes=null,formatText=value=>value,onNode,onSource,onEdge}){
+  ensureMapStyles();
+  const graph=buildEvidenceMap({trace,plan,items,task,nativeCandidates,candidateLabels,pageLookups,outcomes}),useful=usefulFactIds(graph);
   const display=value=>String(formatText(String(value??'')));
   host.replaceChildren();host.classList.add('evidence-map');host.dataset.testid='evidence-map';
   const toolbar=element('div',null,{class:'evidence-map-toolbar'}),legend=element('div',null,{class:'evidence-map-legend'});
-  legend.append(element('span','Source material; green is not a confidence or support score.',{'data-tone':'source'}));
+  legend.append(element('span','Support',{'data-tone':'support'}),element('span','Opposition',{'data-tone':'oppose'}),
+    element('span','Context / partial',{'data-tone':'context'}));
   const owners=new Map();
   for(const item of [...rows(nativeCandidates),...rows(items),...rows(candidateLabels)])if(typeof item?.fill==='string'&&item.id){
     const label=Number.isSafeInteger(item.rank)&&item.rank>0?'Fill #'+item.rank+' ('+display(item.fill)+')':display(item.fill);
     owners.set((item.reading_id||trace?.reading_id)+'/'+item.id,label);
   }
   const associations=node=>[...new Set(graph.paths.filter(path=>node.pathIds.includes(path.id)).map(path=>{
-    const owner=task==='redaction'?owners.get(path.candidate_or_atom_id):graph.nodes.find(n=>n.id==='fact:'+path.query_atom_id)?.shortId;
+    const owner=task==='redaction'?owners.get(path.candidate_or_atom_id)||path.candidate_or_atom_id:
+      graph.nodes.find(n=>n.id==='fact:'+path.query_atom_id)?.shortId||path.candidate_or_atom_id;
     const role=evidenceRoles([path.direction]).description;
     return owner?owner+': '+role:null;
   }).filter(Boolean))];
@@ -308,7 +348,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     element('p','Source match: a recorded fact-to-source link. A page-search match does not establish excerpt support.'),
     element('p','Candidate context: a source recorded for a candidate, with no recorded fact link. No fact arrow or extra support is implied.'));
   const inspection=element('p',null,{class:'evidence-map-note','data-testid':'evidence-map-provenance-inspection'});inspection.hidden=true;
-  toolbar.append(controls);host.append(toolbar,element('p','Arrows show recorded lookup, provenance, navigation or source connections, not necessarily entailment. Click to pin paths; empty space or Escape clears.',{class:'evidence-map-note'}),help,viewport,inspection);
+  toolbar.append(controls);host.append(toolbar,element('p','Colors show recorded roles for each fact or fill; mixed colors list their associations. Arrows show saved source connections, not necessarily entailment or graph hops.',{class:'evidence-map-note'}),help,viewport,inspection);
   const status=element('span','No path pinned.',{role:'status','aria-live':'polite'});
   Object.assign(status.style,{position:'absolute',width:'1px',height:'1px',overflow:'hidden',clipPath:'inset(50%)'});host.append(status);
   const buttons=new Map(),lines=[];
@@ -323,14 +363,14 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     for(const [edge,line]of lines){line.classList.toggle('is-muted',!!selection&&!edgeIds.has(edge.id));line.setAttribute('aria-pressed',String(pinned?.edgeId===edge.id));}
   }
   function pin(selection=null){pinned=selection;host.dataset.selection=selection?.nodeId||selection?.edgeId||(selection?'candidate':'');
-    const node=graph.nodes.find(n=>n.id===selection?.nodeId),provenance=node&&evidenceMapProvenance(node);
-    inspection.hidden=!provenance;
+    const node=graph.nodes.find(n=>n.id===selection?.nodeId),provenance=node&&evidenceMapProvenance(node),roles=node&&associations(node);
+    inspection.hidden=!provenance&&!roles?.length&&!node?.reason;
     if(provenance){
       const q=node.citation,origins=rows(node.origins).map(origin=>origin.candidateLabel||origin.candidateId);
       inspection.textContent=provenance.explanation+' Recorded candidate: '+[...new Set(origins)].join('; ')+
         (q?'. Source: '+q.document_id+' / '+q.canonical_page_id+' / span '+q.start+'-'+q.end+'. Page SHA256: '+q.page_sha256:'');
       inspection.dataset.provenanceKind=provenance.kind;
-    }else{inspection.textContent='';delete inspection.dataset.provenanceKind;}
+    }else{inspection.textContent=[...(roles||[]),node?.reason?'Recorded reason: '+node.reason:''].filter(Boolean).join('. ');delete inspection.dataset.provenanceKind;}
     status.textContent=selection?'Paths pinned. Empty space or Escape clears.':'No path pinned.';focus();}
   const preview=selection=>{if(!pinned)focus(selection);};
   const resetSelection=event=>{if(event.key==='Escape')pin();};
@@ -341,8 +381,8 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     const visible=graph.nodes.filter(node=>!compact.checked||node.type!=='fact'||useful.has(node.id)),byLayer=new Map();
     host.dataset.compact=String(compact.checked);
     for(const node of visible){if(!byLayer.has(node.layer))byLayer.set(node.layer,[]);byLayer.get(node.layer).push(node);}
-    const layers=[...byLayer.keys()].sort((a,b)=>a-b),points=new Map(),gap=352,cardWidth=220,cardHeight=104;
-    height=Math.max(360,...[...byLayer.values()].map(group=>group.length*144+72));
+    const layers=[...byLayer.keys()].sort((a,b)=>a-b),points=new Map(),gap=352,cardWidth=220,cardHeight=124;
+    height=Math.max(360,...[...byLayer.values()].map(group=>group.length*160+72));
     width=Math.max(880,(layers.length-1)*gap+cardWidth+32);
     Object.assign(canvas.style,{width:width+'px',height:height+'px'});
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','evidence-map-lines');svg.setAttribute('width',width);svg.setAttribute('height',height);canvas.append(svg);
@@ -351,7 +391,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     const arrow=document.createElementNS(svg.namespaceURI,'path');arrow.setAttribute('d','M 0 0 L 10 5 L 0 10 z');arrow.setAttribute('fill','#7b9d97');marker.append(arrow);defs.append(marker);svg.append(defs);
     for(const [column,layer]of layers.entries()){
       const group=byLayer.get(layer),x=column*gap+16;
-      const title=layer===0?'Facts':group.every(n=>n.type==='document')?'Documents':group.every(n=>n.type==='excerpt')?'Selected evidence':group.every(n=>n.type==='raw phrase')?'Source phrase':group.every(n=>n.type==='source match')?'Source matches':'Source graph';
+      const title=layer===0?'Facts':group.every(n=>n.type==='outcome')?'Recorded decisions':group.every(n=>n.type==='document')?'Documents':group.every(n=>n.type==='excerpt')?'Selected evidence':group.every(n=>n.type==='raw phrase')?'Source phrase':group.every(n=>n.type==='source match')?'Source matches':'Source graph';
       const heading=element('h3',title,{class:'evidence-map-column'});heading.style.left=x+'px';canvas.append(heading);
       group.forEach((node,index)=>{
         const y=56+(index+.5)*(height-72)/group.length-cardHeight/2;
@@ -365,14 +405,24 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
           node.type==='fact'&&!useful.has(node.id)?'No retained selected-evidence endpoint':node.type==='raw phrase'?'Exact source wording before realization; not additional support.':'';
         const roles=evidenceRoles(node.recordedDirections||(node.tones||[]).map(tone=>tone.toUpperCase()));
         const ownRoles=associations(node);
-        const roleDescription=node.type==='excerpt'?'Recorded quotation roles: '+(ownRoles.length?ownRoles.join('; '):roles.description):'';
+        const roleDescription=node.type!=='fact'?'Recorded associations: '+(ownRoles.length?ownRoles.join('; '):roles.description):'';
+        const outcomeDescription=node.outcome?node.outcome.kind==='REJECTED'?'Rejected candidate. Recorded reason: '+node.reason:
+          node.outcome.task==='redaction'?'Recorded candidate fill, not an additional acceptance or probability.':'Recorded source decision; no new assessment.':'';
         const label=display(node.label),button=element('button',null,{type:'button',class:'evidence-map-node','data-node-kind':node.type,'data-map-node':node.id,
-          'aria-label':[node.shortId||node.type,label,detail,roleDescription].filter(Boolean).join('. '),title:[label,detail,roleDescription].filter(Boolean).join('\n')});
-        if(node.tones?.length){button.dataset.tone=node.tones.length>1?'mixed':node.tones[0];button.dataset.palette=roles.palette;}
+          'aria-label':[node.shortId||node.type,label,detail,roleDescription,outcomeDescription].filter(Boolean).join('. '),title:[label,detail,roleDescription,outcomeDescription].filter(Boolean).join('\n')});
+        if(node.type!=='fact'){button.dataset.tone=node.tones?.length>1?'mixed':node.tones?.[0]||'unspecified';button.dataset.palette=roles.palette;}
         if(provenance)button.dataset.provenanceKind=provenance.kind;
-        button.append(element('small',matchLabel||node.shortId||node.type.replaceAll('_',' ')),element('span',node.type==='raw phrase'?label:brief(label)));
+        if(node.outcome){button.dataset.outcomeId=node.outcome.id;button.dataset.outcomeKind=node.outcome.kind;button.dataset.outcomeOwner=node.ownerId;}
+        button.append(element('small',matchLabel||node.shortId||(node.outcome?.kind==='REJECTED'?'Rejected candidate':node.outcome?.task==='redaction'?'Candidate fill':node.type.replaceAll('_',' '))),
+          element('span',node.type==='raw phrase'||node.type==='outcome'?label:brief(label)));
+        if(node.outcome?.kind==='REJECTED')button.append(element('small',brief(node.reason,12),{class:'evidence-map-rejection-reason'}));
+        if(ownRoles.length){
+          const badges=element('small',null,{class:'evidence-map-associations','data-testid':'evidence-map-associations'});
+          badges.textContent=ownRoles.map(role=>role.replace(/Fill #(\d+) \([^]*\): /,'Fill #$1: ')).join('; ');
+          badges.title=ownRoles.join('; ');button.append(badges);
+        }
         Object.assign(button.style,{left:x+'px',top:y+'px',width:cardWidth+'px',height:cardHeight+'px'});
-        button.onclick=()=>{pin({nodeId:node.id});if(node.citation)onSource?.(node.citation);else onNode?.(node.record||node.atom||node);};
+        button.onclick=()=>{pin({nodeId:node.id});if(node.citation)onSource?.(node.citation);else onNode?.(node.outcome||node.record||node.atom||node);};
         button.onpointerenter=()=>preview({nodeId:node.id});button.onpointerleave=()=>focus();button.onfocus=()=>preview({nodeId:node.id});button.onblur=()=>focus();
         buttons.set(node.id,button);canvas.append(button);
       });

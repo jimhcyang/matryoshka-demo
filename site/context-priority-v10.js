@@ -1,7 +1,7 @@
 // Bind the exact native before rendering; never derive a new order from the scalar.
-import {replayContextPriorityV10} from './context-priority-v10-math.js?v=20261130-polish8';
-import * as legacy from './legacy-decision-scores.js?v=20261130-polish8';
-import {bindContextPriorityWire,assertContextPriorityWire,contextPriorityWireMetadata,contextPriorityEnvelopeResource,contextPriorityWireToken,v8WireHash} from './v8-json-wire.js?v=20261130-polish8';
+import {replayContextPriorityV10} from './context-priority-v10-math.js?v=20261201-closure1';
+import * as legacy from './legacy-decision-scores.js?v=20261201-closure1';
+import {bindContextPriorityWire,assertContextPriorityWire,contextPriorityWireMetadata,contextPriorityEnvelopeResource,contextPriorityWireToken,v8WireHash} from './v8-json-wire.js?v=20261201-closure1';
 export const CONTEXT_PRIORITY_V10_VERSION='terminal-context-priority/10';
 const PRODUCER='source-human-recency-context-rank/10';
 const UNITS='TIERED_CONTEXT_PRIORITY_ORDINAL_NOT_PROBABILITY';

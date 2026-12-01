@@ -1,9 +1,9 @@
 // Presentation only. Native code-point spans and indexed PDF routes are the authority.
-import {currentPDFURL} from './local-decisions-v65.js?v=20261130-polish8';
-import pageLocators from './source-pdf-locators.js?v=20261130-polish8';
-import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js?v=20261130-polish8';
-import {exactExcerpt} from './workbench-evidence-details.js?v=20261130-polish8';
-import {renderPresentationText} from './workbench-text.js?v=20261130-polish8';
+import {currentPDFURL} from './local-decisions-v65.js?v=20261201-closure1';
+import pageLocators from './source-pdf-locators.js?v=20261201-closure1';
+import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js?v=20261201-closure1';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261201-closure1';
+import {renderPresentationText} from './workbench-text.js?v=20261201-closure1';
 
 export function sourceHighlightPlan(text, proofs, {totalWords = 120} = {}) {
   if (!Number.isSafeInteger(totalWords) || totalWords < 0) throw Error('Invalid source highlight budget');

@@ -2,7 +2,7 @@
 
 [Demo](https://matryoshka-demo.midllmat.com/) | [Deployment](https://github.com/jimhcyang/matryoshka-demo/actions/workflows/pages.yml)
 
-Explore historical intelligence through a knowledge graph and an analyst workbench. The three collections contain Central Intelligence Bulletins, Iran cables and Vietnam cables. Nine primary inputs cover Mosaic, Hypothesis and Redaction in each collection. Fourteen additional CIB redactions and a separate visiting-delegation study are also available. Select Redaction and CIB in Examples to open the additional cases.
+Explore historical intelligence through a knowledge graph and an analyst workbench. The three collections contain Iran cables, Vietnam cables and Central Intelligence Bulletins. Nine primary inputs cover Mosaic, Hypothesis and Redaction in each collection. Twelve additional CIB redactions and a separate unknown-answer delegation study are available. The three corpus redaction starters and twelve additional cases form fifteen redaction demonstrations, not fifteen confirmed recoveries. Two weaker records remain accessible through their direct links.
 
 ## Examples
 
@@ -20,7 +20,11 @@ The workbench uses one presentation: Input, Facts to look for, Facts to evidence
 
 The graph supports hierarchy and neighborhood navigation, reversible labels, source inspection, synchronized release views and source-linked Redacted Slots. Gentle motion respects reduced-motion preferences. Identity and hierarchy organization are retrospective; their geometry does not establish a claim.
 
+Graph path counts include verified source-relation edges, not interface steps. These new source-bound journeys inspect the selected evidence; they do not reconstruct an unrecorded retrieval history. Their finite catalog covers recorded seed and selected-source pages, not all corpus adjacency. Facts-to-evidence maps end with the recorded fact decision or candidate fill. Other examined options remain separate from eligible rankings, with their original failed checks; a grammar hold is not factual opposition.
+
 [Methods and case guide](https://matryoshka-demo.midllmat.com/docs/matryoshka-guide.pdf) | [Contained code snapshot](https://matryoshka-demo.midllmat.com/downloads/matryoshka-code.zip)
+
+The contained execution-code snapshot is unchanged by this presentation patch and predates its interface changes. The current web interface is the source in this repository. Saved results, candidate ranks, source policies and model digests are unchanged; the reader has a separately verified presentation version.
 
 ## Run Locally
 

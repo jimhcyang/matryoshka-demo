@@ -1,0 +1,1417 @@
+{
+  "version": "matryoshka-current-execution-registry/1",
+  "digest_contract": "shared-json-ensure-ascii-true/sha256",
+  "native_registry_digest_contract": "canonical-json-ensure-ascii-false/sha256",
+  "corpora": {
+    "cib": {
+      "corpus": "cib",
+      "resource_id": "cib_resource_623c60e1e128944377f0",
+      "graph_id": "graph_2e1f8d6c2443987c",
+      "hierarchy_id": "hierarchy_dcfb5058b0e6e571",
+      "status": "CURRENT_NATIVE_RESOURCE_EXPLICIT",
+      "identity_policy": "source_only_typed_authority",
+      "native_registry": {
+        "version": "matryoshka-current-resource-registry/1",
+        "corpus": "cib",
+        "resource_id": "cib_resource_623c60e1e128944377f0",
+        "resource_manifest": {
+          "path": "src-redaction/data/preparation_refresh/resource_releases/cib_resource_623c60e1e128944377f0/manifest.json",
+          "sha256": "2935ca10140e6f918dfeb19ac1f2ae7c80f3ac52bbe0ac25c8e9b3719816439d"
+        },
+        "handoff_manifest": {
+          "path": "source_aliasing_paper/artifacts/cross_corpus_handoffs/cib_20261117/manifest.json",
+          "sha256": "0c6b32f1f94ea9ba84753e9613f0ddb8cb6f140348a6aa1456a0217a27ddddd8"
+        },
+        "alias_id": "alias_sense_fa9fe8608add36db785f",
+        "graph_id": "graph_2e1f8d6c2443987c",
+        "hierarchy_id": "hierarchy_dcfb5058b0e6e571",
+        "extraction_contract": "cib-visibility-semantic-extraction/2.32",
+        "paths": {
+          "aliases": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f",
+          "article_lookup": "src-redaction/data/preparation_refresh/scoped_refresh/article_lookup/runs/article_lookup_309d7cf67b4f89b45515",
+          "graph": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c",
+          "hierarchy": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571",
+          "prepared": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe",
+          "semantic": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42"
+        },
+        "authority_contract": "native-reference-authority-mapping/2",
+        "files": {
+          "documents": {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/documents.jsonl",
+            "sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "bytes": 1819504,
+            "handoff_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "producer_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "role": "prepared_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "pages": {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/views/earlier/pages.jsonl",
+            "sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+            "bytes": 28259862,
+            "handoff_expected_sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "jobs": {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/extraction_jobs.jsonl",
+            "sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "bytes": 108767788,
+            "handoff_expected_sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "producer_expected_sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "role": "prepared_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "quarantine": {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/canonical_page_quarantine.jsonl",
+            "sha256": "f64818b40b5f33568a5e43cdedab5c8ef71e062a8cf6ba2516f2a1535b4747e2",
+            "bytes": 49519,
+            "handoff_expected_sha256": "f64818b40b5f33568a5e43cdedab5c8ef71e062a8cf6ba2516f2a1535b4747e2",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "entity_mentions": {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/entity_mentions.jsonl",
+            "sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "bytes": 1054010685,
+            "handoff_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "producer_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "event_mentions": {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/event_mentions.jsonl",
+            "sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "bytes": 287043317,
+            "handoff_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "producer_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "claim_mentions": {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/claim_mentions.jsonl",
+            "sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "bytes": 469923835,
+            "handoff_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "producer_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "relation_evidence": {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/relation_evidence.jsonl",
+            "sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "bytes": 1537720631,
+            "handoff_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "producer_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "canonical_entities": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/canonical_entities.jsonl",
+            "sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "bytes": 60636457,
+            "handoff_expected_sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "producer_expected_sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "mention_assignments": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/mention_assignments.jsonl",
+            "sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "bytes": 974363742,
+            "handoff_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "producer_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "reference_routes": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/reference_routes.jsonl",
+            "sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "bytes": 2223440,
+            "handoff_expected_sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "producer_expected_sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "contextual_source_contexts": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/contextual_source_contexts.jsonl",
+            "sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "bytes": 5089226,
+            "handoff_expected_sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "producer_expected_sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "accepted_alias_edges": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/accepted_alias_edges.jsonl",
+            "sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "bytes": 7644602,
+            "handoff_expected_sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "producer_expected_sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "candidate_decisions": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/candidate_decisions.jsonl",
+            "sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "bytes": 8448616,
+            "handoff_expected_sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "producer_expected_sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "projection_holds": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/projection_holds.jsonl",
+            "sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "bytes": 7275,
+            "handoff_expected_sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "producer_expected_sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "withheld_source_contexts": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/withheld_source_contexts.jsonl",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0,
+            "handoff_expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "producer_expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "identity_provenance": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/identity_provenance.jsonl",
+            "sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "bytes": 19486348,
+            "handoff_expected_sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "producer_expected_sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          "semantic_nodes": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_nodes.jsonl",
+            "sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+            "bytes": 289251750,
+            "handoff_expected_sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "semantic_edge_evidence": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_edge_evidence.jsonl",
+            "sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+            "bytes": 194944621,
+            "handoff_expected_sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "topology_edges": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/topology_edges.jsonl",
+            "sha256": "ecf8a6ec756b3ac4e92b30d60926ef1925080ab94b551c7556704fd23da8c681",
+            "bytes": 345762258,
+            "handoff_expected_sha256": "ecf8a6ec756b3ac4e92b30d60926ef1925080ab94b551c7556704fd23da8c681",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "memberships": {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/node_assignments.jsonl",
+            "sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+            "bytes": 156824995,
+            "handoff_expected_sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          "source_quarantine_policy": {
+            "path": "matryoshka_redaction/data/preflight_v3/source/quarantine_policy.json",
+            "sha256": "6f544d902426ac92bb83756938d7a2279150ae1fcd6da4319cac42042502418c",
+            "verification": "consumer_conservative_guard_same_source_hashes_not_producer_clearance"
+          }
+        },
+        "artifact_inventory": [
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/documents.jsonl",
+            "sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "bytes": 1819504,
+            "handoff_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "producer_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+            "role": "prepared_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/canonical_pages.jsonl",
+            "sha256": "f1d2df4f2ba0596cb9b4ad2011813716616ddb0d3101b46e3da8d2d619b3cacb",
+            "bytes": 71955517,
+            "handoff_expected_sha256": "f1d2df4f2ba0596cb9b4ad2011813716616ddb0d3101b46e3da8d2d619b3cacb",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/extraction_jobs.jsonl",
+            "sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "bytes": 108767788,
+            "handoff_expected_sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "producer_expected_sha256": "c94842a2e2d04aaf0b46655deee5e692647f174af1adc32a811eb88674e79c98",
+            "role": "prepared_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/canonical_page_quarantine.jsonl",
+            "sha256": "f64818b40b5f33568a5e43cdedab5c8ef71e062a8cf6ba2516f2a1535b4747e2",
+            "bytes": 49519,
+            "handoff_expected_sha256": "f64818b40b5f33568a5e43cdedab5c8ef71e062a8cf6ba2516f2a1535b4747e2",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/redaction_slots.jsonl",
+            "sha256": "cc92d484155bb0071d8caa658dbbd43c5f9df32e8d48873becaa912727827144",
+            "bytes": 106264629,
+            "handoff_expected_sha256": "cc92d484155bb0071d8caa658dbbd43c5f9df32e8d48873becaa912727827144",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/logical_redaction_regions.jsonl",
+            "sha256": "2b5f2db9a8ce983c0270f1e7e0ca923626deda167d12d35333e72e8d7a806982",
+            "bytes": 23911115,
+            "handoff_expected_sha256": "2b5f2db9a8ce983c0270f1e7e0ca923626deda167d12d35333e72e8d7a806982",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/refresh_manifest.json",
+            "sha256": "8a8f2a731d67469e52bb52ab570b8d090a30edb7a48e71861501140b4e4aee75",
+            "bytes": 545265,
+            "handoff_expected_sha256": "8a8f2a731d67469e52bb52ab570b8d090a30edb7a48e71861501140b4e4aee75",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/refresh_summary.json",
+            "sha256": "44096d845406f547ef3c1c4ea93bb6460557936aee584a91e96f38b0af8a0d42",
+            "bytes": 8372,
+            "handoff_expected_sha256": "44096d845406f547ef3c1c4ea93bb6460557936aee584a91e96f38b0af8a0d42",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/views/earlier/pages.jsonl",
+            "sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+            "bytes": 28259862,
+            "handoff_expected_sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/views/later/pages.jsonl",
+            "sha256": "814f110a7c8e4026fa4db0eb49d079c472dbeda9a6cc4ff0f1c588198b9bd8fb",
+            "bytes": 35967506,
+            "handoff_expected_sha256": "814f110a7c8e4026fa4db0eb49d079c472dbeda9a6cc4ff0f1c588198b9bd8fb",
+            "producer_expected_sha256": null,
+            "role": "prepared_source",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/summary.json",
+            "sha256": "f9275f13bae46fdaf73cde3319ae31ad248f90f325daae56abc92b770b4ccf75",
+            "bytes": 4061,
+            "handoff_expected_sha256": "f9275f13bae46fdaf73cde3319ae31ad248f90f325daae56abc92b770b4ccf75",
+            "producer_expected_sha256": null,
+            "role": "extraction_contract",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/run_manifest.json",
+            "sha256": "d42fad62fbe9bf936d0e2453785ef81e50778f6817bf58c8e0e86ddd62ad0ba8",
+            "bytes": 1625,
+            "handoff_expected_sha256": "d42fad62fbe9bf936d0e2453785ef81e50778f6817bf58c8e0e86ddd62ad0ba8",
+            "producer_expected_sha256": null,
+            "role": "extraction_contract",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/entity_mentions.jsonl",
+            "sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "bytes": 1054010685,
+            "handoff_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "producer_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/event_mentions.jsonl",
+            "sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "bytes": 287043317,
+            "handoff_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "producer_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/claim_mentions.jsonl",
+            "sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "bytes": 469923835,
+            "handoff_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "producer_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/relation_evidence.jsonl",
+            "sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "bytes": 1537720631,
+            "handoff_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "producer_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+            "role": "extraction_ledger",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/accepted_alias_edges.jsonl",
+            "sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "bytes": 7644602,
+            "handoff_expected_sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "producer_expected_sha256": "2fa3096907f333ee91d9b05715b98bdd8b042fbb64d829f59734eae48732bbcd",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/association_projection_audit.json",
+            "sha256": "a77d198eaaf6a10a7d6e2db8b99b6c218c49bc762927741bea046e703ba6affe",
+            "bytes": 8747,
+            "handoff_expected_sha256": "a77d198eaaf6a10a7d6e2db8b99b6c218c49bc762927741bea046e703ba6affe",
+            "producer_expected_sha256": "a77d198eaaf6a10a7d6e2db8b99b6c218c49bc762927741bea046e703ba6affe",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/candidate_decisions.jsonl",
+            "sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "bytes": 8448616,
+            "handoff_expected_sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "producer_expected_sha256": "56349a30e4f0febf6c2f2412d6b1b6fc2b2170368c33b56dfbbe02f33e1affe4",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/canonical_entities.jsonl",
+            "sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "bytes": 60636457,
+            "handoff_expected_sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "producer_expected_sha256": "2077fc65b3b829e2622ae177f49625b618499e952d671c5b31fe492c76660b8c",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/contextual_source_contexts.jsonl",
+            "sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "bytes": 5089226,
+            "handoff_expected_sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "producer_expected_sha256": "a3c941ea4b9c905a086fe37e4dde8fbd74a68abac035b5ac8a9a1418e0ebcb02",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/entity_associations.jsonl",
+            "sha256": "31dbeae4cdb6c10e353241f3cf7e2b56a5a4b014cfd03b033442b2af58a783ea",
+            "bytes": 630328,
+            "handoff_expected_sha256": "31dbeae4cdb6c10e353241f3cf7e2b56a5a4b014cfd03b033442b2af58a783ea",
+            "producer_expected_sha256": "31dbeae4cdb6c10e353241f3cf7e2b56a5a4b014cfd03b033442b2af58a783ea",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/guard_diagnostics.jsonl",
+            "sha256": "f2b85e69b4253f056050a0b67520e1741f21143cba1928458c07e16c48407006",
+            "bytes": 10541451,
+            "handoff_expected_sha256": "f2b85e69b4253f056050a0b67520e1741f21143cba1928458c07e16c48407006",
+            "producer_expected_sha256": "f2b85e69b4253f056050a0b67520e1741f21143cba1928458c07e16c48407006",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/guarded_plan.json",
+            "sha256": "d2c8c1ec851aaba6da01687581e81fe142acf4a02daf089f681807c7b83b470e",
+            "bytes": 47271076,
+            "handoff_expected_sha256": "d2c8c1ec851aaba6da01687581e81fe142acf4a02daf089f681807c7b83b470e",
+            "producer_expected_sha256": "d2c8c1ec851aaba6da01687581e81fe142acf4a02daf089f681807c7b83b470e",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/identity_provenance.jsonl",
+            "sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "bytes": 19486348,
+            "handoff_expected_sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "producer_expected_sha256": "986a9df51933f17b0a576eae50c06741ff038f364d13dd7a2e35e66ce6d4b5ec",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/invariant_audit.json",
+            "sha256": "d8105772bb0ae952173a65ab9f8e4b9b3abdd108c1fa4f15a2ff7e80f76cc228",
+            "bytes": 401,
+            "handoff_expected_sha256": "d8105772bb0ae952173a65ab9f8e4b9b3abdd108c1fa4f15a2ff7e80f76cc228",
+            "producer_expected_sha256": "d8105772bb0ae952173a65ab9f8e4b9b3abdd108c1fa4f15a2ff7e80f76cc228",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/mention_assignments.jsonl",
+            "sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "bytes": 974363742,
+            "handoff_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "producer_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/projection_holds.jsonl",
+            "sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "bytes": 7275,
+            "handoff_expected_sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "producer_expected_sha256": "34fd09a206c7e2269762dd4a735b4976360f211c1e5183f195f126ce30eff19d",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/reconciliation_plan.json",
+            "sha256": "0728dc8c1cabef04e37b713ab480903e01f4651c7bd9146697003a0143bad714",
+            "bytes": 2031898,
+            "handoff_expected_sha256": "0728dc8c1cabef04e37b713ab480903e01f4651c7bd9146697003a0143bad714",
+            "producer_expected_sha256": "0728dc8c1cabef04e37b713ab480903e01f4651c7bd9146697003a0143bad714",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/reference_routes.jsonl",
+            "sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "bytes": 2223440,
+            "handoff_expected_sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "producer_expected_sha256": "631ecfc9611a696341b1400dff9fe4a889b3b582322fa886e6593684004c918c",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/source_occurrence_repairs.json",
+            "sha256": "6e1623f5098a6aa4de72e0a6a5a89ed3769bdd72e330c9cce831a41cb901a267",
+            "bytes": 857822,
+            "handoff_expected_sha256": "6e1623f5098a6aa4de72e0a6a5a89ed3769bdd72e330c9cce831a41cb901a267",
+            "producer_expected_sha256": "6e1623f5098a6aa4de72e0a6a5a89ed3769bdd72e330c9cce831a41cb901a267",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/source_scope_corrections.json",
+            "sha256": "37b313760b7435f8822793db4cffbd656745462f286861f5ba9c9c7a61c0b160",
+            "bytes": 526566,
+            "handoff_expected_sha256": "37b313760b7435f8822793db4cffbd656745462f286861f5ba9c9c7a61c0b160",
+            "producer_expected_sha256": "37b313760b7435f8822793db4cffbd656745462f286861f5ba9c9c7a61c0b160",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/source_sense_repairs.json",
+            "sha256": "75323ada3b8755397583756c8649b3e64aa80c22884cf95bff12e49f85e1c14c",
+            "bytes": 70640,
+            "handoff_expected_sha256": "75323ada3b8755397583756c8649b3e64aa80c22884cf95bff12e49f85e1c14c",
+            "producer_expected_sha256": "75323ada3b8755397583756c8649b3e64aa80c22884cf95bff12e49f85e1c14c",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/summary.json",
+            "sha256": "eb6d192c7121f8c08a39b925c4131c532ec7518a0791a5cb5a4b785d2caf3af4",
+            "bytes": 4610898,
+            "handoff_expected_sha256": "eb6d192c7121f8c08a39b925c4131c532ec7518a0791a5cb5a4b785d2caf3af4",
+            "producer_expected_sha256": "eb6d192c7121f8c08a39b925c4131c532ec7518a0791a5cb5a4b785d2caf3af4",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/surface_profiles.jsonl",
+            "sha256": "cfca0db08463434cc97c2256866304b184b7bf9d5f33e2a476a6aca685d56e14",
+            "bytes": 251032817,
+            "handoff_expected_sha256": "cfca0db08463434cc97c2256866304b184b7bf9d5f33e2a476a6aca685d56e14",
+            "producer_expected_sha256": "cfca0db08463434cc97c2256866304b184b7bf9d5f33e2a476a6aca685d56e14",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/withheld_source_contexts.jsonl",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0,
+            "handoff_expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "producer_expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "role": "native_alias_authority",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/earlier/edges.jsonl",
+            "sha256": "0b385f4c62b237f58d505115bfef9f78e25291f225925841b9a83b2458ba4cbe",
+            "bytes": 18091702,
+            "handoff_expected_sha256": "0b385f4c62b237f58d505115bfef9f78e25291f225925841b9a83b2458ba4cbe",
+            "producer_expected_sha256": "0b385f4c62b237f58d505115bfef9f78e25291f225925841b9a83b2458ba4cbe",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/earlier/nodes.jsonl",
+            "sha256": "d3432eed1b817451922337422f57f4af283f3b42ce9a5db47ec0aac4e862ce3f",
+            "bytes": 24268852,
+            "handoff_expected_sha256": "d3432eed1b817451922337422f57f4af283f3b42ce9a5db47ec0aac4e862ce3f",
+            "producer_expected_sha256": "d3432eed1b817451922337422f57f4af283f3b42ce9a5db47ec0aac4e862ce3f",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/later/edges.jsonl",
+            "sha256": "8e88811342538cae76080bafb503e34fc8e4f5a24c5fd9ff043b4da6ff5f98fb",
+            "bytes": 22467578,
+            "handoff_expected_sha256": "8e88811342538cae76080bafb503e34fc8e4f5a24c5fd9ff043b4da6ff5f98fb",
+            "producer_expected_sha256": "8e88811342538cae76080bafb503e34fc8e4f5a24c5fd9ff043b4da6ff5f98fb",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/later/nodes.jsonl",
+            "sha256": "e42ae26256f644f5ecc8df259739f96f92416efc50aa471864726665964a8654",
+            "bytes": 40191236,
+            "handoff_expected_sha256": "e42ae26256f644f5ecc8df259739f96f92416efc50aa471864726665964a8654",
+            "producer_expected_sha256": "e42ae26256f644f5ecc8df259739f96f92416efc50aa471864726665964a8654",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/unified/edges.jsonl",
+            "sha256": "6300b84a83c1d396eb7e57f982198b4a09c6371fe08957c4000e9b4f1188da9d",
+            "bytes": 22518100,
+            "handoff_expected_sha256": "6300b84a83c1d396eb7e57f982198b4a09c6371fe08957c4000e9b4f1188da9d",
+            "producer_expected_sha256": "6300b84a83c1d396eb7e57f982198b4a09c6371fe08957c4000e9b4f1188da9d",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/graph/unified/nodes.jsonl",
+            "sha256": "90ec07ade34f270c00d1bf85df5252324dcc4a50c23cb5f4475348e7883c7452",
+            "bytes": 56343946,
+            "handoff_expected_sha256": "90ec07ade34f270c00d1bf85df5252324dcc4a50c23cb5f4475348e7883c7452",
+            "producer_expected_sha256": "90ec07ade34f270c00d1bf85df5252324dcc4a50c23cb5f4475348e7883c7452",
+            "role": "graph_source",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_nodes.jsonl",
+            "sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+            "bytes": 289251750,
+            "handoff_expected_sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_edge_evidence.jsonl",
+            "sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+            "bytes": 194944621,
+            "handoff_expected_sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/topology_edges.jsonl",
+            "sha256": "ecf8a6ec756b3ac4e92b30d60926ef1925080ab94b551c7556704fd23da8c681",
+            "bytes": 345762258,
+            "handoff_expected_sha256": "ecf8a6ec756b3ac4e92b30d60926ef1925080ab94b551c7556704fd23da8c681",
+            "producer_expected_sha256": null,
+            "role": "graph_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/node_assignments.jsonl",
+            "sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+            "bytes": 156824995,
+            "handoff_expected_sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/communities.jsonl",
+            "sha256": "a4ddea3f3f99289ceb967b5dbf3c3d1fe73f54366accea0e11a29ac9846592fb",
+            "bytes": 3213735,
+            "handoff_expected_sha256": "a4ddea3f3f99289ceb967b5dbf3c3d1fe73f54366accea0e11a29ac9846592fb",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/community_edges.jsonl",
+            "sha256": "89aa90eb00d6aba2e8e24a84ec751ff0d4297bb3da852be512fa98e8d55b974c",
+            "bytes": 25541542,
+            "handoff_expected_sha256": "89aa90eb00d6aba2e8e24a84ec751ff0d4297bb3da852be512fa98e8d55b974c",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/themes.jsonl",
+            "sha256": "bb228614cb871f231994d5b1d4b6759fa4ac9c134b7a2b726159d7fc7e6f65c7",
+            "bytes": 104120,
+            "handoff_expected_sha256": "bb228614cb871f231994d5b1d4b6759fa4ac9c134b7a2b726159d7fc7e6f65c7",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/theme_edges.jsonl",
+            "sha256": "76e6dae3eb857dc1f5055be7f67365d05e77f593d2cc8c53d5f39b4fccaf772e",
+            "bytes": 757458,
+            "handoff_expected_sha256": "76e6dae3eb857dc1f5055be7f67365d05e77f593d2cc8c53d5f39b4fccaf772e",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/domains.jsonl",
+            "sha256": "ca6fd6e0bad3db1c33bec29bc889f7312b0dc8c94048e811d2b5b238ddb7b10d",
+            "bytes": 51058,
+            "handoff_expected_sha256": "ca6fd6e0bad3db1c33bec29bc889f7312b0dc8c94048e811d2b5b238ddb7b10d",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/domain_edges.jsonl",
+            "sha256": "cb968a8e761ecf74ab84223dca5b5d38527ac018183053982a4b75d7dbb0c621",
+            "bytes": 27605,
+            "handoff_expected_sha256": "cb968a8e761ecf74ab84223dca5b5d38527ac018183053982a4b75d7dbb0c621",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/association_edges.jsonl",
+            "sha256": "0e739fab698689f77893140a1fe47398b5aad7ae2d54893f99befadf7b934d35",
+            "bytes": 222663,
+            "handoff_expected_sha256": "0e739fab698689f77893140a1fe47398b5aad7ae2d54893f99befadf7b934d35",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/grounded_coevidence_edges.jsonl",
+            "sha256": "902c186b9ccac0e1a4bde5b9d036f415e1e4e0ada0f79859335665f4957446ac",
+            "bytes": 242835792,
+            "handoff_expected_sha256": "902c186b9ccac0e1a4bde5b9d036f415e1e4e0ada0f79859335665f4957446ac",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_earlier",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/later/semantic_nodes.jsonl",
+            "sha256": "5a5a12a2f6ba8731409fca42efdc4456f7245a5224057dcdf6ff3fc688178663",
+            "bytes": 398725181,
+            "handoff_expected_sha256": "5a5a12a2f6ba8731409fca42efdc4456f7245a5224057dcdf6ff3fc688178663",
+            "producer_expected_sha256": null,
+            "role": "graph_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/later/semantic_edge_evidence.jsonl",
+            "sha256": "6b19c3845e918d698ebe47827a432d96d71ba5e118308adc72ff94198f369973",
+            "bytes": 274512230,
+            "handoff_expected_sha256": "6b19c3845e918d698ebe47827a432d96d71ba5e118308adc72ff94198f369973",
+            "producer_expected_sha256": null,
+            "role": "graph_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/later/topology_edges.jsonl",
+            "sha256": "1261706934c9c49452ff95b7b4c672693252a0daf94e22ebb8097df074032dfa",
+            "bytes": 480112203,
+            "handoff_expected_sha256": "1261706934c9c49452ff95b7b4c672693252a0daf94e22ebb8097df074032dfa",
+            "producer_expected_sha256": null,
+            "role": "graph_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/node_assignments.jsonl",
+            "sha256": "ddc64b9a167b672a0e12a5abfe8b3beabb1633f8334e46a4e15cf59d64633a5a",
+            "bytes": 216108861,
+            "handoff_expected_sha256": "ddc64b9a167b672a0e12a5abfe8b3beabb1633f8334e46a4e15cf59d64633a5a",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/communities.jsonl",
+            "sha256": "9a20ade53aa8fe0fcbdd09f0b5dce094d66c13dc7101473c2b179589ac34b2db",
+            "bytes": 4062819,
+            "handoff_expected_sha256": "9a20ade53aa8fe0fcbdd09f0b5dce094d66c13dc7101473c2b179589ac34b2db",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/community_edges.jsonl",
+            "sha256": "3d8b67985c572f7f5e648ca034bf158538499f6c868d8d4a65b27bd14cb91315",
+            "bytes": 34117698,
+            "handoff_expected_sha256": "3d8b67985c572f7f5e648ca034bf158538499f6c868d8d4a65b27bd14cb91315",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/themes.jsonl",
+            "sha256": "4869772a47dceb369806dcff2f4f36220c942ca955ad37bb88f62c591450be39",
+            "bytes": 119311,
+            "handoff_expected_sha256": "4869772a47dceb369806dcff2f4f36220c942ca955ad37bb88f62c591450be39",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/theme_edges.jsonl",
+            "sha256": "e651e51292f6fdecb6a7cdcba42d908faf32d68c4e907fec60ad988edb411ce5",
+            "bytes": 780824,
+            "handoff_expected_sha256": "e651e51292f6fdecb6a7cdcba42d908faf32d68c4e907fec60ad988edb411ce5",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/domains.jsonl",
+            "sha256": "8567da63df3c7af49a0d29b969153dd7b5e384ef8981b4deeb11fc36cb4c15b1",
+            "bytes": 63971,
+            "handoff_expected_sha256": "8567da63df3c7af49a0d29b969153dd7b5e384ef8981b4deeb11fc36cb4c15b1",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/domain_edges.jsonl",
+            "sha256": "df8266ef492b03dfb7397a7adaab689443bc2b7f4a3b5447c4b95070b0417d40",
+            "bytes": 27583,
+            "handoff_expected_sha256": "df8266ef492b03dfb7397a7adaab689443bc2b7f4a3b5447c4b95070b0417d40",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/association_edges.jsonl",
+            "sha256": "d06ef5aa12c463f8c77487263fd226532ec653a4e2b17ee157895da198ba721e",
+            "bytes": 317732,
+            "handoff_expected_sha256": "d06ef5aa12c463f8c77487263fd226532ec653a4e2b17ee157895da198ba721e",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/later/grounded_coevidence_edges.jsonl",
+            "sha256": "7a9b0b836fa68956b59c939593afd69b45e5d41766d9960774c81c386ead300c",
+            "bytes": 339747574,
+            "handoff_expected_sha256": "7a9b0b836fa68956b59c939593afd69b45e5d41766d9960774c81c386ead300c",
+            "producer_expected_sha256": null,
+            "role": "hierarchy_later",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/scoped_refresh/article_lookup/runs/article_lookup_309d7cf67b4f89b45515/article_pairs.json",
+            "sha256": "5633598075169037554a5e1eb7d2117fddca5cba45c2119b987455830c651026",
+            "bytes": 2701978,
+            "handoff_expected_sha256": "5633598075169037554a5e1eb7d2117fddca5cba45c2119b987455830c651026",
+            "producer_expected_sha256": null,
+            "role": "discovery_not_identity",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/scoped_refresh/article_lookup/runs/article_lookup_309d7cf67b4f89b45515/lookup.json.gz",
+            "sha256": "349459a201cd7119dc0de595d52999af7b7284406f7aa270502fe9ebf0ea98f4",
+            "bytes": 15919895,
+            "handoff_expected_sha256": "349459a201cd7119dc0de595d52999af7b7284406f7aa270502fe9ebf0ea98f4",
+            "producer_expected_sha256": null,
+            "role": "discovery_not_identity",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src/demo/iran_site_visit/web/data/cib_refresh_lean_2e1f8d6c2443987c_dcfb5058b0e6e571_comparison.json",
+            "sha256": "71d90ad3f273929d8f261e63b0edb6b84fe6b6943c9c82f6cc913b693b3220b0",
+            "bytes": 10492582,
+            "handoff_expected_sha256": "71d90ad3f273929d8f261e63b0edb6b84fe6b6943c9c82f6cc913b693b3220b0",
+            "producer_expected_sha256": null,
+            "role": "browser_bootstrap",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          },
+          {
+            "path": "src/demo/iran_site_visit/web/data/cib_refresh_lean_2e1f8d6c2443987c_dcfb5058b0e6e571_search.json",
+            "sha256": "c9ee135c7bc1d17b25b41acf92ea0d2d6c47e3824ffa15588617f02c04d1a58f",
+            "bytes": 1337,
+            "handoff_expected_sha256": "c9ee135c7bc1d17b25b41acf92ea0d2d6c47e3824ffa15588617f02c04d1a58f",
+            "producer_expected_sha256": null,
+            "role": "browser_bootstrap",
+            "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+          }
+        ],
+        "producer_proofs": [
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/summary.json",
+            "sha256": "eb6d192c7121f8c08a39b925c4131c532ec7518a0791a5cb5a4b785d2caf3af4",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/summary.json",
+            "sha256": "ddf77c68e791efcb8b34890f2be95829d43160620cef47789bbe21a33a03364d",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/summary.json",
+            "sha256": "291049e4ea2b5cb287bb12800e765b58049cc59f1f36c7b9fc142e25231a4d9e",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/run_manifest.json",
+            "sha256": "25e3abdbc882b556722bb39ce230a344a2bc184caf0845dec67e6f56c5574701",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/lean_refresh/workflows/scoped_cib_df969045b046558f0347/status.json",
+            "sha256": "7749596d2bb605895c4152fb4ba22bc941b3befedbeb308328e5aa1ea801f9c6",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/lean_refresh/workflows/scoped_cib_df969045b046558f0347/publication.json",
+            "sha256": "f9a4588e8abaae3e2f5bd90fbe771f194e6de6a8f46e3749d8e81dfbbcb24659",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/scoped_refresh/article_lookup/runs/article_lookup_309d7cf67b4f89b45515/summary.json",
+            "sha256": "367d0643f105dfa16451b1186a9a856c31331ef7587ac05b740c8c58dc23e9e9",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/resource_releases/producer_snapshots/caf4f63138cbce8c03c75c0a895c5a8618a289677ffce3c7ed203125bbc992b6/cib_alias_resource.py",
+            "sha256": "caf4f63138cbce8c03c75c0a895c5a8618a289677ffce3c7ed203125bbc992b6",
+            "verification": "producer_declared_bytes_reverified"
+          },
+          {
+            "path": "src-redaction/data/preparation_refresh/resource_releases/producer_snapshots/a866b18af892108b35d098a92b8eceb842b3bffee2732edffab102e487f0d13f/release.py",
+            "sha256": "a866b18af892108b35d098a92b8eceb842b3bffee2732edffab102e487f0d13f",
+            "verification": "producer_declared_bytes_reverified"
+          }
+        ],
+        "evidence_policy": "paired_earlier_strict_prior_whole_origin_quarantine",
+        "incumbent_registry_ref": {
+          "path": "src-demo-day/data/bindings.json",
+          "sha256": "7a9eed56c321b06097fca8ba10c66ca05998930d0f6bc374d5b8d1949d2d5724"
+        },
+        "incumbent_corpora": {
+          "iran": {
+            "status": "INCUMBENT_NOT_MIGRATED",
+            "binding": {
+              "corpus": "iran",
+              "evidence_policy": "confidential_only",
+              "graph_id": "graph_d56668bc40bce616",
+              "hierarchy_id": "hierarchy_abd502047c8824ae",
+              "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+              "identity_policy": "existing_retrospective_aliases",
+              "retrospective_identities_and_hierarchy": true,
+              "files": {
+                "documents": {
+                  "path": "src-redaction/data/corpora/iran/prepared/documents.jsonl",
+                  "sha256": "42dee28e06ab367d4f1e6c6e0b99e60c0ab2756f5ae6ad8a03cbc244b242e148"
+                },
+                "pages": {
+                  "path": "src-redaction/data/corpora/iran/prepared/source_segments.jsonl",
+                  "sha256": "fe71e4a04bb46f306c641833ba44a803e1a9c6e98b5f68b45e6b96f449f9d27e"
+                },
+                "graph": {
+                  "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/summary.json",
+                  "sha256": "a7fce60f33d14f7b2d81ce2426b50cc1cac5d43c6154e296a4a817c397594661"
+                },
+                "nodes": {
+                  "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_nodes.jsonl",
+                  "sha256": "a6011a4076459d5cb8ff770efe3d193f0e7b591839ab63157a1f2472f8ba8273"
+                },
+                "edges": {
+                  "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_edge_evidence.jsonl",
+                  "sha256": "3361f3920c43b2a9d8c33738b87e7c8792001d62f6ea8b1bac6bfe145bf008a0"
+                },
+                "hierarchy": {
+                  "path": "src-redaction/data/corpora/iran/classification_hierarchy/runs/hierarchy_abd502047c8824ae/views/earlier/node_assignments.jsonl",
+                  "sha256": "2c4f2055925a53900191e0d138c572c0d4dbeb3bc59892e677d7d448b7e3ecba"
+                },
+                "assignments": {
+                  "path": "src-redaction/data/corpora/iran/aliases/runs/alias_701787058e18df17/mention_assignments.jsonl",
+                  "sha256": "94bac1bf4cc0a857869d614bdf25ad4b9968a8f34063be5b5af9431a4d263d9b"
+                },
+                "entities": {
+                  "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/entity_mentions.jsonl",
+                  "sha256": "1e805eb8b889aaa9f98ee65482c047816773d07f7e2e09f56cc4e23eb30cc133"
+                },
+                "events": {
+                  "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/event_mentions.jsonl",
+                  "sha256": "150391d884556c1f7c0e8a8f516be55a3a907f4099dcbd4723d1c88ed7de4e64"
+                },
+                "claims": {
+                  "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/claim_mentions.jsonl",
+                  "sha256": "4c71eb18e90ac090f0132848ed24fc1742f2ff7ac8b5665e4b089710017c8603"
+                },
+                "relations": {
+                  "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/relation_evidence.jsonl",
+                  "sha256": "59a3be9bb3d77144b561b9e67492f965da93d676c2c4797d12e9532a3bd7cc7a"
+                },
+                "projection": {
+                  "path": "src-redaction/data/corpora/iran/classification_projection/runs/classification_projection_c8fe7c19d135ca7d/summary.json",
+                  "sha256": "47d4aa717075fd91c07008ff69dece98527f841819f5f9835ca0783866a64eae"
+                }
+              }
+            }
+          },
+          "vietnam": {
+            "status": "INCUMBENT_NOT_MIGRATED",
+            "binding": {
+              "corpus": "vietnam",
+              "evidence_policy": "confidential_only",
+              "graph_id": "graph_bd607c32ec72d106",
+              "hierarchy_id": "hierarchy_e6a24847b24e7cb1",
+              "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+              "identity_policy": "existing_retrospective_aliases",
+              "retrospective_identities_and_hierarchy": true,
+              "files": {
+                "documents": {
+                  "path": "src-redaction/data/corpora/vietnam/prepared/documents.jsonl",
+                  "sha256": "5faca21fd37f0e3fd82743407973cb0f458cdc04a0460cb5f2f6d7c5cb495da5"
+                },
+                "pages": {
+                  "path": "src-redaction/data/corpora/vietnam/prepared/source_segments.jsonl",
+                  "sha256": "cb20cdf52b2ef302332f5f9aa8f26f21eefb6c6bdbbb47e685f4e8d9241e20a0"
+                },
+                "graph": {
+                  "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/summary.json",
+                  "sha256": "f87d491aa59ea2d20fe6a41b8cdbc1f3f307690a5c35e78295abccaa00e87422"
+                },
+                "nodes": {
+                  "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_nodes.jsonl",
+                  "sha256": "00b2c5d123203120df37964373e00e917459941d937e11ca48318191f4bc77ec"
+                },
+                "edges": {
+                  "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_edge_evidence.jsonl",
+                  "sha256": "35e98ce0ecf7a9f63e2eb310c27b6b61d73038dcae666655db65533a489086fb"
+                },
+                "hierarchy": {
+                  "path": "src-redaction/data/corpora/vietnam/classification_hierarchy/runs/hierarchy_e6a24847b24e7cb1/views/earlier/node_assignments.jsonl",
+                  "sha256": "33036560822bbc6815945990c1d42cfac6f7520b969c4f7016aed2d2ee069a79"
+                },
+                "assignments": {
+                  "path": "src-redaction/data/corpora/vietnam/aliases/runs/alias_54f97ff38e8342b3/mention_assignments.jsonl",
+                  "sha256": "1b67be9e433e83c03828299c5d64740959f19940c911c2e43109d17f65e0abc7"
+                },
+                "entities": {
+                  "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/entity_mentions.jsonl",
+                  "sha256": "661f3fbe803edf47470ef2fa1a4b523183d785e56c46e011632f56c4c751d193"
+                },
+                "events": {
+                  "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/event_mentions.jsonl",
+                  "sha256": "aba67e805927a3f54f7f5bf66415f177d0c66682a0d50fba7db5413aa16801ed"
+                },
+                "claims": {
+                  "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/claim_mentions.jsonl",
+                  "sha256": "543fd17f10547857f8f11d2913d171226085aefa241555165a2c67e6db6a8b67"
+                },
+                "relations": {
+                  "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/relation_evidence.jsonl",
+                  "sha256": "54d3b99384c634fcb64d3ae6f08a62289e3923e493b7626da542cc3de9a1cf55"
+                },
+                "projection": {
+                  "path": "src-redaction/data/corpora/vietnam/classification_projection/runs/classification_projection_8b62563d6f69e384/summary.json",
+                  "sha256": "230fc728000955a72458a088d5c50d03502542bc64d348f4d2a62c439b3fc656"
+                }
+              }
+            }
+          }
+        },
+        "ancestor_hashes_replayed": false,
+        "publication_shards_replayed": false,
+        "independent_identity_accuracy_established": false,
+        "retrospective_identities_and_hierarchy": true,
+        "benchmark_authorized": false,
+        "consumer_execution_accepted": false,
+        "limitations": [
+          "Pinned observations are not producer output commitments unless explicitly labelled.",
+          "No cold rebuild, ancestor opinion replay, task evaluation or identity-accuracy claim.",
+          "Iran/Vietnam successors are not adopted by this CIB migration."
+        ],
+        "api_calls": 0,
+        "registry_digest": "db09a0bd26047428e9350b578c71967096e8bb531919e3ca2c2816e5e5f976dc"
+      },
+      "native_registry_digest": "db09a0bd26047428e9350b578c71967096e8bb531919e3ca2c2816e5e5f976dc",
+      "files": {
+        "documents": {
+          "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/documents.jsonl",
+          "sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+          "bytes": 1819504,
+          "handoff_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+          "producer_expected_sha256": "4edd301029ccc2cd9d8563d4f5affc21894ccb6e05cfc4c3fbfa9679ced726bf",
+          "role": "prepared_source",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "pages": {
+          "path": "src-redaction/data/preparation_refresh/runs/preparation_74af77d5f2b9a925c4fe/views/earlier/pages.jsonl",
+          "sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+          "bytes": 28259862,
+          "handoff_expected_sha256": "b5832148ca764554d99c43f92397227129ca6aeaef04f7535707ed966b5259bb",
+          "producer_expected_sha256": null,
+          "role": "prepared_source",
+          "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+        },
+        "nodes": {
+          "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_nodes.jsonl",
+          "sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+          "bytes": 289251750,
+          "handoff_expected_sha256": "e4e51d0e2a9d99a7d21075e10426ed188d36ebe2b35600a4be20d8e7faf5e2aa",
+          "producer_expected_sha256": null,
+          "role": "graph_earlier",
+          "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+        },
+        "edges": {
+          "path": "src-redaction/data/preparation_refresh/source_sense_refresh/graph/runs/graph_2e1f8d6c2443987c/views/earlier/semantic_edge_evidence.jsonl",
+          "sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+          "bytes": 194944621,
+          "handoff_expected_sha256": "ebaaba013156e4e8efd66200a4b741407635ca8f064bb35d5f1322e1dab50aae",
+          "producer_expected_sha256": null,
+          "role": "graph_earlier",
+          "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+        },
+        "entities": {
+          "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/entity_mentions.jsonl",
+          "sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+          "bytes": 1054010685,
+          "handoff_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+          "producer_expected_sha256": "b17a1bcd4a707d3cb46c7c271bdadf6b4f3375a186d4a7eca3929f95fe1eae83",
+          "role": "extraction_ledger",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "events": {
+          "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/event_mentions.jsonl",
+          "sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+          "bytes": 287043317,
+          "handoff_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+          "producer_expected_sha256": "b3998b9bce9524815e5cfbea0509d8830d9693c836a25ec8ad381bd46718cfb4",
+          "role": "extraction_ledger",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "claims": {
+          "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/claim_mentions.jsonl",
+          "sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+          "bytes": 469923835,
+          "handoff_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+          "producer_expected_sha256": "3476c69a1c10d20726c998d1384aa5cb9a61143d7e16996f877b2fdae4bcb768",
+          "role": "extraction_ledger",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "relations": {
+          "path": "src-redaction/data/preparation_refresh/semantic/runs/semantic_gpt-6-luna_67f64413b61c8e42/ledgers/relation_evidence.jsonl",
+          "sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+          "bytes": 1537720631,
+          "handoff_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+          "producer_expected_sha256": "1ab1f093adfa763b6c003050e7088415b32150b12cb52fd5daf0a9deaf7b1b97",
+          "role": "extraction_ledger",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "assignments": {
+          "path": "src-redaction/data/preparation_refresh/source_sense_refresh/aliases/runs/alias_sense_fa9fe8608add36db785f/mention_assignments.jsonl",
+          "sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+          "bytes": 974363742,
+          "handoff_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+          "producer_expected_sha256": "39e90822e9cfb4271abe450486e1e1289779228c10731950336efda61979e50a",
+          "role": "native_alias_authority",
+          "verification": "producer_declared_bytes_reverified"
+        },
+        "hierarchy": {
+          "path": "src-redaction/data/preparation_refresh/source_sense_refresh/hierarchy/runs/hierarchy_dcfb5058b0e6e571/views/earlier/node_assignments.jsonl",
+          "sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+          "bytes": 156824995,
+          "handoff_expected_sha256": "59ff04a009fd2b91447b9695ec10530d9228dee59cfbc029f42fe926cb9554e8",
+          "producer_expected_sha256": null,
+          "role": "hierarchy_earlier",
+          "verification": "handoff_observed_bytes_reverified_not_producer_anchored"
+        },
+        "source_policy": {
+          "path": "matryoshka_redaction/data/preflight_v3/source/quarantine_policy.json",
+          "sha256": "6f544d902426ac92bb83756938d7a2279150ae1fcd6da4319cac42042502418c",
+          "verification": "consumer_conservative_guard_same_source_hashes_not_producer_clearance"
+        }
+      }
+    },
+    "iran": {
+      "corpus": "iran",
+      "status": "INCUMBENT_NOT_MIGRATED",
+      "graph_id": "graph_d56668bc40bce616",
+      "hierarchy_id": "hierarchy_abd502047c8824ae",
+      "identity_policy": "existing_retrospective_aliases",
+      "incumbent_binding": {
+        "corpus": "iran",
+        "evidence_policy": "confidential_only",
+        "graph_id": "graph_d56668bc40bce616",
+        "hierarchy_id": "hierarchy_abd502047c8824ae",
+        "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+        "identity_policy": "existing_retrospective_aliases",
+        "retrospective_identities_and_hierarchy": true,
+        "files": {
+          "documents": {
+            "path": "src-redaction/data/corpora/iran/prepared/documents.jsonl",
+            "sha256": "42dee28e06ab367d4f1e6c6e0b99e60c0ab2756f5ae6ad8a03cbc244b242e148"
+          },
+          "pages": {
+            "path": "src-redaction/data/corpora/iran/prepared/source_segments.jsonl",
+            "sha256": "fe71e4a04bb46f306c641833ba44a803e1a9c6e98b5f68b45e6b96f449f9d27e"
+          },
+          "graph": {
+            "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/summary.json",
+            "sha256": "a7fce60f33d14f7b2d81ce2426b50cc1cac5d43c6154e296a4a817c397594661"
+          },
+          "nodes": {
+            "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_nodes.jsonl",
+            "sha256": "a6011a4076459d5cb8ff770efe3d193f0e7b591839ab63157a1f2472f8ba8273"
+          },
+          "edges": {
+            "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_edge_evidence.jsonl",
+            "sha256": "3361f3920c43b2a9d8c33738b87e7c8792001d62f6ea8b1bac6bfe145bf008a0"
+          },
+          "hierarchy": {
+            "path": "src-redaction/data/corpora/iran/classification_hierarchy/runs/hierarchy_abd502047c8824ae/views/earlier/node_assignments.jsonl",
+            "sha256": "2c4f2055925a53900191e0d138c572c0d4dbeb3bc59892e677d7d448b7e3ecba"
+          },
+          "assignments": {
+            "path": "src-redaction/data/corpora/iran/aliases/runs/alias_701787058e18df17/mention_assignments.jsonl",
+            "sha256": "94bac1bf4cc0a857869d614bdf25ad4b9968a8f34063be5b5af9431a4d263d9b"
+          },
+          "entities": {
+            "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/entity_mentions.jsonl",
+            "sha256": "1e805eb8b889aaa9f98ee65482c047816773d07f7e2e09f56cc4e23eb30cc133"
+          },
+          "events": {
+            "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/event_mentions.jsonl",
+            "sha256": "150391d884556c1f7c0e8a8f516be55a3a907f4099dcbd4723d1c88ed7de4e64"
+          },
+          "claims": {
+            "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/claim_mentions.jsonl",
+            "sha256": "4c71eb18e90ac090f0132848ed24fc1742f2ff7ac8b5665e4b089710017c8603"
+          },
+          "relations": {
+            "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/relation_evidence.jsonl",
+            "sha256": "59a3be9bb3d77144b561b9e67492f965da93d676c2c4797d12e9532a3bd7cc7a"
+          },
+          "projection": {
+            "path": "src-redaction/data/corpora/iran/classification_projection/runs/classification_projection_c8fe7c19d135ca7d/summary.json",
+            "sha256": "47d4aa717075fd91c07008ff69dece98527f841819f5f9835ca0783866a64eae"
+          }
+        }
+      },
+      "incumbent_index_ref": {
+        "path": "data/graph_indexes_v2/78167a37229d2345cd9b/graph.sqlite3",
+        "sha256": "2c32af1c71e5b33a6da1648794e6bc1a65f449a918758f8a025c8b2d8ea47c45",
+        "binding": {
+          "corpus": "iran",
+          "evidence_policy": "confidential_only",
+          "graph_id": "graph_d56668bc40bce616",
+          "hierarchy_id": "hierarchy_abd502047c8824ae",
+          "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+          "identity_policy": "existing_retrospective_aliases",
+          "retrospective_identities_and_hierarchy": true,
+          "files": {
+            "documents": {
+              "path": "src-redaction/data/corpora/iran/prepared/documents.jsonl",
+              "sha256": "42dee28e06ab367d4f1e6c6e0b99e60c0ab2756f5ae6ad8a03cbc244b242e148"
+            },
+            "pages": {
+              "path": "src-redaction/data/corpora/iran/prepared/source_segments.jsonl",
+              "sha256": "fe71e4a04bb46f306c641833ba44a803e1a9c6e98b5f68b45e6b96f449f9d27e"
+            },
+            "graph": {
+              "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/summary.json",
+              "sha256": "a7fce60f33d14f7b2d81ce2426b50cc1cac5d43c6154e296a4a817c397594661"
+            },
+            "nodes": {
+              "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_nodes.jsonl",
+              "sha256": "a6011a4076459d5cb8ff770efe3d193f0e7b591839ab63157a1f2472f8ba8273"
+            },
+            "edges": {
+              "path": "src-redaction/data/corpora/iran/classification_graph/runs/graph_d56668bc40bce616/views/earlier/semantic_edge_evidence.jsonl",
+              "sha256": "3361f3920c43b2a9d8c33738b87e7c8792001d62f6ea8b1bac6bfe145bf008a0"
+            },
+            "hierarchy": {
+              "path": "src-redaction/data/corpora/iran/classification_hierarchy/runs/hierarchy_abd502047c8824ae/views/earlier/node_assignments.jsonl",
+              "sha256": "2c4f2055925a53900191e0d138c572c0d4dbeb3bc59892e677d7d448b7e3ecba"
+            },
+            "assignments": {
+              "path": "src-redaction/data/corpora/iran/aliases/runs/alias_701787058e18df17/mention_assignments.jsonl",
+              "sha256": "94bac1bf4cc0a857869d614bdf25ad4b9968a8f34063be5b5af9431a4d263d9b"
+            },
+            "entities": {
+              "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/entity_mentions.jsonl",
+              "sha256": "1e805eb8b889aaa9f98ee65482c047816773d07f7e2e09f56cc4e23eb30cc133"
+            },
+            "events": {
+              "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/event_mentions.jsonl",
+              "sha256": "150391d884556c1f7c0e8a8f516be55a3a907f4099dcbd4723d1c88ed7de4e64"
+            },
+            "claims": {
+              "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/claim_mentions.jsonl",
+              "sha256": "4c71eb18e90ac090f0132848ed24fc1742f2ff7ac8b5665e4b089710017c8603"
+            },
+            "relations": {
+              "path": "src-redaction/data/corpora/iran/semantic/runs/semantic_gpt-6-luna_a4da36d01293ba2e/ledgers/relation_evidence.jsonl",
+              "sha256": "59a3be9bb3d77144b561b9e67492f965da93d676c2c4797d12e9532a3bd7cc7a"
+            },
+            "projection": {
+              "path": "src-redaction/data/corpora/iran/classification_projection/runs/classification_projection_c8fe7c19d135ca7d/summary.json",
+              "sha256": "47d4aa717075fd91c07008ff69dece98527f841819f5f9835ca0783866a64eae"
+            }
+          }
+        }
+      }
+    },
+    "vietnam": {
+      "corpus": "vietnam",
+      "status": "INCUMBENT_NOT_MIGRATED",
+      "graph_id": "graph_bd607c32ec72d106",
+      "hierarchy_id": "hierarchy_e6a24847b24e7cb1",
+      "identity_policy": "existing_retrospective_aliases",
+      "incumbent_binding": {
+        "corpus": "vietnam",
+        "evidence_policy": "confidential_only",
+        "graph_id": "graph_bd607c32ec72d106",
+        "hierarchy_id": "hierarchy_e6a24847b24e7cb1",
+        "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+        "identity_policy": "existing_retrospective_aliases",
+        "retrospective_identities_and_hierarchy": true,
+        "files": {
+          "documents": {
+            "path": "src-redaction/data/corpora/vietnam/prepared/documents.jsonl",
+            "sha256": "5faca21fd37f0e3fd82743407973cb0f458cdc04a0460cb5f2f6d7c5cb495da5"
+          },
+          "pages": {
+            "path": "src-redaction/data/corpora/vietnam/prepared/source_segments.jsonl",
+            "sha256": "cb20cdf52b2ef302332f5f9aa8f26f21eefb6c6bdbbb47e685f4e8d9241e20a0"
+          },
+          "graph": {
+            "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/summary.json",
+            "sha256": "f87d491aa59ea2d20fe6a41b8cdbc1f3f307690a5c35e78295abccaa00e87422"
+          },
+          "nodes": {
+            "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_nodes.jsonl",
+            "sha256": "00b2c5d123203120df37964373e00e917459941d937e11ca48318191f4bc77ec"
+          },
+          "edges": {
+            "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_edge_evidence.jsonl",
+            "sha256": "35e98ce0ecf7a9f63e2eb310c27b6b61d73038dcae666655db65533a489086fb"
+          },
+          "hierarchy": {
+            "path": "src-redaction/data/corpora/vietnam/classification_hierarchy/runs/hierarchy_e6a24847b24e7cb1/views/earlier/node_assignments.jsonl",
+            "sha256": "33036560822bbc6815945990c1d42cfac6f7520b969c4f7016aed2d2ee069a79"
+          },
+          "assignments": {
+            "path": "src-redaction/data/corpora/vietnam/aliases/runs/alias_54f97ff38e8342b3/mention_assignments.jsonl",
+            "sha256": "1b67be9e433e83c03828299c5d64740959f19940c911c2e43109d17f65e0abc7"
+          },
+          "entities": {
+            "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/entity_mentions.jsonl",
+            "sha256": "661f3fbe803edf47470ef2fa1a4b523183d785e56c46e011632f56c4c751d193"
+          },
+          "events": {
+            "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/event_mentions.jsonl",
+            "sha256": "aba67e805927a3f54f7f5bf66415f177d0c66682a0d50fba7db5413aa16801ed"
+          },
+          "claims": {
+            "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/claim_mentions.jsonl",
+            "sha256": "543fd17f10547857f8f11d2913d171226085aefa241555165a2c67e6db6a8b67"
+          },
+          "relations": {
+            "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/relation_evidence.jsonl",
+            "sha256": "54d3b99384c634fcb64d3ae6f08a62289e3923e493b7626da542cc3de9a1cf55"
+          },
+          "projection": {
+            "path": "src-redaction/data/corpora/vietnam/classification_projection/runs/classification_projection_8b62563d6f69e384/summary.json",
+            "sha256": "230fc728000955a72458a088d5c50d03502542bc64d348f4d2a62c439b3fc656"
+          }
+        }
+      },
+      "incumbent_index_ref": {
+        "path": "data/graph_indexes_v2/38ea42a3bb013f05f25f/graph.sqlite3",
+        "sha256": "f7804524bb0a12ca3a858ba74fd8a731f052da808c8ffdd521056c7cbffa5050",
+        "binding": {
+          "corpus": "vietnam",
+          "evidence_policy": "confidential_only",
+          "graph_id": "graph_bd607c32ec72d106",
+          "hierarchy_id": "hierarchy_e6a24847b24e7cb1",
+          "extraction_contract": "cib-visibility-semantic-extraction/2.29",
+          "identity_policy": "existing_retrospective_aliases",
+          "retrospective_identities_and_hierarchy": true,
+          "files": {
+            "documents": {
+              "path": "src-redaction/data/corpora/vietnam/prepared/documents.jsonl",
+              "sha256": "5faca21fd37f0e3fd82743407973cb0f458cdc04a0460cb5f2f6d7c5cb495da5"
+            },
+            "pages": {
+              "path": "src-redaction/data/corpora/vietnam/prepared/source_segments.jsonl",
+              "sha256": "cb20cdf52b2ef302332f5f9aa8f26f21eefb6c6bdbbb47e685f4e8d9241e20a0"
+            },
+            "graph": {
+              "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/summary.json",
+              "sha256": "f87d491aa59ea2d20fe6a41b8cdbc1f3f307690a5c35e78295abccaa00e87422"
+            },
+            "nodes": {
+              "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_nodes.jsonl",
+              "sha256": "00b2c5d123203120df37964373e00e917459941d937e11ca48318191f4bc77ec"
+            },
+            "edges": {
+              "path": "src-redaction/data/corpora/vietnam/classification_graph/runs/graph_bd607c32ec72d106/views/earlier/semantic_edge_evidence.jsonl",
+              "sha256": "35e98ce0ecf7a9f63e2eb310c27b6b61d73038dcae666655db65533a489086fb"
+            },
+            "hierarchy": {
+              "path": "src-redaction/data/corpora/vietnam/classification_hierarchy/runs/hierarchy_e6a24847b24e7cb1/views/earlier/node_assignments.jsonl",
+              "sha256": "33036560822bbc6815945990c1d42cfac6f7520b969c4f7016aed2d2ee069a79"
+            },
+            "assignments": {
+              "path": "src-redaction/data/corpora/vietnam/aliases/runs/alias_54f97ff38e8342b3/mention_assignments.jsonl",
+              "sha256": "1b67be9e433e83c03828299c5d64740959f19940c911c2e43109d17f65e0abc7"
+            },
+            "entities": {
+              "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/entity_mentions.jsonl",
+              "sha256": "661f3fbe803edf47470ef2fa1a4b523183d785e56c46e011632f56c4c751d193"
+            },
+            "events": {
+              "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/event_mentions.jsonl",
+              "sha256": "aba67e805927a3f54f7f5bf66415f177d0c66682a0d50fba7db5413aa16801ed"
+            },
+            "claims": {
+              "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/claim_mentions.jsonl",
+              "sha256": "543fd17f10547857f8f11d2913d171226085aefa241555165a2c67e6db6a8b67"
+            },
+            "relations": {
+              "path": "src-redaction/data/corpora/vietnam/semantic/runs/semantic_gpt-6-luna_e9ba74074fdd995a/ledgers/relation_evidence.jsonl",
+              "sha256": "54d3b99384c634fcb64d3ae6f08a62289e3923e493b7626da542cc3de9a1cf55"
+            },
+            "projection": {
+              "path": "src-redaction/data/corpora/vietnam/classification_projection/runs/classification_projection_8b62563d6f69e384/summary.json",
+              "sha256": "230fc728000955a72458a088d5c50d03502542bc64d348f4d2a62c439b3fc656"
+            }
+          }
+        }
+      }
+    }
+  },
+  "sha256": "d5e309bd31a6227efad87de20181598f6a288b518af7e7a71052dfc086e79ca7"
+}

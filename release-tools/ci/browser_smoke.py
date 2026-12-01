@@ -62,7 +62,7 @@ SOURCE_DRAWER_DISPLAY_VERIFY = r'''async ({proof,corpus})=>{
 LEGACY_SOURCE_QUOTE_DISPLAY_VERIFY = r'''async (node,{caseInfo,atoms})=>{
  const check=(v,t)=>{if(!v)throw Error('Legacy source quotation: '+t);};
  const {presentationText,presentationNames}=await import('./workbench-text.js');
- const {renderExactQuotation,exactExcerpt}=await import('./workbench-evidence-details.js?v=20261130-polish8');
+ const {renderExactQuotation,exactExcerpt}=await import('./workbench-evidence-details.js?v=20261201-closure1');
  const exact=node.querySelector(':scope > .exact-quotation'),preview=exact?.querySelector('[data-testid=quotation-preview]');
  const full=exact?.querySelector('.full-quotation blockquote'),original=exact?.dataset.originalText;
  check(typeof original==='string'&&original.length>0&&preview,'nonempty original raw quotation/preview required');

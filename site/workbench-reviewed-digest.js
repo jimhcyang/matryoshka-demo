@@ -1,5 +1,5 @@
 // Separate postrun source-method summary. No native verdict or source gate changes.
-import {canonical,check,hash,parseWire,same} from './workbench-digest-wire.js?v=20261130-polish8';
+import {canonical,check,hash,parseWire,same} from './workbench-digest-wire.js?v=20261201-closure1';
 const PROTOCOLS=Object.freeze({
   'selected-reviewed-source-digest/3.3/public':Object.freeze({pinVersion:'selected-reviewed-source-digest-public-pin/1',typedPin:false}),
   'selected-reviewed-source-digest/3.4/public':Object.freeze({pinVersion:'selected-reviewed-source-digest-public-pin/2',typedPin:true})
@@ -104,7 +104,7 @@ export async function renderSourceDigest(context,{verified,endpoint,row,record,r
       button.addEventListener('click',()=>{current();context.onSource(proof);current();});return button;};
     let cursor=0;for(const m of mentions){paragraph.append(document.createTextNode(data.text.slice(cursor,m.index)),makeLink(m[1]));cursor=m.index+m[0].length;}paragraph.append(document.createTextNode(data.text.slice(cursor)));
     for(const id of labels.keys())if(mentions.some(m=>m[1]===id))links.append(makeLink(id,true));
-    if(!document.querySelector('link[data-source-digest-style]'))document.head.append(node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-digest.css?v=20261130-polish8',import.meta.url).href,'data-source-digest-style':'3.3-3.4'}));
+    if(!document.querySelector('link[data-source-digest-style]'))document.head.append(node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-digest.css?v=20261201-closure1',import.meta.url).href,'data-source-digest-style':'3.3-3.4'}));
     host.append(paragraph,links);token.node=host;current();return host;
   }catch(error){if(active===token)retire();throw error;}
 }

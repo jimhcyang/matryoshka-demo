@@ -1,6 +1,6 @@
 // Presentation of supplied checks only; never a source verifier or score compiler.
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-import {presentationText} from './workbench-text.js?v=20261130-polish8';
+import {presentationText} from './workbench-text.js?v=20261201-closure1';
 const list = value => Array.isArray(value) ? value : [];
 const text = value => typeof value === 'string' && value.trim() ? value : null;
 const el = (tag, value, className) => {

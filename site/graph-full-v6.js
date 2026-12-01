@@ -1,9 +1,9 @@
 "use strict";
 
 let kgSearch;
-const kgSearchReady=import('./kg-search-v1.js?v=20261130-polish8').then(module=>{kgSearch=module;return module;});
+const kgSearchReady=import('./kg-search-v1.js?v=20261201-closure1').then(module=>{kgSearch=module;return module;});
 let graphSourcePresentation;
-const graphSourcePresentationReady=import('./workbench-text.js?v=20261130-polish8').then(module=>{graphSourcePresentation=module;return module;});
+const graphSourcePresentationReady=import('./workbench-text.js?v=20261201-closure1').then(module=>{graphSourcePresentation=module;return module;});
 function graphSourceNode(raw,anchors=[]){
   if(!graphSourcePresentation)throw Error('Source presentation is not ready.');
   return graphSourcePresentation.renderPresentationText(raw,{corpus:corpusId,anchors});
@@ -90,7 +90,7 @@ function verifyCurrentMapBinding(resource,viewer=refreshBinding){
 if(priorViewerBindingV70)viewerBindingURL=currentAwareViewerBindingURL;
 if(priorExplorationBindingV70)renderExplorationBinding=currentAwareExplorationBinding;
 async function currentGraphJSON(path,options={}){
-  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js?v=20261130-polish8'):null;
+  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js?v=20261201-closure1'):null;
   const url=helpers?helpers.currentResourceURL(path,binding,location.href):path;
   const response=await fetch(url,{cache:'no-store',...options});
   if(!response.ok)throw Error('The explicitly selected saved guide or source is unavailable. No archived study resource is substituted.');
@@ -99,7 +99,7 @@ async function currentGraphJSON(path,options={}){
 async function currentGraphPDFURL(path){
   const binding=currentGraphResource(),selection=guideSelection(pageParams);
   if(!binding||!selection)return new URL(path,location.href);
-  const {currentPDFURL}=await import('./local-decisions-v65.js?v=20261130-polish8');
+  const {currentPDFURL}=await import('./local-decisions-v65.js?v=20261201-closure1');
   return currentPDFURL(path,{binding,caseId:selection.case_id,config:selection.config},location.href);
 }
 // END CURRENT_RESOURCE_GRAPH_BRIDGE
@@ -524,28 +524,72 @@ function focusScope(level, left, right) {
 
 // BEGIN_DISPLAY_EQUILIBRIUM_V2
 // Display forces only. Source weights, node masses and graph membership are read-only.
-function createGraphEquilibrium(nodes,edges=[]){
+function createGraphEquilibrium(nodes,edges=[],{relaxation=.5,restLengths=new Map(),returnPlans=new Map()}={}){
   const finite=v=>Number.isFinite(v)?v:0,dt=1/60;
-  const limits={speed:36,acceleration:320,maxSteps:4,samples:32,gap:5};
+  const phase=id=>{let value=2166136261;for(const c of String(id)){value^=c.codePointAt(0);value=Math.imul(value,16777619);}return (value>>>0)/4294967296*Math.PI*2;};
+  const rate=Math.max(.1,Math.min(1,finite(relaxation))),h=dt*rate;
+  const limits={speed:48,acceleration:480,maxSteps:4,samples:32,gap:5,returnSpeed:1080,evadeStep:6};
   const byId=new Map(nodes.map((n,i)=>[n.id,i])),degrees=new Uint32Array(nodes.length);
   const links=edges.filter(e=>e.source!==e.target&&byId.has(e.source)&&byId.has(e.target));
   for(const e of links){degrees[byId.get(e.source)]++;degrees[byId.get(e.target)]++;}
-  const springs=links.map(e=>({a:byId.get(e.source),b:byId.get(e.target)}));
+  const springs=links.map(e=>({a:byId.get(e.source),b:byId.get(e.target),key:e.id||[e.source,e.target].sort().join('|')}));
   const mass=nodes.map(n=>Math.min(4,1+Math.log1p(Math.max(0,finite(Number(n.mass??n.document_count??1))))/4));
   const fx=new Float64Array(nodes.length),fy=new Float64Array(nodes.length);
-  const stats={steps:0,pairChecks:0,maxStepPx:0,maxSpeedPx:0,maxEnergyPx:0};
+  const stats={steps:0,pairChecks:0,sweepChecks:0,maxStepPx:0,maxOrdinaryStepPx:0,maxReturnStepPx:0,maxSpeedPx:0,maxEnergyPx:0,returnCompletions:0};
+  const returns=returnPlans;
   let accumulator=0;
   for(const n of nodes){n.vx=finite(n.vx);n.vy=finite(n.vy);}
+  const radius=n=>Math.max(0,finite(n.motionRadius??n.r));
+  function bandBounds(n,scale){
+    const b=n.motionBand;if(!b)return null;
+    let low=b.inner+radius(n)+2/scale,high=b.outer-radius(n)-2/scale;
+    if(low>high)low=high=(b.inner+b.outer)/2;
+    return {low,high};
+  }
+  function returnToBand(id,{scale=1,immediate=false}={}){
+    const n=nodes[byId.get(id)];if(!n)return false;
+    scale=Math.max(.000001,finite(scale));const bounds=bandBounds(n,scale);
+    if(!bounds)return false;
+    const d=Math.hypot(n.x,n.y),r=Math.max(bounds.low,Math.min(bounds.high,d));
+    if(Math.abs(r-d)<1e-8){returns.delete(id);return false;}
+    const angle=d?Math.atan2(n.y,n.x):phase(id),to={x:Math.cos(angle)*r,y:Math.sin(angle)*r};
+    const distance=Math.hypot(to.x-n.x,to.y-n.y)*scale;
+    const state={id,from:{x:n.x,y:n.y},to,scale,elapsed:0,duration:Math.max(180,1.5*distance/limits.returnSpeed*1000),distancePx:distance};
+    n.vx=n.vy=0;
+    if(immediate){n.x=to.x;n.y=to.y;returns.delete(id);stats.returnCompletions++;stats.lastReturn={...state,immediate:true};}
+    else returns.set(id,state);
+    return true;
+  }
   function step(interval,{scale=1,anchor=null,centerId=null,angularRate=0,spatialFlowPx=0}={}){
     scale=Math.max(.000001,finite(scale));
     const elapsed=GraphMotion.elapsed(interval);if(!elapsed){accumulator=0;return {...stats,substeps:0};}
     accumulator=Math.min(accumulator+elapsed/1000,dt*limits.maxSteps);
-    let substeps=0,pairChecks=0;
-    const radius=n=>Math.max(0,finite(n.motionRadius??n.r)),pinned=n=>n.id===anchor||n.id===centerId;
+    let substeps=0,pairChecks=0,sweepChecks=0;
+    if(anchor)returns.delete(anchor);
     while(accumulator+1e-10>=dt){
       accumulator=Math.max(0,accumulator-dt);substeps++;fx.fill(0);fy.fill(0);
-      const radii=nodes.map(radius),largest=Math.max(1/scale,...radii),cellSize=2*largest+32/scale,cells=new Map(),contacts=[];
+      const priority=new Set(),segments=[];
       const origins=nodes.map(n=>({x:n.x,y:n.y}));
+      for(const [id,old]of returns){
+        const n=nodes[byId.get(id)];if(!n||id===centerId){returns.delete(id);continue;}
+        if(old.scale!==scale){returnToBand(id,{scale});}
+        const plan=returns.get(id);if(!plan)continue;
+        const elapsed=Math.min(plan.duration,plan.elapsed+dt*1000),t=GraphMotion.ease(elapsed/plan.duration),from={x:n.x,y:n.y};
+        const next={x:plan.from.x+(plan.to.x-plan.from.x)*t,y:plan.from.y+(plan.to.y-plan.from.y)*t},held=nodes[byId.get(anchor)];
+        if(held&&held!==n){
+          const dx=next.x-from.x,dy=next.y-from.y,l2=dx*dx+dy*dy,q=l2?Math.max(0,Math.min(1,((held.x-from.x)*dx+(held.y-from.y)*dy)/l2)):0;
+          const clearance=radius(n)+radius(held)+limits.gap/scale;
+          if(Math.hypot(held.x-from.x-dx*q,held.y-from.y-dy*q)<clearance&&Math.hypot(held.x-next.x,held.y-next.y)<=Math.hypot(held.x-from.x,held.y-from.y)){
+            stats.returnBlockedSteps=(stats.returnBlockedSteps||0)+1;priority.add(id);continue;
+          }
+        }
+        plan.elapsed=elapsed;n.x=next.x;n.y=next.y;n.vx=n.vy=0;
+        priority.add(id);segments.push({i:byId.get(id),from,to:{x:n.x,y:n.y}});
+        stats.maxReturnStepPx=Math.max(stats.maxReturnStepPx,Math.hypot(n.x-from.x,n.y-from.y)*scale);
+        if(plan.elapsed>=plan.duration){returns.delete(id);stats.returnCompletions++;stats.lastReturn={...plan,immediate:false};}
+      }
+      const pinned=n=>n.id===anchor||n.id===centerId||priority.has(n.id);
+      const radii=nodes.map(radius),largest=Math.max(1/scale,...radii),cellSize=2*largest+32/scale,cells=new Map(),contacts=[];
       for(let i=0;i<nodes.length;i++){
         const n=nodes[i],key=Math.floor(n.x/cellSize)+':'+Math.floor(n.y/cellSize);
         if(!cells.has(key))cells.set(key,[]);cells.get(key).push(i);
@@ -564,42 +608,47 @@ function createGraphEquilibrium(nodes,edges=[]){
             // Inverse-cube proximity rises steeply, but has a finite force ceiling.
             const proximity=Math.min(6,range/Math.max(d,range/6));
             const charge=Math.sqrt(mass[i]*mass[j])*Math.sqrt(1+(radii[i]+radii[j])*scale/28);
-            const force=Math.min(1200/scale,24/scale*charge*(proximity**3-1));
+            const force=Math.min(1800/scale,48/scale*charge*(proximity**3-1));
             const share=pinned(a)?0:pinned(b)?1:mass[j]/(mass[i]+mass[j]);
             fx[i]+=dx/d*force*share;fy[i]+=dy/d*force*share;
             fx[j]-=dx/d*force*(1-share);fy[j]-=dy/d*force*(1-share);
           }
         }
       }
-      for(const {a,b}of springs){
+      for(const {a,b,key}of springs){
         const left=nodes[a],right=nodes[b],dx=right.x-left.x,dy=right.y-left.y,d=Math.max(1e-8,Math.hypot(dx,dy));
-        const rest=radii[a]+radii[b]+24/scale;
-        const force=Math.min(400/scale,Math.max(0,d-rest)*2.4/Math.sqrt(Math.max(1,degrees[a]*degrees[b])));
+        if(!restLengths.has(key))restLengths.set(key,Math.max(d,radii[a]+radii[b]+limits.gap/scale));
+        const rest=Math.max(restLengths.get(key),radii[a]+radii[b]+limits.gap/scale);
+        const force=Math.max(-400/scale,Math.min(400/scale,(d-rest)*2.4/Math.sqrt(Math.max(1,degrees[a]*degrees[b]))));
         fx[a]+=dx/d*force;fy[a]+=dy/d*force;fx[b]-=dx/d*force;fy[b]-=dy/d*force;
       }
       let energy=0;
       for(let i=0;i<nodes.length;i++){
         const n=nodes[i];if(pinned(n)){n.vx=n.vy=0;continue;}
-        const band=n.motionBand,distance=Math.hypot(n.x,n.y),r=radii[i];let low=0,high=Infinity;
-        if(band){low=band.inner+r;high=band.outer-r;if(low>high)low=high=(band.inner+band.outer)/2;
-          const radial=(Math.max(low,Math.min(high,distance))-distance)*65;
-          if(distance){fx[i]+=n.x/distance*radial;fy[i]+=n.y/distance*radial;}}
+        const band=n.motionBand,distance=Math.hypot(n.x,n.y),bounds=bandBounds(n,scale),low=bounds?.low??0,high=bounds?.high??Infinity;
+        if(bounds&&distance){
+          const margin=Math.max(1/scale,Math.min(24/scale,(high-low)*.35));
+          const push=gap=>gap>=margin?0:Math.min(1200/scale,120/scale*(1-gap/margin)**2);
+          const radial=push(distance-low)-push(high-distance);
+          fx[i]+=n.x/distance*radial;fy[i]+=n.y/distance*radial;
+        }
         const omega=Math.max(0,finite(angularRate))/(1+Math.max(0,finite(band?.index))*.12);
-        const flow=Math.max(0,Math.min(.3,finite(spatialFlowPx)))/scale,drive=(Math.exp(5*dt)-1)/dt;
+        const flow=Math.max(0,Math.min(.3,finite(spatialFlowPx)))/scale,drive=5/rate;
         let ax=fx[i]+drive*(-n.y*omega+flow*Math.sin(n.y*scale/160));
         let ay=fy[i]+drive*(n.x*omega-flow*Math.sin(n.x*scale/160));
         const acceleration=Math.hypot(ax,ay),cap=limits.acceleration/scale;
         if(acceleration>cap){ax*=cap/acceleration;ay*=cap/acceleration;}
-        n.vx=(finite(n.vx)+ax*dt)*Math.exp(-5*dt);n.vy=(finite(n.vy)+ay*dt)*Math.exp(-5*dt);
+        const damping=Math.exp(-5*h),impulse=(1-damping)/5;
+        n.vx=finite(n.vx)*damping+ax*impulse;n.vy=finite(n.vy)*damping+ay*impulse;
         const speed=Math.hypot(n.vx,n.vy),limit=limits.speed/scale;
         if(speed>limit){n.vx*=limit/speed;n.vy*=limit/speed;}
-        const beforeX=n.x,beforeY=n.y;n.x+=n.vx*dt;n.y+=n.vy*dt;
-        if(band&&distance>=low&&distance<=high){
+        const beforeX=n.x,beforeY=n.y;n.x+=n.vx*h;n.y+=n.vy*h;
+        if(band&&distance>=low-1e-7/scale&&distance<=high+1e-7/scale){
           const next=Math.hypot(n.x,n.y),bound=Math.max(low,Math.min(high,next));
           if(next&&next!==bound){n.x*=bound/next;n.y*=bound/next;
             const radial=(n.vx*n.x+n.vy*n.y)/(bound*bound||1);n.vx-=radial*n.x;n.vy-=radial*n.y;}}
         stats.maxStepPx=Math.max(stats.maxStepPx,Math.hypot(n.x-beforeX,n.y-beforeY)*scale);
-        stats.maxSpeedPx=Math.max(stats.maxSpeedPx,Math.hypot(n.vx,n.vy)*scale);energy+=(n.vx*n.vx+n.vy*n.vy)*scale*scale;
+        stats.maxSpeedPx=Math.max(stats.maxSpeedPx,Math.hypot(n.vx,n.vy)*scale*rate);energy+=(n.vx*n.vx+n.vy*n.vy)*scale*scale*rate*rate;
       }
       // A bounded contact projection prevents aggregate springs overpowering a gap.
       fx.fill(0);fy.fill(0);
@@ -615,19 +664,48 @@ function createGraphEquilibrium(nodes,edges=[]){
         const n=nodes[i];if(pinned(n))continue;
         const length=Math.hypot(fx[i],fy[i]),factor=length?Math.min(1,1.2/scale/length):0;
         const dx=fx[i]*factor,dy=fy[i]*factor;n.x+=dx;n.y+=dy;
-        const band=n.motionBand,r=radii[i],prior=Math.hypot(origins[i].x,origins[i].y);
-        if(band&&prior>=band.inner+r&&prior<=band.outer-r){
-          const distance=Math.hypot(n.x,n.y),bound=Math.max(band.inner+r,Math.min(band.outer-r,distance));
+        const bounds=bandBounds(n,scale),prior=Math.hypot(origins[i].x,origins[i].y);
+        if(bounds&&prior>=bounds.low-1e-7/scale&&prior<=bounds.high+1e-7/scale){
+          const distance=Math.hypot(n.x,n.y),bound=Math.max(bounds.low,Math.min(bounds.high,distance));
           if(distance&&bound!==distance){n.x*=bound/distance;n.y*=bound/distance;}}
         const inward=n.vx*dx+n.vy*dy,normal=dx*dx+dy*dy;
         if(inward<0&&normal){n.vx-=inward/normal*dx;n.vy-=inward/normal*dy;}
-        stats.maxStepPx=Math.max(stats.maxStepPx,Math.hypot(n.x-origins[i].x,n.y-origins[i].y)*scale);
+        stats.maxOrdinaryStepPx=Math.max(stats.maxOrdinaryStepPx,Math.hypot(n.x-origins[i].x,n.y-origins[i].y)*scale);
       }
+      // Swept return capsules displace neighbors, never bend the returning path.
+      fx.fill(0);fy.fill(0);
+      for(const segment of segments){
+        const a=nodes[segment.i],reach=radii[segment.i]+largest+limits.gap/scale,seen=new Set();
+        const x0=Math.floor((Math.min(segment.from.x,segment.to.x)-reach)/cellSize),x1=Math.floor((Math.max(segment.from.x,segment.to.x)+reach)/cellSize);
+        const y0=Math.floor((Math.min(segment.from.y,segment.to.y)-reach)/cellSize),y1=Math.floor((Math.max(segment.from.y,segment.to.y)+reach)/cellSize);
+        const dx=segment.to.x-segment.from.x,dy=segment.to.y-segment.from.y,l2=dx*dx+dy*dy;
+        for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+          const bucket=cells.get(x+':'+y)||[],stride=Math.max(1,Math.ceil(bucket.length/limits.samples));
+          for(let k=segment.i%stride;k<bucket.length;k+=stride){
+            const j=bucket[k],b=nodes[j];if(seen.has(j)||pinned(b)||b.id===a.id)continue;seen.add(j);sweepChecks++;
+            const t=l2?Math.max(0,Math.min(1,((b.x-segment.from.x)*dx+(b.y-segment.from.y)*dy)/l2)):0;
+            let nx=b.x-segment.from.x-dx*t,ny=b.y-segment.from.y-dy*t,d=Math.hypot(nx,ny);
+            const penetration=radii[segment.i]+radii[j]+limits.gap/scale-d;if(penetration<=0)continue;
+            if(d<1e-8){const side=Math.cos(phase(b.id))<0?-1:1;nx=l2?-dy*side:1;ny=l2?dx*side:0;d=Math.hypot(nx,ny);}
+            fx[j]+=nx/d*penetration;fy[j]+=ny/d*penetration;
+          }
+        }
+      }
+      for(let i=0;i<nodes.length;i++){
+        const n=nodes[i];if(pinned(n))continue;
+        const length=Math.hypot(fx[i],fy[i]),factor=length?Math.min(1,limits.evadeStep/scale/length):0;
+        n.x+=fx[i]*factor;n.y+=fy[i]*factor;
+        const bounds=bandBounds(n,scale),prior=Math.hypot(origins[i].x,origins[i].y),d=Math.hypot(n.x,n.y);
+        if(bounds&&prior>=bounds.low-1e-7/scale&&prior<=bounds.high+1e-7/scale&&d){const bound=Math.max(bounds.low,Math.min(bounds.high,d));n.x*=bound/d;n.y*=bound/d;}
+        stats.maxOrdinaryStepPx=Math.max(stats.maxOrdinaryStepPx,Math.hypot(n.x-origins[i].x,n.y-origins[i].y)*scale);
+      }
+      stats.maxStepPx=Math.max(stats.maxStepPx,stats.maxOrdinaryStepPx,stats.maxReturnStepPx);
       stats.maxEnergyPx=Math.max(stats.maxEnergyPx,energy);stats.steps++;
     }
-    stats.pairChecks=pairChecks;return {...stats,substeps};
+    stats.pairChecks=pairChecks;stats.sweepChecks=sweepChecks;return {...stats,substeps};
   }
-  return {step,stats,resetClock:()=>{accumulator=0;},version:'graph-display-equilibrium/2'};
+  return {step,stats,restLengths,returnPlans:returns,returnToBand,cancelReturn:id=>returns.delete(id),hasReturns:()=>returns.size>0,
+    returnState:id=>returns.get(id),resetClock:()=>{accumulator=0;},version:'graph-display-equilibrium/3'};
 }
 // END_DISPLAY_EQUILIBRIUM_V2
 
@@ -644,7 +722,9 @@ class GraphPanel {
     this.incidentPages=new Map();this.nodeHistory=[];
     this.investigativeContext=null;
     this.slotFocusId=null;
-    this.labelOverrides=new Map();this.labelButtons=new Map();this.drawerOpen=false;this.physicsFrame=null;this.priorCenter=null;
+    this.labelOverrides=new Map();this.labelButtons=new Map();this.initialLabelIds=new Set();this.initialLabelsCaptured=false;this.labelCaptureReady=false;
+    this.lastTap=null;this.doubleClickTarget=null;this.pendingEntry=null;
+    this.drawerOpen=false;this.physicsFrame=null;this.priorCenter=null;
     this.labelLayer=document.createElement('div');this.labelLayer.className='map-labels';this.canvas.after(this.labelLayer);
     this.showNeighborEdges=true; this.inducedNeighborEdges=[]; this.inducedLoadRevision=0; this.inducedLoading=false; this.inducedError=""; this.focusBands=[]; this.inspectionRevision=0;
     this.orbitFrame=null;this.orbitHoverId=null;this.fitScale=1;
@@ -664,7 +744,13 @@ class GraphPanel {
     this.canvas.addEventListener("pointermove",(event)=>this.pointerMove(event));
     this.canvas.addEventListener("pointerup",(event)=>this.pointerUp(event));
     this.canvas.addEventListener("pointercancel",(event)=>this.pointerCancel(event));
-    this.canvas.addEventListener("dblclick",(event)=>{ const node=this.hitNode(this.pointer(event)); if (node) { event.preventDefault(); this.activateNode(node); } });
+    this.canvas.addEventListener("dblclick",(event)=>{
+      const remembered=this.doubleClickTarget,point=this.pointer(event);
+      const node=remembered&&remembered.key===this.layoutKey&&performance.now()-remembered.time<500
+        ?this.nodeMap.get(remembered.id):this.hitNode(point);
+      this.doubleClickTarget=null;
+      if(node){event.preventDefault();this.clearHold();this.activateNode(node);}
+    });
     this.canvas.addEventListener('keydown',event=>this.keyboard(event));
     this.canvas.addEventListener("wheel",(event)=>this.wheel(event),{passive:false});
     this.canvas.addEventListener("mouseleave",()=>{ if (!this.drag) { this.hover=null; this.tooltip.hidden=true; this.draw(); } });
@@ -695,7 +781,8 @@ class GraphPanel {
 
   setGraph(view) {
     this.guideCommunityContext=null;
-    this.closeInspector(false);this.labelOverrides.clear();this.priorCenter=null;
+    this.closeInspector(false);this.clearHold();this.labelOverrides.clear();this.initialLabelIds.clear();this.initialLabelsCaptured=false;
+    this.lastTap=null;this.doubleClickTarget=null;this.pendingEntry=null;this.priorCenter=null;
     this.slotFocusId=null;
     this.view=view; this.level=state.level; this.trail=[]; this.nodeLimit=nodeLimitFor(this.level);
     this.nodeHistory=[];this.incidentPages.clear();
@@ -956,7 +1043,8 @@ class GraphPanel {
   }
 
   refreshGraph(focusId=null) {
-    const priorNodes=new Map(this.nodes.map(node=>[node.id,node])),priorKey=this.layoutKey;
+    const priorNodes=new Map(this.nodes.map(node=>[node.id,node])),priorKey=this.layoutKey,priorRest=this.equilibrium?.restLengths,priorReturns=this.equilibrium?.returnPlans;
+    this.labelCaptureReady=false;
     const previousNodeId=focusId||(!this.selected?.source?this.selected?.id:null);
     const previousEdgeId=this.selected?.source?this.selected?.id:null;
     this.graph=this.graphSelection();
@@ -972,7 +1060,7 @@ class GraphPanel {
     this.layoutKey=[this.view.key,this.level,...this.trail.map(row=>row.id),this.graph.focusMode?this.graph.focusNodeId:'packed'].join('|');
     const sameScope=priorKey===this.layoutKey;
     const sameMembers=sameScope&&priorNodes.size===this.nodes.length&&this.nodes.every(node=>priorNodes.has(node.id));
-    if(!sameScope){this.orbitPhase=0;this.flowElapsedMs=0;}
+    if(!sameScope){this.orbitPhase=0;this.flowElapsedMs=0;this.initialLabelIds.clear();this.initialLabelsCaptured=false;this.lastTap=null;this.doubleClickTarget=null;}
     this.focusBands=[];
     if(this.graph.focusMode)this.positionFocusRings();
     this.nodeMap=new Map(this.nodes.map((node)=>[node.id,node]));
@@ -996,11 +1084,18 @@ class GraphPanel {
       }
       this.compactHomes=new Map(this.nodes.map(node=>[node.id,{x:node.x,y:node.y}]));
     }
-    this.equilibrium=createGraphEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge));
+    if(this.drag?.node){
+      const previous=this.drag.node,current=this.nodeMap.get(previous.id);
+      if(sameScope&&current){current.x=previous.x;current.y=previous.y;current.vx=current.vy=0;this.drag.node=current;}
+      else{this.clearHold();this.drag=null;this.canvas.classList.remove('dragging');}
+    }
+    this.equilibrium=createGraphEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge),{
+      restLengths:sameMembers&&priorRest?priorRest:new Map(),returnPlans:sameMembers&&priorReturns?priorReturns:new Map()});
+    this.labelCaptureReady=true;
     if(this.graph.focusMode)this.reserveFocusLabelHole();
     this.renderInspector();this.updateChrome();
     if(this.graph.focusMode)this.showRingLegend();else this.ringLegend.hidden=true;
-    this.startOrbit();
+    this.draw();this.startOrbit();
   }
 
   positionFocusRings() {
@@ -1019,7 +1114,7 @@ class GraphPanel {
       const members=this.nodes.filter((node)=>node!==focus&&node.focus_scope===scope);
       if(!members.length)return;
       const largest=Math.max(10,...members.map(node=>node.r));
-      let offset=0,radius=inner+largest+8,lastRadius=radius;
+      let offset=0,radius=inner+largest+24,lastRadius=radius;
       while(offset<members.length){
         const capacity=Math.max(4,Math.floor(2*Math.PI*radius/(2*largest+12)));
         const ring=members.slice(offset,offset+capacity);
@@ -1032,9 +1127,9 @@ class GraphPanel {
           node.orbitRadius=radius;node.orbitAngle=phaseAngle;node.orbitBand=scopeIndex;
           node.orbitClearance=Math.min(largest+3,radius*Math.sin(Math.PI/Math.max(2,ring.length))-3);
         });
-        offset+=ring.length;lastRadius=radius;radius+=2*largest+12;
+        offset+=ring.length;lastRadius=radius;radius+=2*largest+24;
       }
-      const outer=lastRadius+largest+8;
+      const outer=lastRadius+largest+24;
       this.focusBands.push({scope,label,fill,stroke,inner,outer,count:members.length,index:scopeIndex});
       inner=outer+8;
     });
@@ -1158,7 +1253,10 @@ class GraphPanel {
         this.canvas.dataset.angularRate=String(this.graph?.focusMode?GraphKG.MOTION.orbitRate*GraphMotion.SETTINGS.orbitFactor:0);
         this.motionStats.forceSteps=result.steps;this.motionStats.pairChecks=result.pairChecks;
         this.motionStats.maxStepPx=Math.max(this.motionStats.maxStepPx,result.maxStepPx);
-        this.dragCollisionPending=false;
+        this.dragCollisionPending=this.equilibrium.hasReturns();
+        this.motionStats.maxOrdinaryStepPx=result.maxOrdinaryStepPx;
+        this.motionStats.maxReturnStepPx=result.maxReturnStepPx;
+        this.canvas.dataset.priorityBandReturn=String(this.equilibrium.hasReturns());
         this.flowElapsedMs+=elapsed;
         changed=result.substeps>0;
       }
@@ -1245,19 +1343,22 @@ class GraphPanel {
 
   canEnter(node) { return !this.studyContext&&Boolean(node&&nextLevel[this.level]&&nodeLevel[node.type]===this.level); }
   async enterNode(node) {
-    if (!this.canEnter(node)) return;
+    if (!this.canEnter(node)||this.pendingEntry) return;
+    const request={id:node.id,level:this.level,view:this.view.key,revision:++this.navigationRevision};this.pendingEntry=request;
     const targetLevel=nextLevel[this.level];
     try {
       if (targetLevel!=="evidence") await ensureHierarchyCatalog(this.view,targetLevel);
       else await ensureCommunityDetail(this.view,node);
     } catch (error) {
+      if(this.pendingEntry===request)this.pendingEntry=null;
       this.inspector.innerHTML=`<div class="inspector-empty"><div><b>Hierarchy catalog unavailable</b><p>${esc(error.message)}</p></div></div>`;
       return;
     }
+    if(request.revision!==this.navigationRevision||request.view!==this.view.key||request.level!==this.level){if(this.pendingEntry===request)this.pendingEntry=null;return;}
     this.neighborhood=null;this.localIncidentNeighborhood=null;this.investigativeContext=null;this.expandedIncidentScopes.clear();
     this.showNeighborEdges=false;this.inducedNeighborEdges=[];this.inducedLoadRevision+=1;this.inducedLoading=false;this.inducedError="";
     this.trail.push({...node}); this.level=nextLevel[this.level]; this.nodeLimit=nodeLimitFor(this.level);
-    this.transition(()=>this.refreshGraph());
+    this.transition(()=>{this.refreshGraph();if(this.pendingEntry===request)this.pendingEntry=null;});
   }
   back() {
     if(state.guidePath)pauseGuide();
@@ -1339,7 +1440,9 @@ class GraphPanel {
     return {viewKey:this.view?.key,level:this.level,trail:[...this.trail],nodeLimit:this.nodeLimit,neighborhood:this.neighborhood,showNeighborEdges:this.showNeighborEdges,slotFocusId:this.slotFocusId,
       localIncidentNeighborhood:this.localIncidentNeighborhood,selectedId:this.selected?.id||this.external?.id,
       pinnedFocusIds:[...this.pinnedFocusIds],pinnedSearchRecords:[...this.pinnedSearchRecords],
-      searchMatchIds:[...this.searchMatchIds],labelOverrides:[...this.labelOverrides],fitScale:this.fitScale,
+      searchMatchIds:[...this.searchMatchIds],labelOverrides:[...this.labelOverrides],initialLabelIds:[...this.initialLabelIds],fitScale:this.fitScale,
+      springRestLengths:[...(this.equilibrium?.restLengths||[])],
+      bandReturns:[...(this.equilibrium?.returnPlans||[])].map(([id,plan])=>[id,{...plan,from:{...plan.from},to:{...plan.to}}]),
       transform:{...this.transform},flowElapsedMs:this.flowElapsedMs,width:this.width,height:this.height,positions:this.nodes.map(n=>({id:n.id,x:n.x,y:n.y,vx:n.vx,vy:n.vy}))};
   }
 
@@ -1352,8 +1455,11 @@ class GraphPanel {
     this.pinnedSearchRecords=new Map(saved.pinnedSearchRecords||[]);
     this.searchMatchIds=new Set(saved.searchMatchIds||[]);this.labelOverrides=new Map(saved.labelOverrides||[]);
     this.refreshGraph(saved.selectedId);
+    this.initialLabelIds=new Set((saved.initialLabelIds||[]).filter(id=>this.nodeMap.has(id)));this.initialLabelsCaptured=Array.isArray(saved.initialLabelIds);
     this.flowElapsedMs=Number.isFinite(saved.flowElapsedMs)?saved.flowElapsedMs:0;
     for(const position of saved.positions){const node=this.nodeMap.get(position.id);if(node)Object.assign(node,{x:position.x,y:position.y});}
+    this.equilibrium=createGraphEquilibrium(this.nodes,this.edges.filter(GraphKG.semanticEdge),{
+      restLengths:new Map(saved.springRestLengths||[]),returnPlans:new Map((saved.bandReturns||[]).filter(([id])=>this.nodeMap.has(id)))});
     restorePanelPose(this,saved);
     this.draw();this.updateChrome();
   }
@@ -1612,19 +1718,46 @@ class GraphPanel {
   hitEdge(point) { let best=null,bestDistance=10;this.edges.forEach((edge)=>{ const distance=distanceToSegment(point,this.screen(this.nodeMap.get(edge.source)),this.screen(this.nodeMap.get(edge.target)));if(distance<bestDistance){best=edge;bestDistance=distance;} });return best; }
   clearHold() { if (this.holdTimer!==null) { clearTimeout(this.holdTimer);this.holdTimer=null; } }
 
+  armNodeHold(){
+    this.clearHold();const drag=this.drag;
+    if(!drag?.node||!this.canEnter(drag.node))return;
+    const key=this.layoutKey,id=drag.node.id;
+    this.holdTimer=setTimeout(()=>{
+      this.holdTimer=null;
+      if(this.drag!==drag||this.layoutKey!==key||performance.now()-drag.lastMotion<640)return;
+      const node=this.nodeMap.get(id);if(!node||!this.canEnter(node))return;
+      this.drag=null;this.lastTap=null;this.doubleClickTarget=null;this.canvas.classList.remove('dragging');
+      try{this.canvas.releasePointerCapture(drag.pointerId);}catch(_error){}
+      this.enterNode(node);
+    },650);
+  }
+
+  releaseBandNode(node){
+    if(!this.graph?.focusMode||node.id===this.graph.focusNodeId)return;
+    const scale=displayScale(this.transform.scale);
+    node.motionRadius=(this.nodeRadius(node,0,3.5)+this.nodeStrokeRadius(node))/scale;
+    node.motionBand=this.focusBands.find(band=>band.index===node.orbitBand);
+    this.equilibrium?.returnToBand(node.id,{scale,immediate:guideReducedMotion()||!state.neighborhoodMotion});
+    this.dragCollisionPending=Boolean(this.equilibrium?.hasReturns());
+  }
+
   pointerDown(event) {
     if (event.button!==undefined&&event.button!==0) return;
     if(this.studyContext){pauseGuide();if(state.guidePath.busy)return;}
     state.activePanelName=this.name;
-    const point=this.pointer(event),node=this.hitNode(point);try{this.canvas.setPointerCapture(event.pointerId);}catch(_error){}
-    this.drag={pointerId:event.pointerId,start:point,last:point,node,moved:false};this.canvas.classList.add("dragging");this.clearHold();
-    if(node){node.vx=0;node.vy=0;}this.startOrbit();
-    if (this.canEnter(node)) this.holdTimer=window.setTimeout(()=>{ this.holdTimer=null;if(!this.drag||this.drag.moved)return;this.drag=null;this.canvas.classList.remove("dragging");this.enterNode(node); },650);
+    const point=this.pointer(event),hit=this.hitNode(point),tap=this.lastTap;
+    const double=Boolean(tap&&tap.key===this.layoutKey&&performance.now()-tap.time<=450&&
+      Math.hypot(point.x-tap.point.x,point.y-tap.point.y)<=12&&(!hit||hit.id===tap.id));
+    const node=double?this.nodeMap.get(tap.id)||hit:hit;try{this.canvas.setPointerCapture(event.pointerId);}catch(_error){}
+    this.drag={pointerId:event.pointerId,start:point,last:point,node,moved:false,double,lastMotion:performance.now()};this.canvas.classList.add("dragging");
+    if(node){node.vx=0;node.vy=0;this.equilibrium?.cancelReturn(node.id);}this.startOrbit();this.armNodeHold();
   }
   pointerMove(event) {
     const point=this.pointer(event);
     if (this.drag) {
-      const dx=point.x-this.drag.last.x,dy=point.y-this.drag.last.y;if(Math.hypot(point.x-this.drag.start.x,point.y-this.drag.start.y)>5){this.drag.moved=true;this.clearHold();}
+      const dx=point.x-this.drag.last.x,dy=point.y-this.drag.last.y;
+      if(dx||dy){this.drag.lastMotion=performance.now();this.armNodeHold();}
+      if(Math.hypot(point.x-this.drag.start.x,point.y-this.drag.start.y)>5){this.drag.moved=true;this.drag.double=false;this.lastTap=null;}
       if(this.drag.node&&!(this.graph?.focusMode&&this.drag.node.id===this.graph.focusNodeId)){
         const scale=displayScale(this.transform.scale);this.drag.node.x+=dx/scale;this.drag.node.y+=dy/scale;
         this.drag.node.vx=0;this.drag.node.vy=0;
@@ -1636,22 +1769,23 @@ class GraphPanel {
   }
   pointerUp(event) {
     if(!this.drag)return;
-    this.clearHold();const point=this.pointer(event),moved=this.drag.moved,draggedNode=this.drag.node;this.drag=null;this.canvas.classList.remove("dragging");
+    this.clearHold();const point=this.pointer(event),moved=this.drag.moved,draggedNode=this.drag.node,double=this.drag.double;this.drag=null;this.canvas.classList.remove("dragging");
     if(!moved){
-      const hit=this.hitNode(point)||this.hitEdge(point);this.external=null;
+      const hit=draggedNode||this.hitNode(point)||this.hitEdge(point);this.external=null;
+      if(hit&&!hit.source){const tap={id:hit.id,key:this.layoutKey,point,time:performance.now()};this.lastTap=tap;this.doubleClickTarget=double?tap:null;}
       if(this.studyContext){if(hit?.source){this.selected=hit;inspectStudyEdge(hit);}else if(hit){this.toggleLabel(hit);inspectStudyNode(hit.id);}this.draw();return;}
       if(hit&&!hit.source){this.closeInspector(false);this.toggleLabel(hit);}
       else if(hit?.source){this.selected=hit;this.drawerOpen=true;this.inspectRenderedEdge(hit);}
       else {this.selected=null;this.closeInspector(false);this.compactLayout();}
     }
     if(moved&&draggedNode&&!state.guidePath){
-      this.dragCollisionPending=false;this.compactLayout({dragReturn:true});
+      this.dragCollisionPending=false;this.releaseBandNode(draggedNode);this.compactLayout({dragReturn:true});
     }
     this.startOrbit();
     this.syncMapActions();
     this.draw();
   }
-  pointerCancel() { const dragReturn=Boolean(this.drag?.moved&&this.drag.node);this.clearHold();this.drag=null;this.dragCollisionPending=false;this.canvas.classList.remove("dragging");this.compactLayout({dragReturn});this.startOrbit(); }
+  pointerCancel() { const node=this.drag?.moved&&this.drag.node;this.clearHold();this.drag=null;this.lastTap=null;this.doubleClickTarget=null;this.dragCollisionPending=false;this.canvas.classList.remove("dragging");if(node)this.releaseBandNode(node);this.compactLayout();this.startOrbit(); }
   zoomFloor(){return Math.max(.000001,Math.min(.12,this.fitScale||.12)/16);}
   wheel(event) { event.preventDefault();if(this.studyContext)pauseGuide();const point=this.pointer(event),before=this.world(point),scale=Math.max(this.zoomFloor(),Math.min(3.2,this.transform.scale*Math.exp(-event.deltaY*.0012)));this.transform.scale=scale;this.transform.x=point.x-before.x*scale;this.transform.y=point.y-before.y*scale;this.compactLayout();this.draw(); }
 
@@ -1674,6 +1808,7 @@ class GraphPanel {
     this.transform.x+=dx;this.transform.y+=dy;
   }
   activateNode(node){
+    if(this.pendingEntry)return;
     state.activePanelName=this.name;
     clearTimeout(this.labelClickTimer);
     this.closeInspector(false);
@@ -1719,9 +1854,9 @@ class GraphPanel {
     const focus=this.graph?.focusMode?this.nodeMap.get(this.graph.focusNodeId):null;
     const walkIds=new Set(this.savedWalkLabelIds||[]);
     const automatic=focus?this.nodes.filter(node=>node===focus||Math.cos(node.ringHomeAngle)>0&&Math.sin(node.ringHomeAngle)<0):this.nodes;
-    const defaults=[...automatic].sort((a,b)=>Number(walkIds.has(b.id))-Number(walkIds.has(a.id))||Number(b===focus)-Number(a===focus)||Number(this.matches.has(b.id)||this.selected===b)-Number(this.matches.has(a.id)||this.selected===a)||Number(b.mass||b.document_count||0)-Number(a.mass||a.document_count||0)||a.id.localeCompare(b.id)).slice(0,5);
+    const defaults=this.initialLabelsCaptured?[]:[...automatic].sort((a,b)=>Number(walkIds.has(b.id))-Number(walkIds.has(a.id))||Number(b===focus)-Number(a===focus)||Number(this.matches.has(b.id)||this.selected===b)-Number(this.matches.has(a.id)||this.selected===a)||Number(b.mass||b.document_count||0)-Number(a.mass||a.document_count||0)||a.id.localeCompare(b.id)).slice(0,5);
     const selectedId=this.selected&&!this.selected.source?this.selected.id:null;
-    const ids=GraphMotion.labelIds(defaults.map(node=>node.id),selectedId,[...walkIds].filter(id=>this.nodeMap.has(id)),this.labelOverrides);
+    const ids=GraphMotion.labelIds(defaults.map(node=>node.id),selectedId,[...walkIds,...this.initialLabelIds].filter(id=>this.nodeMap.has(id)),this.labelOverrides);
     return this.nodes.filter(node=>ids.has(node.id)).sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)||Number(walkIds.has(b.id))-Number(walkIds.has(a.id))||Number(b===focus)-Number(a===focus)||Number(this.labelOverrides.get(b.id)===true)-Number(this.labelOverrides.get(a.id)===true)||Number(this.matches.has(b.id))-Number(this.matches.has(a.id))||Number(b.mass||0)-Number(a.mass||0));
   }
 
@@ -1736,7 +1871,7 @@ class GraphPanel {
       const measured=Math.max(...lines.map(value=>this.ctx.measureText(value).width))+26;
       if(lines.length<=3&&measured<=area.width-8)return {text:lines.join('\n'),font,width:Math.ceil(measured),height:Math.ceil(lines.length*font*1.25+12)};
     }
-    if(this.selected?.id===node.id||this.labelOverrides.get(node.id)===true){
+    if(this.selected?.id===node.id||this.labelOverrides.get(node.id)===true||this.initialLabelIds.has(node.id)){
       const width=Math.max(60,Math.min(220,area.width-8)),font=14;
       const words=label.split(/\s+/),lines=[];let line='';this.ctx.font=`600 ${font}px ${family}`;
       for(const word of words){if(line&&this.ctx.measureText(line+' '+word).width>width-20){lines.push(line);line=word;}else line=line?line+' '+word:word;}
@@ -1755,10 +1890,10 @@ class GraphPanel {
     const requested=this.mapLabelNodes();
     for(const node of requested){
       const p=this.screen(node),r=this.nodeRadius(node),wrapped=this.mapLabelSize(node);
-      const explicit=this.labelOverrides.get(node.id)===true;
-      if(!explicit&&(p.x+r<area.left||p.x-r>area.right||p.y+r<area.top||p.y-r>area.bottom))continue;
+      const explicit=this.labelOverrides.get(node.id)===true,persistent=this.initialLabelIds.has(node.id);
+      if(!explicit&&!persistent&&(p.x+r<area.left||p.x-r>area.right||p.y+r<area.top||p.y-r>area.bottom))continue;
       if(!wrapped)continue;
-      const required=this.selected?.id===node.id||explicit;
+      const required=this.selected?.id===node.id||explicit||persistent;
       const box=GraphLabelLayout.lowerHalfBox({point:p,radius:r,size:wrapped,bounds:area,placed,required,
         neighbors:this.nodes.filter(other=>other.id!==node.id).map(other=>({...this.screen(other),r:this.nodeRadius(other)}))});
       if(!box)continue;
@@ -1778,6 +1913,7 @@ class GraphPanel {
       placed.push(box);visible.add(node.id);
     }
     for(const [id,button] of this.labelButtons)if(!visible.has(id)){button.remove();this.labelButtons.delete(id);if(this.orbitHoverId===id)this.orbitHoverId=null;}
+    if(this.labelCaptureReady&&!this.initialLabelsCaptured&&visible.size){this.initialLabelIds=new Set(visible);this.initialLabelsCaptured=true;}
   }
 
   setMatchIds(ids) { this.searchMatchIds=new Set(ids);this.matches=new Set([...this.pinnedFocusIds,...this.searchMatchIds].filter((id)=>this.nodeMap.has(id)));if(this.matches.size){const first=this.nodeMap.get(this.matches.values().next().value);this.transform.x=this.width/2-first.x*this.transform.scale;this.transform.y=this.height/2-first.y*this.transform.scale;}this.draw(); }
@@ -2429,7 +2565,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
   const documentId=sourceDocumentId(item?.document_id);
   if(item.source||item.aggregate_kind||panel.studyContext||guideSelection(pageParams)||pageParams.has('walk_case'))return;
   try{
-    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js?v=20261130-polish8');
+    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js?v=20261201-closure1');
     const proofs=(await nativeNodeSourceProofs(item.id,refreshBinding))
       .filter(proof=>isDocumentAvailableAsOf(proof.document_id,proof.date));
     if(!renderAnchor.isConnected||!panel.drawerOpen||(panel.external||panel.selected)?.id!==item.id)return;
@@ -2480,7 +2616,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
 
 async function appendGraphPDFPair(host,page,proof={}){
   if(corpusId!=='cib'||!host?.isConnected)return;
-  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js?v=20261130-polish8');
+  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js?v=20261201-closure1');
   if(!page.source_sha256&&typeof page.text==='string'&&page.canonical_page_id){
     const ascii=JSON.stringify(page.text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ascii));
@@ -2558,7 +2694,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
     if(!active&&pages.length)active=[...pages].sort((left,right)=>sourceMatchScore(right,terms)-sourceMatchScore(left,terms)||left.sequence_in_document-right.sequence_in_document)[0];
     let exactAnchor=null,sourceAnchorTools=null;
     if(sourceProof){
-      sourceAnchorTools=await import('./graph-node-source-anchors.js?v=20261130-polish8');
+      sourceAnchorTools=await import('./graph-node-source-anchors.js?v=20261201-closure1');
       if(!active)throw Error('The exact node quotation page is unavailable.');
       exactAnchor=await sourceAnchorTools.exactNodeSourceAnchor(sourceProof,{...active,document_id:documentId},{
         nodeId:sourceNodeId,documentId,date:source.document_date_iso||source.date,release});
@@ -2578,7 +2714,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       state.pdfApiAvailable?"The frozen transcript supplies the release and PDF page. No PDF box coordinates are guessed; highlighted terms are text matches, not exact-offset entailment proofs.":"This frozen source transcript is available. Highlighted terms are text matches, not exact-offset entailment proofs; no PDF box coordinates are guessed.";
     const noPages='<section class="cib-source-page"><p>No canonical aligned transcript page is retained for this pair. No PDF page is inferred.</p></section>';
     // Only presentation is clipped, after the exact node/page/hash checks above.
-    const {renderSourceText}=await import('./source-inspection.js?v=20261130-polish8');
+    const {renderSourceText}=await import('./source-inspection.js?v=20261201-closure1');
     if(revision!==state.sourceRequestRevision)return;
     const isCurrent=()=>revision===state.sourceRequestRevision&&drawer.classList.contains('open')&&drawer.getAttribute('aria-hidden')==='false';
     const renderPage=page=>{
@@ -2842,6 +2978,7 @@ async function mirrorPairScope(source,target,revision){
   target.pinnedFocusIds=new Set([...source.pinnedFocusIds,...(source.selected&&!source.selected.source?[source.selected.id]:[])]);target.searchMatchIds=new Set(source.searchMatchIds);
   target.labelOverrides=new Map(source.labelOverrides);target.pinnedSearchRecords.clear();
   target.refreshGraph(source.selected?.id);target.resize();
+  for(const id of source.initialLabelIds||[])if(target.nodeMap.has(id))target.initialLabelIds.add(id);
   // Cross-release band geometry remains its own; only the camera is shared.
   restorePanelPose(target,{...source.rememberLocation(),positions:[]});
   target.canvas.dataset.pairScopeState='exact-id-scope';
@@ -3331,7 +3468,7 @@ async function savedStorySourceAccess(caseId){
   const id=caseId||guideId||walkId;
   if(!id)return null;
   if(!savedStoryCatalogPromise)savedStoryCatalogPromise=Promise.all([
-    import('./narrative-catalog-v1.js?v=20261130-polish8'),import('./narrative-attempts-v1.js?v=20261130-polish8'),import('./narrative-guide-access-v1.js?v=20261130-polish8')
+    import('./narrative-catalog-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-guide-access-v1.js?v=20261201-closure1')
   ]).then(async([catalog,access,guide])=>{
     const {report}=await catalog.loadSavedCatalog();guide.gateWalkthrough(report);return {report,access};
   });
@@ -3351,7 +3488,7 @@ async function allowSavedStorySource(action,{landing=false,caseId}={}){
 async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
   if(!caseInfo||!proof?.canonical_page_id)throw Error('An exact saved source and case are required.');
   const [{savedSourceScope,sourcePagePolicyAllows,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse},{canonicalGateJSON},access]=await Promise.all([
-    import('./saved-source-policy.js?v=20261130-polish8'),import('./local-decisions-v65.js?v=20261130-polish8'),savedStorySourceAccess(caseInfo.case_id)]);
+    import('./saved-source-policy.js?v=20261201-closure1'),import('./local-decisions-v65.js?v=20261201-closure1'),savedStorySourceAccess(caseInfo.case_id)]);
   const row=access?.row,saved=row?.configurations?.[config];
   if(!saved||canonicalGateJSON(row.case)!==canonicalGateJSON(caseInfo)||canonicalGateJSON(row.resource_binding)!==canonicalGateJSON(resourceBinding))throw Error('The source request changes its released case, execution or resource.');
   const scope=savedSourceScope(row.case,saved.source_view_policy);
@@ -3370,7 +3507,7 @@ async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
           canonicalGateJSON(record.native_checkpoint)!==canonicalGateJSON(saved.native_checkpoint))throw Error('The supplied source differs from its saved native execution.');
       await bindRegisteredSourceResponse(data,{record,caseInfo,binding:resourceBinding});
     }
-    const reader=await import('./reader-casing.js?v=20261130-polish8');await reader.loadReaderCasing();
+    const reader=await import('./reader-casing.js?v=20261201-closure1');await reader.loadReaderCasing();
     const digest=async text=>{const canonical=JSON.stringify(text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)))].map(v=>v.toString(16).padStart(2,'0')).join('');};
     const eligible=p=>p.document_id===proof.document_id&&p.date===proof.date&&sourcePagePolicyAllows(p,caseInfo,scope)&&
       (caseInfo.corpus==='cib'||p.classification==='CONFIDENTIAL');
@@ -3410,7 +3547,7 @@ async function savedWalkGraphReady(signal){
 const savedNavigationContexts=new Map();
 async function verifySavedNavigationContext(context,node,previousNode,connection,resourceBinding){
   if(context?.version!=='saved-walk-navigation/2')throw Error('The saved connection requires its exact navigation context.');
-  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js?v=20261130-polish8'),import('./narrative-trace-v1.js?v=20261130-polish8'),import('./saved-source-policy.js?v=20261130-polish8')]);
+  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js?v=20261201-closure1'),import('./narrative-trace-v1.js?v=20261201-closure1'),import('./saved-source-policy.js?v=20261201-closure1')]);
   const access=await savedStorySourceAccess(context.caseInfo?.case_id),row=access?.row,saved=row?.configurations?.[context.config];
   const same=(a,b)=>canonicalGateJSON(a)===canonicalGateJSON(b);
   const scope=row&&saved?savedSourceScope(row.case,saved.source_view_policy):null;
@@ -3583,7 +3720,7 @@ function normalizeSavedGuide(packet,selection) {
 }
 
 async function selectGuideHandoff(g,params){
-  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
   const keys=['guide_source','guide_start','guide_end','guide_hash'];
   if(!keys.some(key=>params.has(key)))return;
   if(keys.some(key=>params.getAll(key).length!==1)||!params.get('guide_source')||!/^\d+$/.test(params.get('guide_start'))||!/^\d+$/.test(params.get('guide_end'))||!/^[a-f0-9]{64}$/.test(params.get('guide_hash')))throw Error('Incomplete or mixed exact-quotation handoff. No alternate source is selected.');
@@ -3662,7 +3799,7 @@ function closeSavedGuide() {
 }
 
 async function validateGuideOverlay(value,g) {
-  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
+  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
   if(value?.version!=="full-kg-source-overlay/6.4"||value.lens!=="full_browser_overlay"||value.corpus!==corpusId||value.case_id!==g.packet.case_id||value.topology_replaced!==false||
     value.browser_binding?.graph_id!==refreshBinding.graph_run_id||value.browser_binding?.hierarchy_id!==refreshBinding.hierarchy_run_id||value.browser_binding?.comparison_sha256!==refreshBinding.comparison_sha256||
     value.study_binding?.graph_id!==g.packet.graph_binding.graph_id||value.study_binding?.hierarchy_id!==g.packet.graph_binding.hierarchy_id||
@@ -3685,7 +3822,7 @@ async function validateGuideOverlay(value,g) {
 }
 
 async function guideFetch(extra={},signal) {
-  const {sourceScopesEqual}=await import('./saved-source-policy.js?v=20261130-polish8');
+  const {sourceScopesEqual}=await import('./saved-source-policy.js?v=20261201-closure1');
   const g=state.guidePath;
   if(extra.phase!=="source"&&!g?.caseContext)throw Error("Guide overlays do not request replacement study graphs.");
   const data=await currentGraphJSON("/api/guide-view-v6?"+new URLSearchParams({...g.selection,...extra}),{signal});
@@ -3870,7 +4007,7 @@ async function guideCaseView(phase,{limit=256}={}) {
   const shown=new Set(supplied.nodes.map(n=>n.id));
   const edges=[...supplied.edges,...(supplied.incident?.edges||[]).filter(e=>shown.has(e.source)&&shown.has(e.target))];
   const data={...supplied,edges:[...new Map(edges.map(e=>[e.id,e])).values()]};
-  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js?v=20261130-polish8');
+  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js?v=20261201-closure1');
   verifyCurrentCaseGuideView(data,g);
   if(g!==state.guidePath||epoch!==guideEpoch)return;
   await guideCrossfade(()=>{
@@ -3937,7 +4074,7 @@ function guideVerifiedSourceMarkup(text,start,end,wording){
 }
 
 async function openStudySource(citation,{manual=true}={}) {
-  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261130-polish8');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
   if(!await allowSavedStorySource(()=>openStudySource(citation,{manual})))return;
   if(manual)pauseGuide();guideCloseSource();const epoch=++guideSourceEpoch;
   const scrim=document.createElement('div');scrim.id='study-guide-scrim';scrim.onclick=()=>{pauseGuide();guideCloseSource();};document.body.append(scrim);
@@ -3996,14 +4133,14 @@ async function activateGuideStep(index,{automatic=false}={}) {
 async function loadSavedGuide(params) {
   try{
     const selection=guideSelection(params);if(!selection)return;
-    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js?v=20261130-polish8'),savedStorySourceAccess(selection.case_id)]);
+    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js?v=20261201-closure1'),savedStorySourceAccess(selection.case_id)]);
     const row=access?.row,saved=row?.configurations?.[selection.config];
     if(!saved)throw Error('The saved guide has no bound released execution.');
     if(['source_day_inclusive','supplied_documents_inclusive','later_release_inclusive'].includes(saved.source_view_policy?.id)){
       for(const key of ['guide_case','guide_arm','guide_reading','guide_candidate','guide_route'])
         if(params.getAll(key).length>1)throw Error('Conflicting saved-guide selectors.');
       const [{validateTrace},{traceSourceScope},{canonicalGateJSON},{savedGuideWalkURL}]=await Promise.all([
-        import('./narrative-trace-v1.js?v=20261130-polish8'),import('./saved-source-policy.js?v=20261130-polish8'),import('./local-decisions-v65.js?v=20261130-polish8'),import('./saved-guide-redirect.js?v=20261130-polish8')]);
+        import('./narrative-trace-v1.js?v=20261201-closure1'),import('./saved-source-policy.js?v=20261201-closure1'),import('./local-decisions-v65.js?v=20261201-closure1'),import('./saved-guide-redirect.js?v=20261201-closure1')]);
       const query=new URLSearchParams({case_id:row.case.case_id,config:selection.config,reading:selection.reading,
         ...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(key=>[key,row.resource_binding[key]]))});
       const envelope=await currentGraphJSON('/api/narrative-v1/trace?'+query);
@@ -4025,7 +4162,7 @@ async function loadSavedGuide(params) {
     const overlay=await currentGraphJSON('/api/guide-overlay-v64?'+new URLSearchParams(selection));
     if(overlay.version==='current-context-inspection/1'){
       const resource=currentGraphResource();if(!resource)throw Error('A current overlay requires explicit URL resource pins');
-      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js?v=20261130-polish8');
+      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js?v=20261201-closure1');
       const panel=state.panels.current;
       g.overlay=g.caseContext?adaptCurrentCaseGuideOverlay(overlay,g,{resourceBinding:resource}):await adaptCurrentGuideOverlay(overlay,g,{resourceBinding:resource,viewer:refreshBinding,
         resolveHierarchy:(level,id)=>panel.hierarchyNode(level,id),resolveNode:async id=>{try{return (await ensureNodeNeighborhood(panel.view,id)).node;}catch(error){if(error.missingExactNode)return null;throw error;}}});

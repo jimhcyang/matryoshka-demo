@@ -1,5 +1,5 @@
 /* Read-only graph inspection; reuse the pinned catalog's exact PDF alignment. */
-import {cibPDFPair,exactSourceAnchor} from './source-inspection.js?v=20261130-polish8';
+import {cibPDFPair,exactSourceAnchor} from './source-inspection.js?v=20261201-closure1';
 
 export function exactContextMarkup(text,proof,escape){
   const span=exactSourceAnchor(text,proof),chars=Array.from(text);
@@ -65,7 +65,7 @@ export async function appendGraphOriginalPDFs(host,options){
     if(controller.signal.aborted||!section.isConnected)return section;
     const views=document.createElement('div');views.className='graph-original-pdf-views';
     const canvasFallback=!navigator.pdfViewerEnabled,renderTasks=[];
-    const renderer=canvasFallback?await import('./source-pdf-canvas.js?v=20261130-polish8'):null;
+    const renderer=canvasFallback?await import('./source-pdf-canvas.js?v=20261201-closure1'):null;
     if(controller.signal.aborted||!section.isConnected)return section;
     section.dataset.renderer=canvasFallback?'canvas-loading':'browser';section.append(views);
     links.forEach((item,index)=>{

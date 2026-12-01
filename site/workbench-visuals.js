@@ -1,5 +1,5 @@
 // Presentation only: all identities, paths, quotations and numbers come from saved records.
-import {savedSourcePolicy,savedSourceScope} from './saved-source-policy.js?v=20261130-polish8';
+import {savedSourcePolicy,savedSourceScope} from './saved-source-policy.js?v=20261201-closure1';
 const list=value=>Array.isArray(value)?value:[];
 export function readerEvidenceState(status){
   const states={

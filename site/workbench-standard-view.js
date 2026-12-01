@@ -1,7 +1,7 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261130-polish8';
-import {presentationText,presentationNames} from './workbench-text.js?v=20261130-polish8';
-import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261130-polish8';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261201-closure1';
+import {presentationText,presentationNames} from './workbench-text.js?v=20261201-closure1';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-closure1';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 
@@ -298,18 +298,27 @@ export function renderStandardWorkbench(options) {
     const header = node('header', null, 'sw-source-header');
     header.append(node('p', line || 'Selected source', 'sw-source-label'));
     if (typeof options.onKG === 'function' || typeof options.onSource === 'function') {
-      const hops = typeof options.graphHops === 'function' ? options.graphHops(proof) : null;
-      const walk = Number.isSafeInteger(hops) && hops > 1;
-      const callback = walk ? options.onKG : options.onSource;
-      const kg = action(walk ? 'View on KG (' + hops + ')' : 'Inspect source', typeof callback === 'function' ? () => callback(proof) : null, 'sw-button sw-quiet');
-      kg.setAttribute('aria-label', walk ? 'View on KG: ' + hops + ' verified native graph hops' : 'Inspect the exact selected source; no verified multi-hop native route is retained');
-      kg.dataset.routeMode = walk ? 'RECORDED_NATIVE_MULTI_HOP' : 'SOURCE_INSPECTION';
-      if (Number.isSafeInteger(hops) && hops >= 0) kg.dataset.nativeGraphHops = String(hops);
+      const graph = typeof options.onKG === 'function';
+      const callback = graph ? options.onKG : options.onSource;
+      const kg = action(graph ? 'Graph path' : 'Inspect source', () => callback(proof), 'sw-button sw-quiet');
+      kg.dataset.routeMode = graph ? 'SOURCE_GRAPH_INSPECTION' : 'SOURCE_INSPECTION';
+      kg.setAttribute('aria-label', graph ? 'Inspect this evidence on the knowledge graph' : 'Inspect the selected source');
+      const showHops = hops => {
+        if (!current() || !graph || !Number.isSafeInteger(hops) || hops < 0) return;
+        kg.textContent = 'Graph path (' + hops + ')';
+        kg.dataset.nativeGraphHops = String(hops);
+        kg.setAttribute('aria-label', 'Graph path: ' + hops + ' verified source connections');
+      };
+      try {
+        const hops = typeof options.graphHops === 'function' ? options.graphHops(proof) : null;
+        if (hops && typeof hops.then === 'function') Promise.resolve(hops).then(showHops).catch(() => {});
+        else showHops(hops);
+      } catch {}
       kg.dataset.testid = 'standard-view-on-kg'; header.append(kg);
     }
     card.append(header);
     const primaryLabel = value => ({support:'Support',oppose:'Opposition',context:'Context',mixed:'Support and opposition',unspecified:'Role not recorded'})[value];
-    const role = node('p', primaryLabel(roles.primary), 'sw-source-role'); role.id = roleId;
+    const role = node('p', roles.description, 'sw-source-role'); role.id = roleId;
     header.append(role);
     const content = node('div', null, 'sw-source-content');
     content.tabIndex = 0; content.setAttribute('role', 'region');
@@ -320,7 +329,7 @@ export function renderStandardWorkbench(options) {
       const rank = owner.startsWith('Fill: ') ? fillRanks.get(owner.slice(6)) : null;
       if (task === 'redaction' && !Number.isSafeInteger(rank)) continue;
       const label = task === 'redaction' ? 'Fill #' + rank : labels.get(owner) || owner;
-      ownerLabels.append(node('p', label + ': ' + primaryLabel(evidenceRoles(directions).primary), 'sw-source-role'));
+      ownerLabels.append(node('p', label + ': ' + evidenceRoles(directions).description, 'sw-source-role'));
     }
     const rawRoles = node('details', null, 'sw-all-roles'); rawRoles.append(node('summary', 'All recorded roles'));
     for (const [owner, directions] of group.roles) rawRoles.append(node('p', (labels.get(owner) || owner) + ': ' + evidenceRoles(directions).description, 'sw-source-role'));

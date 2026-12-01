@@ -1,9 +1,12 @@
-import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261130-polish8';
-import {renderPresentationText} from './workbench-text.js?v=20261130-polish8';
+import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-closure1';
+import {renderPresentationText} from './workbench-text.js?v=20261201-closure1';
 
 const abort = signal => { if(signal?.aborted)throw new DOMException('Inspection cancelled','AbortError'); };
 const hash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 const bytesJSON = bytes => JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+const canonical=value=>JSON.stringify(value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)
+  ?Object.fromEntries(Object.keys(item).sort().map(name=>[name,item[name]])):item)
+  .replace(/[\u007f-\uffff]/g,char=>'\\u'+char.charCodeAt(0).toString(16).padStart(4,'0'));
 
 // Public graph transport remains separate from retained Live evidence.
 export async function inspectionJSON(path,{signal,sha256,wire_sha256,maxBytes=128*1024*1024,maxWireBytes=64*1024*1024}={}){
@@ -88,7 +91,7 @@ export async function mountEvidenceInspection(options){
   const ensure=()=>{abort(lifetime.signal);abort(signal);assertCurrent();};ensure();
   const doc=host.ownerDocument;
   if(!doc.querySelector('link[data-kg-navigation-styles]')){
-    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261130-polish8',import.meta.url).href;
+    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261201-closure1',import.meta.url).href;
     css.dataset.kgNavigationStyles='';doc.head.append(css);
   }
   const layout=doc.createElement('div'),canvas=doc.createElement('div'),aside=doc.createElement('aside');
@@ -125,7 +128,7 @@ export async function mountEvidenceInspection(options){
   fullscreen.onclick=()=>{ensure();const pending=doc.fullscreenElement===host?doc.exitFullscreen():host.requestFullscreen();
     void pending.catch(fail);};
   doc.addEventListener('fullscreenchange',syncFullscreen);signal?.addEventListener('abort',destroy,{once:true});
-  const readout=doc.createElement('button');readout.type='button';readout.textContent='Inspect selected source';readout.disabled=true;
+  const readout=doc.createElement('button');readout.type='button';readout.textContent='Inspect source';readout.disabled=true;readout.hidden=true;
   readout.onclick=()=>{if(guide&&!disposed)void handoff(guide.sources[0].proof).catch(fail);};
   frame.title='Knowledge Graph source navigator';frame.className='workbench-kg-frame';frame.dataset.testid='existing-kg-inspection-frame';
   status.textContent='Locating the selected quotation in the corpus map…';status.setAttribute('role','status');
@@ -137,7 +140,8 @@ export async function mountEvidenceInspection(options){
     quote.replaceChildren(renderPresentationText(selected.text,{corpus:caseInfo.corpus}));
   };
   const notice=doc.createElement('p');notice.className='kg-inspection-scope';
-  notice.textContent='Post-selection source inspection, not the original retrieval path.';
+  notice.textContent='Source graph route';
+  notice.title='This route inspects the selected evidence in its bound graph; it does not change the recorded retrieval or verdict.';
   aside.append(controls,status,sourceTitle,citation,quote,readout,notice);
   canvas.append(frame,toolbar);layout.append(canvas,aside);host.classList.add('kg-inspection');host.replaceChildren(layout);
   // Drawer replacement must stop autoplay and iframe work even without a parent abort.
@@ -147,15 +151,14 @@ export async function mountEvidenceInspection(options){
     observer.observe(doc.documentElement,{childList:true,subtree:true});
   }
   try{
-  guide=await buildInspectionGuide({caseInfo,config,binding,facts,proofs:[proof],sourcePolicy,fetchJSON:options.fetchJSON||inspectionJSON,
-    signal:lifetime.signal,getSourcePage,getNode,sourceIndex});ensure();
+  guide=options.guide||await buildInspectionGuide({caseInfo,config,binding,facts,proofs:[proof],sourcePolicy,fetchJSON:options.fetchJSON||inspectionJSON,
+    signal:lifetime.signal,getSourcePage,getNode,sourceIndex});ensure();assertInspectionGuide(guide);
+  if(guide.case_id!==caseInfo.case_id||guide.config!==config||guide.corpus!==caseInfo.corpus||
+    canonical(guide.resource_binding)!==canonical(binding)||canonical(guide.scope.source_view_policy)!==canonical(sourcePolicy)||
+    guide.query_sha256!==await hash(new TextEncoder().encode(canonical(caseInfo.query)))||guide.sources.length!==1||
+    canonical(guide.sources[0].proof)!==canonical(proof))throw Error('The graph route belongs to a different input or source.');
   showQuote(guide.sources[0].proof);
-  readout.disabled=false;
   host.dataset.graphHops=String(guide.graph_hop_count);host.dataset.routeMode=guide.route_mode;
-  if(guide.graph_hop_count<=1||!guide.actions.some(action=>action.node_id)){
-    await handoff(guide.sources[0].proof);
-    return {guide,controller:null,sourceHandoff:true,destroy};
-  }
   const url=new URL('./graph-full-v6.html',import.meta.url);
   url.search=new URLSearchParams({corpus:caseInfo.corpus,inspection_embed:'1',level:'evidence',as_of:caseInfo.date,
     release:guide.viewer.view==='current_later'?'later':'earlier'});
@@ -166,7 +169,7 @@ export async function mountEvidenceInspection(options){
       corpus:guide.corpus,resource_binding:guide.resource_binding},{signal:actionSignal,preserveNeighborhood:true});ensure();},
     inspect:async selected=>{ensure();
       quote.dataset.testid='inspection-endpoint-quote';
-      showQuote(selected);readout.focus({preventScroll:true});
+      showQuote(selected);readout.disabled=false;readout.hidden=false;readout.focus({preventScroll:true});
     }});
   labelCleanup=labelInspectionGuide(controller,guide);
   status.textContent=guide.graph_hop_count?`${guide.graph_hop_count} source connection${guide.graph_hop_count===1?'':'s'} · selected quotation`:

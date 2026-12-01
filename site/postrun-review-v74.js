@@ -1,5 +1,5 @@
 // Display binding checks only. The backend replays immutable review/source receipts.
-import {canonicalGateJSON,packetFor} from './local-decisions-v65.js?v=20261130-polish8';
+import {canonicalGateJSON,packetFor} from './local-decisions-v65.js?v=20261201-closure1';
 
 const VERSION='current-postrun-review-projection/1';
 const PROTOCOL='independent-redaction-assessment/2';

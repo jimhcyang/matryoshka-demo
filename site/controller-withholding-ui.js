@@ -1,5 +1,5 @@
-import {canonicalGateJSON} from './local-decisions-v65.js?v=20261130-polish8';
-import {formatDecisionScore} from './decision-scores.js?v=20261130-polish8';
+import {canonicalGateJSON} from './local-decisions-v65.js?v=20261201-closure1';
+import {formatDecisionScore} from './decision-scores.js?v=20261201-closure1';
 
 // Presentation only: replay the native shortlist audit, never classify or select.
 // This module never selects, removes, ranks or changes a native candidate.

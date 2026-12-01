@@ -162,10 +162,15 @@ REPLAY = r'''async ({entry,refs})=>{
  const must=(v,t)=>{if(!v)throw Error('Fresh CI: '+t);},stable=v=>v&&typeof v==='object'?
    Array.isArray(v)?v.map(stable):Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
  const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b)),q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
- const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261130-polish8');
+ const mapReady=()=>q('[data-testid=evidence-map][data-map-method=RECORDED_SOURCE_ACCOUNTS]');
+ const mapDeadline=performance.now()+60000;
+ while(!mapReady()&&performance.now()<mapDeadline)await new Promise(resolve=>setTimeout(resolve,50));
+ must(mapReady(),'source graph map did not finish');
+ must(mapReady().dataset.graphPathHolds==='0','source graph path verification held');
+ const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261201-closure1');
  for(const key of ['manifestRef','reportRef','secondaryCatalogRef'])must(same(catalog[key]??null,refs[key]??null),'catalog ref drift '+key);
  must(typeof PublicReplay.staticBytes==='function','closed static transport missing');
- const F=await import('./workbench-fresh-saved.js?v=20261130-polish8');
+ const F=await import('./workbench-fresh-saved.js?v=20261201-closure1');
  const publication=await F.loadFreshPublication({...refs,base:location.href,fetchBytes:(r,o)=>PublicReplay.staticBytes(r,o)});
  const declared=publication.entries.find(e=>e.case.case_id===entry.case.case_id);
  must(declared&&same(declared,entry),'exact approved fresh entry missing');
@@ -175,7 +180,7 @@ REPLAY = r'''async ({entry,refs})=>{
  must(p.run_id===entry.run_id&&p.source_method.sha256===entry.source_method_sha256&&same(input.inputCase,entry.case),'packet identity differs');
  must(!new URL(location.href).searchParams.has('live_run'),'static mount entered authenticated Live route');
  must(q('#stage-01 [data-testid=query-text]')?.dataset.nativeText===entry.case.query,'executed query changed');
- const S=await import('./workbench-live-source.js?v=20261130-polish8'),selected=q('[data-testid=plan-reading-select]')?.value;
+ const S=await import('./workbench-live-source.js?v=20261201-closure1'),selected=q('[data-testid=plan-reading-select]')?.value;
  const data=S.normalizeLiveSourceMethod(p.source_method_handle,{selectedReadingId:selected||undefined}),m=p.source_method;
  const T=await import('./workbench-text.js'),formatFacts=p.condition.plan.atoms;
  const formatSourceTexts=Object.values(p.sources).map(page=>page.text),formatTracePaths=m.trace?.paths||[];
@@ -244,7 +249,12 @@ REPLAY = r'''async ({entry,refs})=>{
  const initialSummary=S.liveSourceSummary(p.source_method_handle);
  if(separateStudy)must(!status&&q('[data-testid=study-unknown-truth]')&&q('[data-testid=focal-mask]')?.disabled,
    'separate unknown study must remain outside ordinary rail and unrevealable');
- else must(status?.dataset.tone===initialSummary.tone&&status.getAttribute('aria-label')===initialSummary.title,'fresh fixed status differs');
+ else {
+   const H=await import('./home-catalog-v2.js?v=20261201-closure1');
+   const selection=H.homeCurationSelection(publication,{publicationRef:refs.manifestRef});
+   if(selection.reserve_case_ids.includes(entry.case.case_id))must(!status,'reserve must not acquire a casebook dot');
+   else must(status?.dataset.tone===initialSummary.tone&&status.getAttribute('aria-label')===initialSummary.title,'fresh fixed status differs');
+ }
  const digestProofs=[];
  if(digestState.digest_displayed)for(const match of m.digest.text.matchAll(/\[S(\d+)\]|\bS(\d+)\b/g)){
    const proof=m.digest.sources[Number(match[1]||match[2])-1].citations[0].citation;
@@ -252,7 +262,7 @@ REPLAY = r'''async ({entry,refs})=>{
  }
  let originPlan=null,displayOrigin=input.origin;
  if(input.origin.full_transcription){
-   const O=await import('./workbench-origin.js?v=20261130-polish8'),D=await import('./workbench-display-catalog.js?v=20261130-polish8');
+   const O=await import('./workbench-origin.js?v=20261201-closure1'),D=await import('./workbench-display-catalog.js?v=20261201-closure1');
    must(D.displayReportSHA===refs.reportRef.sha256,'minimal Origin catalog belongs to another base report');
    const report=JSON.parse(new TextDecoder().decode(await PublicReplay.staticBytes(refs.reportRef)));
    const original=report.cases.find(row=>row.case.case_id===entry.original_case_id);
@@ -363,6 +373,20 @@ def _study_group(page, saved, entry, base):
     return dict(external_study_entry=True, excluded_from_ordinary_CIB_R=True)
 
 
+def _open_casebook_entry(page, entry, status):
+    toggle = page.locator('#examples-toggle')
+    if toggle.get_attribute('aria-expanded') != 'true':
+        toggle.click()
+    page.locator('.filter-buttons [data-corpus="cib"]').click()
+    page.locator('.filter-buttons [data-task="redaction"]').click()
+    status.wait_for(state='attached', timeout=15000)
+    page.locator('[data-case="' + entry['case']['case_id'] + '"]').click()
+    page.wait_for_function("e=>{const n=document.querySelector('#case-view');return n?.getAttribute('aria-busy')==='false'&&n.dataset.sourceRunId===e.run_id&&n.dataset.sourceMethodSha===e.source_method_sha256;}", arg=entry, timeout=90000)
+    page.wait_for_function("()=>document.querySelector('[data-testid=standard-digest]')?.getAttribute('aria-busy')!=='true'")
+    if toggle.get_attribute('aria-expanded') == 'true':
+        page.locator('#examples-close').click()
+
+
 def check(page, row, entry, inventory, base, native_checksums=None):
     page.goto(base + 'workbench-v6.html?' + urlencode({'case': entry['case']['case_id']}), wait_until='domcontentloaded')
     page.locator('#case-view[aria-busy=false] [data-testid=standard-summary]').wait_for(timeout=90000)
@@ -379,18 +403,16 @@ def check(page, row, entry, inventory, base, native_checksums=None):
         row['separate_study_grouping'] = _study_group(page, original, entry, base)
     elif not status.count():
         assert entry['case']['corpus'] == 'cib' and entry['case']['task'] == 'redaction', 'Fresh input is absent from its published casebook'
-        toggle = page.locator('#examples-toggle')
-        if toggle.get_attribute('aria-expanded') != 'true':
-            toggle.click()
-        page.locator('.filter-buttons [data-corpus="cib"]').click()
-        page.locator('.filter-buttons [data-task="redaction"]').click()
-        status.wait_for(state='attached', timeout=15000)
-        # Filters can select a primary case before exposing this extra case.
-        page.locator('[data-case="' + entry['case']['case_id'] + '"]').click()
-        page.wait_for_function("e=>{const n=document.querySelector('#case-view');return n?.getAttribute('aria-busy')==='false'&&n.dataset.sourceRunId===e.run_id&&n.dataset.sourceMethodSha===e.source_method_sha256;}", arg=entry, timeout=90000)
-        page.wait_for_function("()=>document.querySelector('[data-testid=standard-digest]')?.getAttribute('aria-busy')!=='true'")
-        if toggle.get_attribute('aria-expanded') == 'true':
-            page.locator('#examples-close').click()
+        reserve = page.evaluate('''async ({entry,refs})=>{
+          const F=await import('./workbench-fresh-saved.js?v=20261201-closure1');
+          const H=await import('./home-catalog-v2.js?v=20261201-closure1');
+          const publication=await F.loadFreshPublication({...refs,fetchBytes:(r,o)=>PublicReplay.staticBytes(r,o)});
+          return H.homeCurationSelection(publication,{publicationRef:refs.manifestRef}).reserve_case_ids.includes(entry.case.case_id);
+        }''', {'entry':entry,'refs':inventory['refs']})
+        if reserve:
+            row['curated_reserve_direct_link'] = True
+        else:
+            _open_casebook_entry(page, entry, status)
     initial = page.evaluate(REPLAY, {'entry': entry, 'refs': inventory['refs']})
     selected_readings = initial['reading_ids'] if initial['task'] == 'redaction' else [None]
     callbacks, pdfs, hops, quote_coverage = 0, 0, [], []
@@ -422,7 +444,7 @@ def check(page, row, entry, inventory, base, native_checksums=None):
             page.evaluate(ENDPOINT_VERIFY, {'proof': proof, 'corpus': entry['case']['corpus']})
             host = page.locator('[data-testid=workbench-kg-inspection]')
             hops.append(int(host.get_attribute('data-graph-hops') or '0'))
-            page.get_by_role('button', name='Inspect selected source', exact=True).click()
+            page.get_by_test_id('workbench-kg-inspection').get_by_role('button', name='Inspect source', exact=True).click()
         else:
             hops.append(0)  # Verified postselection source-only handoff, not a graph traversal.
         _source(page, proof, own['page_text']); pdfs += _pdfs(page, entry['case']['corpus'], own.get('pdfs', [])); page.locator('#detail-close').click()
@@ -442,7 +464,7 @@ def check(page, row, entry, inventory, base, native_checksums=None):
     if origin['version'] == 'historical-recovery-study-origin/1':
         assert raw == [p['text'] for p in origin['earlier_masked_pages']]
         expected = page.evaluate('''async ({origin,caseInfo})=>{
-          const R=await import('./workbench-recovery-studies.js?v=20261130-polish8');
+          const R=await import('./workbench-recovery-studies.js?v=20261201-closure1');
           return origin.earlier_masked_pages.flatMap(p=>R.recoveryOriginHighlights(p,caseInfo).map(s=>s.text));
         }''', {'origin': origin, 'caseInfo': entry['case']})
         marks = page.locator('#detail-drawer mark').evaluate_all('ns=>ns.map(n=>n.dataset.originalText||n.textContent)')
@@ -489,7 +511,7 @@ ARCHIVE_QUERY_DISPLAY_VERIFY = r'''async ({id,caseInfo,atoms})=>{
 }'''
 
 ARCHIVE_VERIFY = r'''async id=>{
-      const R=await import('./workbench-recovery-studies.js?v=20261130-polish8'),catalog=await R.loadRecoveryStudies();
+      const R=await import('./workbench-recovery-studies.js?v=20261201-closure1'),catalog=await R.loadRecoveryStudies();
       const handle=await R.loadRecoveryStudy(id,{catalog}),data=R.normalizeRecoveryStudy(handle);
       const T=await import('./workbench-text.js');
       const format=text=>T.presentationText(text,{corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
@@ -508,7 +530,7 @@ ARCHIVE_VERIFY = r'''async id=>{
       const sourcePages=handle.sourcePages.map(page=>({...page,page_id:page.id,page_sha256:page.source_sha256,raw_text:page.text}));
       const checkedDOM=await (__STANDARD_VERIFY__)({data,branch,sourcePages,formatFacts:[],allowEmpty:true});
       for(const proof of checkedDOM.proofs)R.recoverySourcePacket(handle,proof);
-      const D=await import('./workbench-recovery-digests.js?v=20261130-polish8'),loaded=await D.loadRecoveryDigest(handle);
+      const D=await import('./workbench-recovery-digests.js?v=20261201-closure1'),loaded=await D.loadRecoveryDigest(handle);
       (__ARCHIVE_DIGEST_VERIFY__)({overlay:loaded.overlay});
       return {case_id:id,query:data.caseInfo.query,metadata:handle.metadata.packet_ref.sha256,reading_ids:ids,selected_reading:select.value,
         raw_proofs:checkedDOM.source_count,primary_source_cards:checkedDOM.primary_source_cards,
