@@ -1,0 +1,24 @@
+{
+  "version": "approved-local-privacy-rights-continuity/1",
+  "status": "SCOPED_PRIVACY_RIGHTS_CONTINUITY_GO_WITH_DISCLOSURES",
+  "candidate_manifest_sha256": "4987d121deb345c39764b47a2c1500a9b09c46f3e5104d9c61cc3df6e424f644",
+  "reviewed_content_commit": "b5ea01a80f14736878411066bac2c4741bc54faa",
+  "independent_decision_sha256": "acfe80b50998868252476b8ef11d0f6c072b37c615658730a8dea271643fbe85",
+  "delta_scan_sha256": "5fb97de61d3750bac4c0d37acb008b4af42178b51968e14ceb8e265009ddabfb",
+  "source_rights_continuity_sha256": "7516191371e23e1991198ff687039edcd894288cce3c9dc1788e3098ed5ba949",
+  "public_site_delta_files": 401,
+  "all_repository_delta_files": 412,
+  "public_added_assets": 313,
+  "credential_findings_after_classification": 0,
+  "private_live_state_published": false,
+  "private_ledger_files_published": false,
+  "provider_key_published": false,
+  "private_research31_grade_artifacts_published": false,
+  "new_dataset_files": 0,
+  "original_public_source_index_and_pdf_catalog_preserved": true,
+  "disclosures": [
+    "The repository-only local-review document includes a local restart path, not credentials or private state contents.",
+    "Two public result receipts retain four scalar ledger_before_usd/ledger_after_usd accounting values under the existing public receipt schema. No private ledger file or account credential is published."
+  ],
+  "scope": "Fresh exact-delta privacy and source-rights continuity review of the user-approved candidate. No new declassification certification or third-party licensing permission is claimed."
+}

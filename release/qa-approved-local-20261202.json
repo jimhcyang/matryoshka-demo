@@ -1,0 +1,51 @@
+{
+  "version": "approved-local-release-data-qa/1",
+  "status": "SCOPED_GO",
+  "candidate_manifest_sha256": "4987d121deb345c39764b47a2c1500a9b09c46f3e5104d9c61cc3df6e424f644",
+  "user_reviewed_content_commit": "b5ea01a80f14736878411066bac2c4741bc54faa",
+  "previous_published_commit": "28e28e33e31b9ad3f15c2a1fb43113d91681422f",
+  "user_manually_approved_local_8981": true,
+  "site_bytes_changed_after_user_review": false,
+  "local_checks": {
+    "full_retained_browser_cells": 75,
+    "reveal_and_origin_cells": 44,
+    "actual_preview_stages": 16,
+    "public_file_inventory": 22149,
+    "logical_roots_verified": 948,
+    "dataset_files_verified": 7593,
+    "publication_records": 28,
+    "primary_tasks": 9,
+    "additional_CIB_redactions": 12,
+    "unknown_answer_studies": 1,
+    "reserves": 4,
+    "retained_old_window_aliases": 2
+  },
+  "evidence_refs_sha256": {
+    "full_browser_receipt": "78ed72db17dc9b34f4844c77f61c1a2afbd24f6443e6cdabe1c9b194ccdf528e",
+    "whole_manifest_validation": "61666e924b1f201764e6522ac62e7d2cf193e495943efffd64cfb7c713df1a25",
+    "actual_preview_receipt": "a27d94b6c1222254d9c36372e54c62c7321d758588dcf4e2ede9cc86ce4e6383",
+    "independent_browser_receipt_acceptance": "3ab8157a27fafd3c0094bfcbcf107abe3adecf90c083377364f56512496479bc",
+    "short_source_result_review": "f222d6279f3a09b923fb70c5a647bcc0ba07c242130685b1ee02581f7b065f8e"
+  },
+  "changes": [
+    "Known Honduras and Japan-Korea reference answers reveal and hide on repeated clicks.",
+    "Two shorter input windows have distinct actual executions and source/PDF provenance; the original windows remain accessible.",
+    "Lazy metadata, verified compressed transport, bounded caches and output-equivalent graph selection reduce loading work without source pruning.",
+    "The Live client omits unrelated browser cookies while preserving authentication and original response-byte verification."
+  ],
+  "limitations": [
+    "Source support, insertion fit and complete concealed-meaning recovery remain distinct. Context/ranking indices are not calibrated correctness probabilities.",
+    "The shortened Honduras result recovers ambitious, not the complete ambitious-and-venal contribution. The Japan-Korea alternatives are not a verified recovery of the concealed piracy/hostage-diplomacy characterization.",
+    "The delegation study retains its explicit later-release policy and unknown historical answer. Its Swedish proposal is not counted as verified recovery.",
+    "The original31 development experiment and private grammar studies are not published in this change and do not replace stronger displayed results. Recovery targets were not achieved.",
+    "Saved reports preserve their actual engine versions and source scopes; no old result is relabelled as a new execution.",
+    "Graph navigation is source-bound postselection inspection, not a manufactured account of the original retrieval or a factual event-join certificate. Missing exact graph anchors remain source handoffs.",
+    "Local performance measurements demonstrate specific loading and graph-navigation improvements, not a guarantee for every hosted network or device.",
+    "The website is static. Paid Live requires the separately authenticated local companion. No remote paid backend, new current-engine paid Live submission, privacy reclassification or new source-rights authority is claimed.",
+    "GitHub CI must independently repeat the full validation and browser checks before deployment. A successful push alone is not deployment verification."
+  ],
+  "benchmark_accuracy_claimed": false,
+  "all_research_goals_met": false,
+  "remote_paid_Live_backend_claimed": false,
+  "new_paid_model_calls_for_deployment": 0
+}

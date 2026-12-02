@@ -1,0 +1,29 @@
+{
+  "version": "source-bound-release-authorization/1",
+  "candidate_manifest_sha256": "4987d121deb345c39764b47a2c1500a9b09c46f3e5104d9c61cc3df6e424f644",
+  "source_report_sha256": "35a8e5bd03a1bb597bb6bf6bb50a059ef69013574c9d1ea17d88a177bf8d6fb8",
+  "backend_code_sha256": "a01767c13e7d46af79dd62f2337c21c82445a9377b3a04101ea9c4c0ed6d6c1f",
+  "scope": "diagnostic_demo_with_declared_limitations",
+  "publish_authorized": true,
+  "new_data_qa_accepted": true,
+  "privacy_review_accepted": true,
+  "licensing_review_accepted": true,
+  "qualified_data_qa_ref": {
+    "path": "qa-approved-local-20261202.json",
+    "sha256": "bdfe727c7f4a570cde1e2fc8de2d80fd9266e6fcf67ce266088238c4c1077c88"
+  },
+  "privacy_and_rights_ref": {
+    "path": "privacy-approved-local-20261202.json",
+    "sha256": "dcff972c3c24fc20992ffe3bf4fddc443f18239b8933c94d692a28d0d53706d8"
+  },
+  "user_manually_reviewed_and_approved": true,
+  "user_approved_content_commit": "b5ea01a80f14736878411066bac2c4741bc54faa",
+  "approved_local_port": 8981,
+  "preserve_local_8977_and_8981": true,
+  "local_site_content_changes_since_user_approval": false,
+  "all_research_goals_met": false,
+  "benchmark_accuracy_claimed": false,
+  "remote_paid_Live_backend_claimed": false,
+  "new_source_rights_or_declassification_claimed": false,
+  "new_paid_model_calls_for_deployment": 0
+}
