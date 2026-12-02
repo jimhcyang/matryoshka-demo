@@ -1,49 +1,51 @@
-import {createViewportAnchor} from "./viewport-anchor-v64.js?v=20261201-closure1";
-import {formatNumber,formatTargetText} from "./flow-layout-v4.js?v=20261201-closure1";
-import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js?v=20261201-closure1";
-import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js?v=20261201-closure1";
-import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js?v=20261201-closure1";
-import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js?v=20261201-closure1";
-import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js?v=20261201-closure1';
-import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js?v=20261201-closure1';
-import {counterPolicyNotice} from './counter-policy-ui.js?v=20261201-closure1';
-import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js?v=20261201-closure1';
-import {mountEvidenceMap} from './evidence-map.js?v=20261201-closure1';
-import {loadSourceLookups} from './source-lookups-v1.js?v=20261201-closure1';
-import {loadReaderCasing,readerText} from './reader-casing.js?v=20261201-closure1';
-import {presentationText,presentationNames,presentationTokens,renderPresentationText,inputPresentationRange,referencePresentationText} from './workbench-text.js?v=20261201-closure1';
-import {applyPresentationStarters} from './workbench-presentation-config.js?v=20261201-closure1';
-import {nativeScorePresentation} from './workbench-score-presentation.js?v=20261201-closure1';
-import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-closure1';
-import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261201-closure1';
-import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261201-closure1';
-import originPageLocators from './source-pdf-locators.js?v=20261201-closure1';
-import {inputOriginPDFLocators} from './input-origin-locators.js?v=20261201-closure1';
-import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261201-closure1';
-import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261201-closure1';
-import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-closure1';
-import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261201-closure1';
-import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261201-closure1';
-import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261201-closure1';
-import {savedReserveCandidates} from './workbench-reserves.js?v=20261201-closure1';
-import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js?v=20261201-closure1';
-import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js?v=20261201-closure1';
-import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js?v=20261201-closure1';
-import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js?v=20261201-closure1';
-import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261201-closure1';
-import {renderSavedSourceDigest} from './workbench-saved-digest.js?v=20261201-closure1';
-import {renderStandardSourceWorkspace,normalizeSourcePresentation} from './workbench-source-presentation.js?v=20261201-closure1';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261201-closure1';
-import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261201-closure1';
-import {renderLocalVerdict,initialReading} from './workbench-standard-view.js?v=20261201-closure1';
-import {mountEvidenceInspection,inspectionJSON} from './workbench-kg-inspection-host.js?v=20261201-closure1';
-import {prepareSourceGraphPath,verifiedSourceGraphOptions,SOURCE_GRAPH_INDEXES} from './workbench-source-graph.js?v=20261201-closure1';
-import {homeCurationSelection} from './home-catalog-v2.js?v=20261201-closure1';
-import {mountCandidateReviewView} from './workbench-candidate-review-view.js?v=20261201-closure1';
-import {attachSourceGraphPaths,sourceGraphProofKey} from './workbench-source-path-map.js?v=20261201-closure1';
-import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,normalizeRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261201-closure1';
-import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-closure1';
-import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261201-closure1';
+import {createViewportAnchor} from "./viewport-anchor-v64.js?v=20261201-final1";
+import {formatNumber,formatTargetText} from "./flow-layout-v4.js?v=20261201-final1";
+import {direction as humanDirection,displayText,coverage as recordedCoverage,localTaskVerdict,factual,feasibility,localDecisions,selectionSummary,llmReview} from "./verdict-v64.js?v=20261201-final1";
+import {decisionLabel as nativeDecisionLabel,packetFor,unitFor,overviewFor,reviewDisclosure,guideDisclosure,routeProvenance,exactGateReview,verdictSummary,exactOriginAnchors,sidebarDecisionSummary,decisionSummaryFor,preferredReading,canonicalGateJSON,isCounterhypothesis,presentationDecisionReview,presentationTitle,hasRequestedAnalystDigest,hypothesisReadout,assertionDecision,currentResourceURL,verifyCurrentResourceResponse,readingExplanation,currentPDFURL,currentReportStatusBadge,publishedConditionStatus,readingLabel} from "./local-decisions-v65.js?v=20261201-final1";
+import {preparePostrunReview,verifyPostrunReview} from "./postrun-review-v74.js?v=20261201-final1";
+import {mountSavedRoutes,uniqueProofs,decisionProofs,factPresentationProofs,digestProofs,renderScoreChart,renderTerminalScoreCards,renderIdentityConsolidation,studyCompanionCases,workbenchSourceScope,recordedAtomLinks,guideRoutes,groupDuplicateFills,readerEvidenceState,readerRedactionVerdict} from "./workbench-visuals.js?v=20261201-final1";
+import {computeDecisionScores,formatDecisionScore,verifyContextualScoreBindings,CONTEXT_PRIORITY_VERSION,isContextPriorityVersion,renderContextPriorityCards} from './decision-scores.js?v=20261201-final1';
+import {studyInputPrimary,studyInspection,loadStudyPublication} from './delegation-entry.js?v=20261201-final1';
+import {counterPolicyNotice} from './counter-policy-ui.js?v=20261201-final1';
+import {sourceScopeAllows,sourcePagePolicyAllows,sourcePolicyCaption,isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse} from './saved-source-policy.js?v=20261201-final1';
+import {mountEvidenceMap} from './evidence-map.js?v=20261201-final1';
+import {loadSourceLookups} from './source-lookups-v1.js?v=20261201-final1';
+import {loadReaderCasing,readerText} from './reader-casing.js?v=20261201-final1';
+import {presentationText,presentationNames,presentationTokens,renderPresentationText,inputPresentationRange,referencePresentationText} from './workbench-text.js?v=20261201-final1';
+import {applyPresentationStarters} from './workbench-presentation-config.js?v=20261201-final1';
+import {nativeScorePresentation} from './workbench-score-presentation.js?v=20261201-final1';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-final1';
+import {postrunReferenceConfigured,loadPostrunReference} from './workbench-postrun-reference.js?v=20261201-final1';
+import {exactSourceAnchor,focalReferenceFromOrigin,cibPDFPair,renderSourceText} from './source-inspection.js?v=20261201-final1';
+import originPageLocators from './source-pdf-locators.js?v=20261201-final1';
+import {inputOriginPDFLocators} from './input-origin-locators.js?v=20261201-final1';
+import {originBoundary,originDisplaySections,originPDFLocator,originHighlightPlan,originPreviewHighlights} from './workbench-origin.js?v=20261201-final1';
+import {prepareCasebookStatuses,historicalStudyStatus,renderCasebookStatusDot,unifyCasebookCatalog} from './workbench-casebook-status.js?v=20261201-final1';
+import {displayReportSHA,casebookSourceSummaries,minimalOriginSelections,casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-final1';
+import {loadFreshPublication,loadFreshSavedInput,freshPublicationStatuses,freshPublicationOriginals,assertLoadedFreshInput} from './workbench-fresh-saved.js?v=20261201-final1';
+import {manifestRef as freshManifestRef,reportRef as freshReportRef,secondaryCatalogRef as freshSecondaryCatalogRef,supplementaryCatalogRef as freshSupplementaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261201-final1';
+import {showWorkbenchPDFs} from './workbench-pdf.js?v=20261201-final1';
+import {savedReserveCandidates} from './workbench-reserves.js?v=20261201-final1';
+import {workbenchStudyTarget,linkWorkbenchStudyNavigation} from './workbench-study-entry.js?v=20261201-final1';
+import {nativeControllerWithholdingViews,controllerWithholdingEmptyText,renderControllerWithholding,renderControllerWithheldAudit} from './controller-withholding-ui.js?v=20261201-final1';
+import {verifyProposalPool,corpusOnlyProposalExecution,preferredProposalReading,proposalSourceLabel,renderProposalOrder,renderSuppliedProposalTrace} from './proposal-pool.js?v=20261201-final1';
+import {displayReadings,displayReadingId,sourceGraphHops,sourceLocation,appendDigestText} from './workbench-display.js?v=20261201-final1';
+import {loadReviewedSourceMethod,renderReviewedSourceWorkspace,reviewedSourceSummary} from './workbench-reviewed-source.js?v=20261201-final1';
+import {renderSavedSourceDigest} from './workbench-saved-digest.js?v=20261201-final1';
+import {renderStandardSourceWorkspace,normalizeSourcePresentation} from './workbench-source-presentation.js?v=20261201-final1';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261201-final1';
+import {renderEvidenceDetails,evidenceRoles,renderExactQuotation} from './workbench-evidence-details.js?v=20261201-final1';
+import {renderLocalVerdict,initialReading} from './workbench-standard-view.js?v=20261201-final1';
+import {recordedInitialReading} from './workbench-reading-selection.js?v=20261201-final1';
+import {mountEvidenceInspection,inspectionJSON} from './workbench-kg-inspection-host.js?v=20261201-final1';
+import {prepareSourceGraphPath,verifiedSourceGraphOptions,SOURCE_GRAPH_INDEXES} from './workbench-source-graph.js?v=20261201-final1';
+import {homeCurationSelection} from './home-catalog-v2.js?v=20261201-final1';
+import {sourceCuratedHomeMetadata} from './home-source-originals.js?v=20261201-final1';
+import {mountCandidateReviewView} from './workbench-candidate-review-view.js?v=20261201-final1';
+import {attachSourceGraphPaths,sourceGraphProofKey} from './workbench-source-path-map.js?v=20261201-final1';
+import {loadRecoveryStudies,loadRecoveryStudy,renderRecoveryStudy,normalizeRecoveryStudy,recoverySourcePacket,recoveryOrigin,recoveryOriginHighlights} from './workbench-recovery-studies.js?v=20261201-final1';
+import {renderLiveSourceWorkspace,liveSourceSummary,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-final1';
+import {renderRecoveryDigest} from './workbench-recovery-digests.js?v=20261201-final1';
 await loadReaderCasing();
 const $ = selector => document.querySelector(selector);
 const list = value => Array.isArray(value) ? value : [];
@@ -223,7 +225,7 @@ async function loadPublishedFreshCatalog(){
   if(!freshManifestRef)return;
   if(publicationByteHashes.get(state.sourceReport)!==freshReportRef.sha256)throw Error('The fresh input catalog belongs to another base publication.');
   if(typeof globalThis.PublicReplay?.staticBytes!=='function')throw Error('The verified saved-result transport is unavailable.');
-  const publication=await loadFreshPublication({manifestRef:freshManifestRef,reportRef:freshReportRef,secondaryCatalogRef:freshSecondaryCatalogRef,base:location.href,
+  const publication=await loadFreshPublication({manifestRef:freshManifestRef,reportRef:freshReportRef,secondaryCatalogRef:freshSecondaryCatalogRef,supplementaryCatalogRef:freshSupplementaryCatalogRef,base:location.href,
     fetchBytes:(ref,options)=>globalThis.PublicReplay.staticBytes(ref,options)});
   state.freshPublication=publication;state.freshEntries=new Map(publication.entries.map(entry=>[entry.case.case_id,entry]));
   state.freshRows=[];
@@ -237,10 +239,12 @@ async function loadPublishedFreshCatalog(){
       item.case_id===entry.original_case_id?{...item,case_id:entry.case.case_id}:item);
   }
   state.casebook=applyPresentationStarters(state.casebook,publication,state.freshRows);
+  const sourceTitles=new Map(sourceCuratedHomeMetadata(publication).map(row=>[row.case_id,row.title]));
   for(const original of freshPublicationOriginals(publication)){
     const entry=publication.entries.find(item=>item.original_case_id===original.case.case_id);
     if(!entry)continue; // Only explicitly approved fresh results become active rows.
     state.freshRows.push({case:entry.case,fresh_source_entry:true,original_catalog_kind:original.kind,
+      presentation_title:sourceTitles.get(entry.case.case_id),
       source_query_spans:[],reference_answer:null,reference_answer_available:false,
       configurations:{llm_readings:{source_view_policy:original.source_view_policy}}});
   }
@@ -317,7 +321,7 @@ function historicalPostrunContext(c){
   const fresh=state.activeFreshInput,study=state.recoveryStudy,record=state.saved,epoch=state.epoch,original=state.row.case;
   if(fresh){
     assertLoadedFreshInput(fresh);
-    if(fresh.inputCase.case_id!==c.case_id||fresh.link.original_catalog_kind!=='HISTORICAL_RECOVERY_TEN')return null;
+    if(fresh.inputCase.case_id!==c.case_id||!['HISTORICAL_RECOVERY_TEN','SOURCE_CURATED_ORIGINALS'].includes(fresh.link.original_catalog_kind))return null;
   }else if(!study||study.case.case_id!==c.case_id||study.packet!==record)return null;
   const nativeChecksum=fresh?record.native_checksum:meta.native_checksum;
   const resultSHA=fresh?fresh.packet.source_method_handle.method.sha256:meta.packet_ref.sha256;
@@ -539,7 +543,7 @@ function stage(number,titleText,label,kind="") {
 }
 function showError(message) { $("#page-error").hidden=false;$("#page-error").textContent=message; }
 function clearError() { $("#page-error").hidden=true;$("#page-error").textContent=""; }
-function destroyVisuals({disconnectCitations=true}={}) { state.standardPanels?.destroy();state.standardPanels=null;state.flow?.destroy();state.paths?.destroy();state.flow=null;state.paths=null;if(disconnectCitations)citationObserver.disconnect(); }
+function destroyVisuals({disconnectCitations=true}={}) { state.candidateReview?.destroy();state.candidateReview=null;state.standardPanels?.destroy();state.standardPanels=null;state.flow?.destroy();state.paths?.destroy();state.flow=null;state.paths=null;if(disconnectCitations)citationObserver.disconnect(); }
 function pendingRecord(value) { return value&&["PENDING","NOT_RUN","UNAVAILABLE","NOT_PUBLISHED","PREPARING"].includes(String(value.status||value.execution_status||"").toUpperCase()); }
 function recordedFailure(value){return !!value&&(!!value.failure||!!value.error||/FAIL|ERROR|BLOCKED|PARSE/i.test(String(value.execution_status||value.status||"")));}
 function publicationNote(value) { return value?.provenance_notice||value?.release_note||value?.notice||""; }
@@ -583,11 +587,9 @@ function renderRail() {
   for(const b of document.querySelectorAll('.filter-buttons [data-corpus]'))b.setAttribute('aria-pressed',String(b.dataset.corpus===state.filters.corpus));
   for(const b of document.querySelectorAll('.filter-buttons [data-task]'))b.setAttribute('aria-pressed',String(casebookTask(b.dataset.task)===casebookTask(state.filters.task)));
   const rows=visibleCases();$("#case-count").textContent=rows.length+" inputs";
-  const notice=$("#casebook-notice"),special=state.filters.task==='redaction'&&['','cib'].includes(state.filters.corpus);
-  const available=state.casebook?.special_redactions.length??0;
-  const shortage=special&&state.casebook&&available<5?`${available} of 5 CIB redactions are compatible with this saved viewer. No substitutes.`:'';
+  const notice=$("#casebook-notice");
   const partial=state.casebook&&state.casebook.selection_scope!=='ready_subset'&&state.casebook.completed_primary_count<9?`${state.casebook.completed_primary_count} of 9 primary examples available.`:'';
-  notice.textContent=state.casebookPending||shortage||[partial,state.casebook?.notice].filter(Boolean).join(' ');notice.hidden=!notice.textContent;
+  notice.textContent=state.casebookPending||partial;notice.hidden=!notice.textContent;
   $("#case-list").replaceChildren(...rows.map(row=>{
     const b=button("",()=>chooseCase(row),"case-button",{"aria-current":String(state.row?.case.case_id===row.case.case_id),"data-case":row.case.case_id,"aria-label":`${CORPORA[row.case.corpus]} / ${TASKS[row.case.task]}. ${workbenchTitle(row)}`,'aria-describedby':'case-status-'+row.case.case_id});
     const status=state.freshEntries?.has(row.case.case_id)?state.casebookStatuses?.[row.case.case_id]:row.recovery_metadata?historicalStudyStatus(row.recovery_metadata):state.casebookStatuses?.[row.case.case_id];
@@ -598,12 +600,12 @@ function renderRail() {
     b.append(el("small",`${row.case.corpus==='cib'?'CIB':CORPORA[row.case.corpus]} / ${TASKS[row.case.task]}`,{class:"case-kind"}),
       el("strong",workbenchTitle(row),{"data-testid":"case-presentation-title",title:presentationText(row.case.query)}),meta);return b;
   }));
-  if(!rows.length)$("#case-list").append(note(state.casebookPending?"The curated examples catalog is not available yet. Pinned case links still open their saved records.":"No published inputs match these filters.","empty"));
+  if(!rows.length)$("#case-list").append(note(state.casebookPending?"The examples catalog is unavailable. Existing input links still open their analyses.":"No published inputs match these filters.","empty"));
   queueMicrotask(()=>loadRailMetadata(rows.filter(row=>!row.recovery_metadata),state.arm));
 }
 function railKey(row,arm=state.arm){return `${state.report?.run_id}/${row.case.case_id}/${ARMS[arm].key}`;}
 function railStatus(row,arm=state.arm){
-  if(!hasOpenedResult(row))return publishedConditionStatus(row,ARMS[arm].key,state.report.version)||{badge:'SAVED INPUT',tone:'unresolved',basis:'unopened-saved-task',detail:'Open this saved result to inspect its actual decision.'};
+  if(!hasOpenedResult(row))return publishedConditionStatus(row,ARMS[arm].key,state.report.version)||{badge:'INPUT',tone:'unresolved',basis:'unopened-saved-task',detail:'Open this analysis to inspect its decision.'};
   if(isCurrentPublication()&&!row.configurations?.[ARMS[arm].key])return {badge:'PENDING',tone:'unresolved',basis:'unpublished-method',detail:'This method is not published in the pinned report.'};
   const cached=railDecisionCache.get(railKey(row,arm));if(!cached)return currentReportStatusBadge(row,ARMS[arm].key,verifiedCurrentPublications.has(state.report)?state.report.version:null);
   const reading=state.arm===arm&&state.row?.case.case_id===row.case.case_id?state.reading:"";
@@ -717,9 +719,9 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
   for(const option of $("#arm-select").options){const available=!freshEntry&&(!isCurrentPublication()||!!row.configurations?.[ARMS[option.value]?.key]);option.disabled=!available;option.textContent=ARMS[option.value].name+(freshEntry?' / verifying saved configuration':available?"":" / not published");}
   $('.workspace-toolbar').hidden=Array.from($('#arm-select').options).filter(option=>!option.disabled).length<2;
   clearError();renderRail();renderWorkspace();savePosition({push});
-  $("#page-state").textContent=freshEntry?'Loading the verified saved source result.':`Loading saved evidence for method ${state.arm}.`;
+  $("#page-state").textContent=freshEntry?'Loading the analysis.':'Loading the evidence.';
   const arm=state.arm,key=ARMS[arm].key,cacheKey=state.report.run_id+"/"+row.case.case_id+"/"+key;
-  if(!freshEntry&&isCurrentPublication()&&!row.configurations?.[key]){state.loading=false;state.pending=`${ARMS[arm].name}: this method's saved result is not published yet. No other method is substituted.`;renderWorkspace();$("#page-state").textContent=state.pending;return;}
+  if(!freshEntry&&isCurrentPublication()&&!row.configurations?.[key]){state.loading=false;state.pending=`${ARMS[arm].name}: this method's result is not published yet. No other method is substituted.`;renderWorkspace();$("#page-state").textContent=state.pending;return;}
   try {
     if(freshEntry){
       const input=await loadFreshSavedInput(row.case.case_id,{publication:state.freshPublication,signal:request.signal,
@@ -737,7 +739,8 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
       state.saved=input.packet.condition;state.trace=input.packet.source_method_handle.method.trace;
       state.row={...row,resource_binding:liveSourceInspectionBinding(input.packet.source_method_handle)};
       const readings=input.packet.source_method_handle.method.readings||[];
-      state.reading=initialReading(readings,{selectedReadingId:reading});
+      state.reading=recordedInitialReading(readings,{selectedReadingId:reading,
+        producerSelectedReadingId:input.packet.source_method_handle.method.selected_reading_id});
       state.candidate='';state.loading=false;
       renderWorkspace();renderRail();savePosition();$('#page-state').textContent='';
       if(scroll&&state.stage!=='01')stagePosition(state.stage,{push:false});
@@ -812,7 +815,7 @@ async function chooseCase(row,{push=true,reading,candidate,scroll=false}={}) {
     $("#page-state").textContent=state.saved?`${ARMS[arm].name}. Saved evidence only.`:state.pending;
     if(state.saved&&!activeReviewedSource())await hydrateFlow(epoch);
     if(scroll&&epoch===state.epoch&&state.stage!=="01")stagePosition(state.stage,{push:false});
-  } catch(error){if(epoch===state.epoch&&error.name!=="AbortError"){state.saved=null;state.loading=false;state.pending="Saved results could not be loaded. See the error above, or try again.";unavailableRail(row,arm);showError(error.message);$("#page-state").textContent="Saved condition could not be loaded.";renderWorkspace();}}
+  } catch(error){if(epoch===state.epoch&&error.name!=="AbortError"){state.saved=null;state.loading=false;state.pending="Results could not be loaded. See the error above, or try again.";unavailableRail(row,arm);showError(error.message);$("#page-state").textContent="Analysis could not be loaded.";renderWorkspace();}}
 }
 function changeFilters() {
   renderRail();if(state.home){renderWorkspace();savePosition({push:true});return;}
@@ -844,7 +847,7 @@ function corpusBackground(corpus){
     const row=value.row,background=state.casebook.backgrounds[corpus]?.find(entry=>entry.case_id===value.case_id),card=el('section',null,{class:'corpus-background-case','data-testid':'corpus-background-case','data-case':value.case_id});
     card.append(heading(TASKS[value.task]),note(presentationText(caseBackgroundSetup(background)||'Background not attached.',{corpus,names:presentationNames([row.case.query])})));
     if(background?.citation){const p=background.citation;const inspect=()=>{const source=box(note('Input-origin provenance, not eligible evidence or a new decision.'),fields([['Document',p.document_id,true],['Date',p.date,true]]));if(typeof p.text==='string')source.append(el('blockquote',p.text,{class:'cue'}));openDrawer('Source context',CORPORA[corpus],source,()=>corpusBackground(corpus));};card.append(button('Source context',()=>{if(allowPrivileged(inspect,row))inspect();},'quiet'));}
-    card.append(button('Open saved case',()=>chooseCase(row)));body.append(card);
+    card.append(button('Open investigation',()=>chooseCase(row)));body.append(card);
   }
   openDrawer(CORPORA[corpus]+' / three examples','Collection background',body);
 }
@@ -870,7 +873,7 @@ function renderWorkspace() {
   for(const [number,name] of STAGES){const a=el("a",null,{href:"#stage-"+number,"data-stage":number});a.append(el("strong",number,{class:"workflow-step-number"}),el("span",name));if(number===state.stage)a.setAttribute("aria-current","step");a.onclick=e=>{e.preventDefault();stagePosition(number);};nav.append(a);}host.append(nav);
   const workflow=el("div",null,{class:"workflow","data-arm":state.arm});host.append(workflow);
   workflow.append(renderQuestion());
-  if(state.loading){workflow.append(el("p",`Loading saved results for arm ${state.arm}. Source verification may take a moment.`,{class:"empty",role:"status","aria-live":"polite","data-testid":"condition-loading"}));return;}
+  if(state.loading){workflow.append(el("p",`Loading results for arm ${state.arm}. Source verification may take a moment.`,{class:"empty",role:"status","aria-live":"polite","data-testid":"condition-loading"}));return;}
   if(!state.saved){workflow.append(note(state.pending||"No completed result is currently loaded for this selected arm. No archived result is substituted.","empty"));return;}
   if(currentSourcePacket()?.source_method_handle){
     host.dataset.sourceMethodSha=currentSourcePacket().source_method.sha256;
@@ -905,9 +908,18 @@ function renderWorkspace() {
       }});
     state.standardPanels=panels;workflow.append(...panels);
     if(c.task==='redaction'){
-      const reviews=el('section');workflow.querySelector('#stage-05 .stage-body')?.append(reviews);
-      void mountCandidateReviewView(reviews,{handle,selectedReadingId:state.reading,onSource:sourceDrawer,formatText:readable,
-        assertCurrent:()=>epoch===state.epoch&&currentSourcePacket()?.source_method_handle===handle})
+      const body=workflow.querySelector('#stage-05 .stage-body'),readingAtMount=state.reading;
+      const eligibleCards=[...body.querySelectorAll('[data-testid="standard-candidate"]')];
+      const reviews=el('section');body.append(reviews);
+      const current=()=>epoch===state.epoch&&state.reading===readingAtMount&&currentSourcePacket()?.source_method_handle===handle;
+      void mountCandidateReviewView(reviews,{handle,selectedReadingId:readingAtMount,eligibleCards,heading:false,
+        onSource:sourceDrawer,formatText:readable,assertCurrent:current})
+        .then(view=>{
+          if(!current()){view.destroy();return;}
+          state.candidateReview=view;
+          for(const reserve of body.querySelectorAll('.sw-reserves'))if(!reserve.querySelector('[data-testid="standard-candidate"]'))reserve.remove();
+          for(const note of [...body.children])if(note.matches('p.sw-note')&&/^No (?:saved )?fills were supplied\.$/.test(note.textContent))note.remove();
+        })
         .catch(error=>{if(error.name!=='AbortError'){reviews.dataset.reviewError=error.message;reviews.textContent='Examined options could not be loaded.';}});
     }
     host.setAttribute('aria-busy','false');return;
@@ -1109,7 +1121,7 @@ function renderQuestion() {
   const actions=el("div",null,{class:"actions"});
   actions.append(button("Origin",async()=>{
     const fresh=state.activeFreshInput;
-    if(fresh?.link.original_catalog_kind==='HISTORICAL_RECOVERY_TEN'&&fresh.inputCase.case_id===c.case_id){
+    if(['HISTORICAL_RECOVERY_TEN','SOURCE_CURATED_ORIGINALS'].includes(fresh?.link.original_catalog_kind)&&fresh.inputCase.case_id===c.case_id){
       assertLoadedFreshInput(fresh);recoveryOriginDrawer(fresh.origin);return;
     }
     if(livePacket){openDrawer('Origin','Live input provenance',box(appendInputView(el('p',null,{class:'cue','data-testid':'live-input-origin'}),c.query,{focalMarker:c.focal_marker}),fields([['As of',c.date],['Declared origin',c.document_id,true]]),note('Entered in the Live form. No historical origin transcription or hidden answer was supplied.')));return;}
@@ -1964,7 +1976,7 @@ async function hydrateFlow(epoch){
     renderPaths();
   }catch(error){
     if(epoch!==state.epoch||error.name==="AbortError"||!host.isConnected)return;
-    host.replaceChildren(note("Saved routes unavailable. Exact used quotations remain in 04; no path is substituted.","empty"),note(error.message));renderPaths();
+    host.replaceChildren(note("Routes unavailable. Exact used quotations remain in 04; no path is substituted.","empty"),note(error.message));renderPaths();
   }
 }
 function renderPathsStage(){
@@ -2230,7 +2242,7 @@ function renderResultBody(){
   const scoreAudit=el('details',null,{class:'original-score-audit'});
   scoreAudit.append(el('summary','Original method indices / not comparable across methods'),el('div',null,{id:'terminal-decision-scores','data-testid':'terminal-decision-scores'}));host.append(scoreAudit);
   if(state.reading){const rows=readingRows(),index=rows.findIndex(row=>row.reading.id===state.reading);host.append(el("p",readingLabel(rows[index]?.reading||{},index+1),{class:"scope-line","data-testid":"active-reading"}));}
-  if(task==='redaction')host.append(note("Up to five saved fills. Rank is not acceptance."));
+  if(task==='redaction')host.append(note("Redaction candidates. Rank is not acceptance."));
   else host.append(note(task==='hypothesis'?"Support, oppose and context retain their recorded scope.":"One tile per required atom. Gaps stay gaps; coverage is not confidence."));
   const grid=el("div",null,{class:task==='redaction'?"construction-grid":"atom-mosaic","data-testid":"construction-grid"});
   for(const [index,item] of items.entries()){
@@ -2524,7 +2536,7 @@ async function hydrateFlowAudit(epoch,{expanded=false}={}) {
     if(projection.reading_id!=null&&projection.reading_id!==state.reading)throw Error("The flow projection belongs to another reading.");
     if(!Array.isArray(projection.nodes)||!Array.isArray(projection.frames))throw Error("The hierarchy projection is not a readable saved flow.");
     state.projection=projection;
-    flowModule ||= import("./flow-view-v6.js?v=20261201-closure1");
+    flowModule ||= import("./flow-view-v6.js?v=20261201-final1");
     const {mountFlow,mountPaths}=await flowModule;
     if(epoch!==state.epoch||!host.isConnected)return;
     state.flow?.destroy();state.paths?.destroy();state.flow=null;state.paths=null;host.replaceChildren();
@@ -2650,7 +2662,7 @@ async function changeReading() {
   await hydrateFlow(state.epoch);
 }
 function renderResultsStage() {
-  const c=state.row.case,s=stage("05",c.task==="redaction"?"Saved fills":TASKS[c.task],"Local verdict");
+  const c=state.row.case,s=stage("05",c.task==="redaction"?"Redaction candidates":TASKS[c.task],"Local verdict");
   s.body.append(el("div",null,{id:"result-body"}));queueMicrotask(renderResultBody);return s.outer;
 }
 function atomVerdict(value) {
@@ -3653,11 +3665,13 @@ async function mountLiveWorkbench(packet){
   livePacket=packet;state.report=packet.report;state.sourceReport=packet.report;
   state.row=packet.row;state.saved=packet.condition;state.arm='A';state.stage='01';
   state.loading=false;state.pending='';state.epoch++;state.catalog=null;state.casebookPending='';
-  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-endpoint-v1.js?v=20261201-closure1')]);
+  [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-final1'),import('./narrative-attempts-v1.js?v=20261201-final1'),import('./narrative-endpoint-v1.js?v=20261201-final1')]);
   state.casebook={primary:[{case_id:packet.row.case.case_id,corpus:packet.row.case.corpus,task:packet.row.case.task,row:packet.row}],special_redactions:[],backgrounds:{},selection_scope:'live',completed_primary_count:1};
   state.readySingleMethod=true;$('.workspace-toolbar').hidden=true;
   if(packet.source_method_handle){
-    state.reading=initialReading(packet.source_method_handle.method.readings,{selectedReadingId:new URLSearchParams(location.search).get('reading')});state.reviewedSource=null;
+    state.reading=recordedInitialReading(packet.source_method_handle.method.readings,{
+      selectedReadingId:new URLSearchParams(location.search).get('reading'),
+      producerSelectedReadingId:packet.source_method_handle.method.selected_reading_id});state.reviewedSource=null;
     state.trace=packet.source_method_handle.method.trace;state.candidate='';
     renderWorkspace();renderRail();savePosition();$('#casebook-notice').hidden=true;
     $('#page-state').textContent='';return;
@@ -3677,7 +3691,7 @@ try{
   const liveRun=new URLSearchParams(location.search).get('live_run');
   if(liveRun){
     $('#page-state').textContent='Receiving the authenticated Live execution...';
-    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261201-closure1');
+    const {loadWorkbenchRun}=await import('./live-result-adapter.js?v=20261201-final1');
     await mountLiveWorkbench(await loadWorkbenchRun(liveRun));
   }else{
   let selection=null;
@@ -3685,7 +3699,7 @@ try{
   state.report=state.sourceReport;
   if(!Array.isArray(state.report.cases))throw Error("The publication contains no case catalog.");
   if(isNarrativePublication()){
-    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-endpoint-v1.js?v=20261201-closure1')]);
+    [narrativeUI,narrativeAccess,narrativeEndpoints]=await Promise.all([import('./narrative-trace-v1.js?v=20261201-final1'),import('./narrative-attempts-v1.js?v=20261201-final1'),import('./narrative-endpoint-v1.js?v=20261201-final1')]);
     state.manifest=await getJSON('/api/narrative-v1/manifest');
     const health=await getJSON('/api/health');
     await narrativeUI.validateManifest(state.manifest,health,state.report,publicationByteHashes.get(state.report));

@@ -1,9 +1,9 @@
 "use strict";
 
 let kgSearch;
-const kgSearchReady=import('./kg-search-v1.js?v=20261201-closure1').then(module=>{kgSearch=module;return module;});
+const kgSearchReady=import('./kg-search-v1.js?v=20261201-final1').then(module=>{kgSearch=module;return module;});
 let graphSourcePresentation;
-const graphSourcePresentationReady=import('./workbench-text.js?v=20261201-closure1').then(module=>{graphSourcePresentation=module;return module;});
+const graphSourcePresentationReady=import('./workbench-text.js?v=20261201-final1').then(module=>{graphSourcePresentation=module;return module;});
 function graphSourceNode(raw,anchors=[]){
   if(!graphSourcePresentation)throw Error('Source presentation is not ready.');
   return graphSourcePresentation.renderPresentationText(raw,{corpus:corpusId,anchors});
@@ -90,7 +90,7 @@ function verifyCurrentMapBinding(resource,viewer=refreshBinding){
 if(priorViewerBindingV70)viewerBindingURL=currentAwareViewerBindingURL;
 if(priorExplorationBindingV70)renderExplorationBinding=currentAwareExplorationBinding;
 async function currentGraphJSON(path,options={}){
-  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js?v=20261201-closure1'):null;
+  const binding=currentGraphResource(),helpers=binding?await import('./local-decisions-v65.js?v=20261201-final1'):null;
   const url=helpers?helpers.currentResourceURL(path,binding,location.href):path;
   const response=await fetch(url,{cache:'no-store',...options});
   if(!response.ok)throw Error('The explicitly selected saved guide or source is unavailable. No archived study resource is substituted.');
@@ -99,7 +99,7 @@ async function currentGraphJSON(path,options={}){
 async function currentGraphPDFURL(path){
   const binding=currentGraphResource(),selection=guideSelection(pageParams);
   if(!binding||!selection)return new URL(path,location.href);
-  const {currentPDFURL}=await import('./local-decisions-v65.js?v=20261201-closure1');
+  const {currentPDFURL}=await import('./local-decisions-v65.js?v=20261201-final1');
   return currentPDFURL(path,{binding,caseId:selection.case_id,config:selection.config},location.href);
 }
 // END CURRENT_RESOURCE_GRAPH_BRIDGE
@@ -2565,7 +2565,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
   const documentId=sourceDocumentId(item?.document_id);
   if(item.source||item.aggregate_kind||panel.studyContext||guideSelection(pageParams)||pageParams.has('walk_case'))return;
   try{
-    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js?v=20261201-closure1');
+    const {nativeNodeSourceProofs}=await import('./graph-node-source-anchors.js?v=20261201-final1');
     const proofs=(await nativeNodeSourceProofs(item.id,refreshBinding))
       .filter(proof=>isDocumentAvailableAsOf(proof.document_id,proof.date));
     if(!renderAnchor.isConnected||!panel.drawerOpen||(panel.external||panel.selected)?.id!==item.id)return;
@@ -2616,7 +2616,7 @@ async function hydrateMapSource(panel,item,renderAnchor) {
 
 async function appendGraphPDFPair(host,page,proof={}){
   if(corpusId!=='cib'||!host?.isConnected)return;
-  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js?v=20261201-closure1');
+  const {appendGraphOriginalPDFs}=await import('./graph-source-reader.js?v=20261201-final1');
   if(!page.source_sha256&&typeof page.text==='string'&&page.canonical_page_id){
     const ascii=JSON.stringify(page.text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ascii));
@@ -2694,7 +2694,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
     if(!active&&pages.length)active=[...pages].sort((left,right)=>sourceMatchScore(right,terms)-sourceMatchScore(left,terms)||left.sequence_in_document-right.sequence_in_document)[0];
     let exactAnchor=null,sourceAnchorTools=null;
     if(sourceProof){
-      sourceAnchorTools=await import('./graph-node-source-anchors.js?v=20261201-closure1');
+      sourceAnchorTools=await import('./graph-node-source-anchors.js?v=20261201-final1');
       if(!active)throw Error('The exact node quotation page is unavailable.');
       exactAnchor=await sourceAnchorTools.exactNodeSourceAnchor(sourceProof,{...active,document_id:documentId},{
         nodeId:sourceNodeId,documentId,date:source.document_date_iso||source.date,release});
@@ -2714,7 +2714,7 @@ async function openCibSource(panel,documentId,{canonicalPageId="",highlights=[],
       state.pdfApiAvailable?"The frozen transcript supplies the release and PDF page. No PDF box coordinates are guessed; highlighted terms are text matches, not exact-offset entailment proofs.":"This frozen source transcript is available. Highlighted terms are text matches, not exact-offset entailment proofs; no PDF box coordinates are guessed.";
     const noPages='<section class="cib-source-page"><p>No canonical aligned transcript page is retained for this pair. No PDF page is inferred.</p></section>';
     // Only presentation is clipped, after the exact node/page/hash checks above.
-    const {renderSourceText}=await import('./source-inspection.js?v=20261201-closure1');
+    const {renderSourceText}=await import('./source-inspection.js?v=20261201-final1');
     if(revision!==state.sourceRequestRevision)return;
     const isCurrent=()=>revision===state.sourceRequestRevision&&drawer.classList.contains('open')&&drawer.getAttribute('aria-hidden')==='false';
     const renderPage=page=>{
@@ -3468,7 +3468,7 @@ async function savedStorySourceAccess(caseId){
   const id=caseId||guideId||walkId;
   if(!id)return null;
   if(!savedStoryCatalogPromise)savedStoryCatalogPromise=Promise.all([
-    import('./narrative-catalog-v1.js?v=20261201-closure1'),import('./narrative-attempts-v1.js?v=20261201-closure1'),import('./narrative-guide-access-v1.js?v=20261201-closure1')
+    import('./narrative-catalog-v1.js?v=20261201-final1'),import('./narrative-attempts-v1.js?v=20261201-final1'),import('./narrative-guide-access-v1.js?v=20261201-final1')
   ]).then(async([catalog,access,guide])=>{
     const {report}=await catalog.loadSavedCatalog();guide.gateWalkthrough(report);return {report,access};
   });
@@ -3488,7 +3488,7 @@ async function allowSavedStorySource(action,{landing=false,caseId}={}){
 async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
   if(!caseInfo||!proof?.canonical_page_id)throw Error('An exact saved source and case are required.');
   const [{savedSourceScope,sourcePagePolicyAllows,registeredSuppliedPageInfo,registeredLaterPageInfo,bindRegisteredSourceResponse},{canonicalGateJSON},access]=await Promise.all([
-    import('./saved-source-policy.js?v=20261201-closure1'),import('./local-decisions-v65.js?v=20261201-closure1'),savedStorySourceAccess(caseInfo.case_id)]);
+    import('./saved-source-policy.js?v=20261201-final1'),import('./local-decisions-v65.js?v=20261201-final1'),savedStorySourceAccess(caseInfo.case_id)]);
   const row=access?.row,saved=row?.configurations?.[config];
   if(!saved||canonicalGateJSON(row.case)!==canonicalGateJSON(caseInfo)||canonicalGateJSON(row.resource_binding)!==canonicalGateJSON(resourceBinding))throw Error('The source request changes its released case, execution or resource.');
   const scope=savedSourceScope(row.case,saved.source_view_policy);
@@ -3507,7 +3507,7 @@ async function openSavedWalkSource(proof,{caseInfo,config,resourceBinding}={}){
           canonicalGateJSON(record.native_checkpoint)!==canonicalGateJSON(saved.native_checkpoint))throw Error('The supplied source differs from its saved native execution.');
       await bindRegisteredSourceResponse(data,{record,caseInfo,binding:resourceBinding});
     }
-    const reader=await import('./reader-casing.js?v=20261201-closure1');await reader.loadReaderCasing();
+    const reader=await import('./reader-casing.js?v=20261201-final1');await reader.loadReaderCasing();
     const digest=async text=>{const canonical=JSON.stringify(text).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)))].map(v=>v.toString(16).padStart(2,'0')).join('');};
     const eligible=p=>p.document_id===proof.document_id&&p.date===proof.date&&sourcePagePolicyAllows(p,caseInfo,scope)&&
       (caseInfo.corpus==='cib'||p.classification==='CONFIDENTIAL');
@@ -3547,7 +3547,7 @@ async function savedWalkGraphReady(signal){
 const savedNavigationContexts=new Map();
 async function verifySavedNavigationContext(context,node,previousNode,connection,resourceBinding){
   if(context?.version!=='saved-walk-navigation/2')throw Error('The saved connection requires its exact navigation context.');
-  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js?v=20261201-closure1'),import('./narrative-trace-v1.js?v=20261201-closure1'),import('./saved-source-policy.js?v=20261201-closure1')]);
+  const [{canonicalGateJSON},{validateTrace},{savedSourceScope,traceSourceScope,sourceScopesEqual}]=await Promise.all([import('./local-decisions-v65.js?v=20261201-final1'),import('./narrative-trace-v1.js?v=20261201-final1'),import('./saved-source-policy.js?v=20261201-final1')]);
   const access=await savedStorySourceAccess(context.caseInfo?.case_id),row=access?.row,saved=row?.configurations?.[context.config];
   const same=(a,b)=>canonicalGateJSON(a)===canonicalGateJSON(b);
   const scope=row&&saved?savedSourceScope(row.case,saved.source_view_policy):null;
@@ -3720,7 +3720,7 @@ function normalizeSavedGuide(packet,selection) {
 }
 
 async function selectGuideHandoff(g,params){
-  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-final1');
   const keys=['guide_source','guide_start','guide_end','guide_hash'];
   if(!keys.some(key=>params.has(key)))return;
   if(keys.some(key=>params.getAll(key).length!==1)||!params.get('guide_source')||!/^\d+$/.test(params.get('guide_start'))||!/^\d+$/.test(params.get('guide_end'))||!/^[a-f0-9]{64}$/.test(params.get('guide_hash')))throw Error('Incomplete or mixed exact-quotation handoff. No alternate source is selected.');
@@ -3799,7 +3799,7 @@ function closeSavedGuide() {
 }
 
 async function validateGuideOverlay(value,g) {
-  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
+  const {sourceScopesEqual,sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-final1');
   if(value?.version!=="full-kg-source-overlay/6.4"||value.lens!=="full_browser_overlay"||value.corpus!==corpusId||value.case_id!==g.packet.case_id||value.topology_replaced!==false||
     value.browser_binding?.graph_id!==refreshBinding.graph_run_id||value.browser_binding?.hierarchy_id!==refreshBinding.hierarchy_run_id||value.browser_binding?.comparison_sha256!==refreshBinding.comparison_sha256||
     value.study_binding?.graph_id!==g.packet.graph_binding.graph_id||value.study_binding?.hierarchy_id!==g.packet.graph_binding.hierarchy_id||
@@ -3822,7 +3822,7 @@ async function validateGuideOverlay(value,g) {
 }
 
 async function guideFetch(extra={},signal) {
-  const {sourceScopesEqual}=await import('./saved-source-policy.js?v=20261201-closure1');
+  const {sourceScopesEqual}=await import('./saved-source-policy.js?v=20261201-final1');
   const g=state.guidePath;
   if(extra.phase!=="source"&&!g?.caseContext)throw Error("Guide overlays do not request replacement study graphs.");
   const data=await currentGraphJSON("/api/guide-view-v6?"+new URLSearchParams({...g.selection,...extra}),{signal});
@@ -4007,7 +4007,7 @@ async function guideCaseView(phase,{limit=256}={}) {
   const shown=new Set(supplied.nodes.map(n=>n.id));
   const edges=[...supplied.edges,...(supplied.incident?.edges||[]).filter(e=>shown.has(e.source)&&shown.has(e.target))];
   const data={...supplied,edges:[...new Map(edges.map(e=>[e.id,e])).values()]};
-  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js?v=20261201-closure1');
+  const {verifyCurrentCaseGuideView}=await import('./local-decisions-v65.js?v=20261201-final1');
   verifyCurrentCaseGuideView(data,g);
   if(g!==state.guidePath||epoch!==guideEpoch)return;
   await guideCrossfade(()=>{
@@ -4074,7 +4074,7 @@ function guideVerifiedSourceMarkup(text,start,end,wording){
 }
 
 async function openStudySource(citation,{manual=true}={}) {
-  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-closure1');
+  const {sourceScopeAllows}=await import('./saved-source-policy.js?v=20261201-final1');
   if(!await allowSavedStorySource(()=>openStudySource(citation,{manual})))return;
   if(manual)pauseGuide();guideCloseSource();const epoch=++guideSourceEpoch;
   const scrim=document.createElement('div');scrim.id='study-guide-scrim';scrim.onclick=()=>{pauseGuide();guideCloseSource();};document.body.append(scrim);
@@ -4133,14 +4133,14 @@ async function activateGuideStep(index,{automatic=false}={}) {
 async function loadSavedGuide(params) {
   try{
     const selection=guideSelection(params);if(!selection)return;
-    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js?v=20261201-closure1'),savedStorySourceAccess(selection.case_id)]);
+    const [{savedSourceScope,sourceScopesEqual},access]=await Promise.all([import('./saved-source-policy.js?v=20261201-final1'),savedStorySourceAccess(selection.case_id)]);
     const row=access?.row,saved=row?.configurations?.[selection.config];
     if(!saved)throw Error('The saved guide has no bound released execution.');
     if(['source_day_inclusive','supplied_documents_inclusive','later_release_inclusive'].includes(saved.source_view_policy?.id)){
       for(const key of ['guide_case','guide_arm','guide_reading','guide_candidate','guide_route'])
         if(params.getAll(key).length>1)throw Error('Conflicting saved-guide selectors.');
       const [{validateTrace},{traceSourceScope},{canonicalGateJSON},{savedGuideWalkURL}]=await Promise.all([
-        import('./narrative-trace-v1.js?v=20261201-closure1'),import('./saved-source-policy.js?v=20261201-closure1'),import('./local-decisions-v65.js?v=20261201-closure1'),import('./saved-guide-redirect.js?v=20261201-closure1')]);
+        import('./narrative-trace-v1.js?v=20261201-final1'),import('./saved-source-policy.js?v=20261201-final1'),import('./local-decisions-v65.js?v=20261201-final1'),import('./saved-guide-redirect.js?v=20261201-final1')]);
       const query=new URLSearchParams({case_id:row.case.case_id,config:selection.config,reading:selection.reading,
         ...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(key=>[key,row.resource_binding[key]]))});
       const envelope=await currentGraphJSON('/api/narrative-v1/trace?'+query);
@@ -4162,7 +4162,7 @@ async function loadSavedGuide(params) {
     const overlay=await currentGraphJSON('/api/guide-overlay-v64?'+new URLSearchParams(selection));
     if(overlay.version==='current-context-inspection/1'){
       const resource=currentGraphResource();if(!resource)throw Error('A current overlay requires explicit URL resource pins');
-      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js?v=20261201-closure1');
+      const {adaptCurrentGuideOverlay,adaptCurrentCaseGuideOverlay}=await import('./local-decisions-v65.js?v=20261201-final1');
       const panel=state.panels.current;
       g.overlay=g.caseContext?adaptCurrentCaseGuideOverlay(overlay,g,{resourceBinding:resource}):await adaptCurrentGuideOverlay(overlay,g,{resourceBinding:resource,viewer:refreshBinding,
         resolveHierarchy:(level,id)=>panel.hierarchyNode(level,id),resolveNode:async id=>{try{return (await ensureNodeNeighborhood(panel.view,id)).node;}catch(error){if(error.missingExactNode)return null;throw error;}}});

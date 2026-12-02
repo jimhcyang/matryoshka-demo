@@ -1,5 +1,5 @@
-import {validateAdditionalCollection} from './narrative-collections-v1.js';
-import {scenePhases,scenePhase,renderScene} from './narrative-scene-v2.js';
+import {validateAdditionalCollection} from './narrative-collections-v1.js?v=20261201-final1';
+import {scenePhases,scenePhase,renderScene} from './narrative-scene-v2.js?v=20261201-final1';
 
 const rows = value => Array.isArray(value) ? value : [];
 const hash = value => /^[a-f0-9]{64}$/.test(value || "");

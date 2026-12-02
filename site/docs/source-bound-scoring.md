@@ -71,6 +71,13 @@ passages. Any permitted change
 of form retains its source wording and recorded transformation. Completed
 insertions must pass the applicable slot, grammar and scope checks.
 
+Nomination prefers a minimal complete contribution rather than copying every
+independent detail in a source sentence. Literal properties retain their
+governing adverbs; names retain their full identifying wording. Shortening must
+preserve negation, modality, attribution, conditions and shared qualifications.
+A shorter realization is a new proposal requiring its own reviews, not a
+post-hoc edit of an approved candidate.
+
 New phrases found during the later nomination pass receive the same construction
 checks as early phrases. Each new source form requires fresh review and focal
 assessment; an earlier hold is not upgraded. Both passes share the existing
@@ -120,6 +127,11 @@ different judgments. A well-supported candidate need not reproduce the complete
 hidden answer. The processor can inspect a second nomination pass for a nonempty
 short slate, but fewer than five candidates may survive the checks. An arbitrary
 name, nationality or adjective is not added simply to complete five positions.
+
+Meaningful examined options that did not clear the checks can appear as
+Unranked cards with their own source and reason. They are not admitted
+candidates, do not receive a comparable ranking score, and do not change the
+recorded top five.
 
 A complete visible actor-and-relation quotation can motivate a contextual lead
 when a different part of its surrounding paragraph remains masked. The full

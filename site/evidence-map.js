@@ -1,7 +1,8 @@
 // Source-bound presentation graph. Lookup/readout links never become KG edges.
-import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261201-closure1';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261201-closure1';
-import {bindEvidenceOutcomes,evidenceOutcomeLabel} from './evidence-outcomes.js?v=20261201-closure1';
+import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261201-final1';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261201-final1';
+import {bindEvidenceOutcomes,evidenceOutcomeLabel} from './evidence-outcomes.js?v=20261201-final1';
+import {compactEvidenceMap,recordedDecisionFactIds} from './evidence-map-compact.js?v=20261201-final1';
 const rows=value=>Array.isArray(value)?value:[];
 const proofKey=p=>JSON.stringify([p?.canonical_page_id,p?.document_id,p?.date,p?.page_sha256,p?.start,p?.end,p?.text]);
 const brief=(value,limit=15)=>String(value||'').trim().split(/\s+/).slice(0,limit).join(' ');
@@ -183,6 +184,8 @@ export function buildEvidenceMap({trace,plan,items=null,task=null,nativeCandidat
     node.tones=evidenceRoles(node.recordedDirections).tones;
   }
   return {nodes:[...nodes.values()],edges:[...edges.values()],paths:selected,
+    decisionBindings:decisions.admitted.map(({outcome,bindings})=>({
+      node_id:'outcome:'+JSON.stringify([task,outcome.id]),outcome,bindings})),
     layers:decisions.admitted.length?documentLayer+4:documentLayer+2+(rawPhrases?1:0),
     outcomeHolds:decisions.held,decisionEndpoints:decisions.admitted.length,
     attribution:{assignedPaths,unassignedPaths},pageLookupPaths,
@@ -195,26 +198,14 @@ function element(tag,text,attrs={}){
 }
 
 function ensureMapStyles(){
-  const url=new URL('./evidence-map.css?v=20261201-closure1',import.meta.url);url.search=new URL(import.meta.url).search;
+  const url=new URL('./evidence-map.css?v=20261201-final1',import.meta.url);url.search=new URL(import.meta.url).search;
   if([...document.querySelectorAll('link[rel=stylesheet]')].some(link=>link.href===url.href))return;
   const link=element('link',null,{rel:'stylesheet',href:url.href,'data-evidence-map-style':'true'});
   document.head.append(link);
 }
 
 export function usefulFactIds(graph){
-  const outgoing=new Map(),byId=new Map(graph.nodes.map(node=>[node.id,node]));
-  for(const edge of graph.edges){if(!outgoing.has(edge.source))outgoing.set(edge.source,[]);outgoing.get(edge.source).push(edge);}
-  const useful=new Set();
-  for(const fact of graph.nodes.filter(node=>node.type==='fact'))for(const pathId of fact.pathIds){
-    const pending=[fact.id],seen=new Set();
-    while(pending.length){
-      const id=pending.pop();if(seen.has(id))continue;seen.add(id);
-      if(byId.get(id)?.type==='excerpt'){useful.add(fact.id);break;}
-      for(const edge of outgoing.get(id)||[])if(edge.pathIds.includes(pathId))pending.push(edge.target);
-    }
-    if(useful.has(fact.id))break;
-  }
-  return useful;
+  return recordedDecisionFactIds(graph);
 }
 
 export function evidenceMapSelection(graph,selection){
@@ -303,9 +294,10 @@ export function evidenceMapEdgeRoutes(edges,points){
   return routes;
 }
 
-export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,candidateLabels=[],pageLookups,outcomes=null,formatText=value=>value,onNode,onSource,onEdge}){
+export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,candidateLabels=[],pageLookups,outcomes=null,contributionWeight,formatText=value=>value,onNode,onSource,onEdge}){
   ensureMapStyles();
   const graph=buildEvidenceMap({trace,plan,items,task,nativeCandidates,candidateLabels,pageLookups,outcomes}),useful=usefulFactIds(graph);
+  const compactGraph=compactEvidenceMap(graph,{contributionWeight});let displayed=graph;
   const display=value=>String(formatText(String(value??'')));
   host.replaceChildren();host.classList.add('evidence-map');host.dataset.testid='evidence-map';
   const toolbar=element('div',null,{class:'evidence-map-toolbar'}),legend=element('div',null,{class:'evidence-map-legend'});
@@ -316,7 +308,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     const label=Number.isSafeInteger(item.rank)&&item.rank>0?'Fill #'+item.rank+' ('+display(item.fill)+')':display(item.fill);
     owners.set((item.reading_id||trace?.reading_id)+'/'+item.id,label);
   }
-  const associations=node=>[...new Set(graph.paths.filter(path=>node.pathIds.includes(path.id)).map(path=>{
+  const associations=node=>[...new Set(displayed.paths.filter(path=>node.pathIds.includes(path.id)).map(path=>{
     const owner=task==='redaction'?owners.get(path.candidate_or_atom_id)||path.candidate_or_atom_id:
       graph.nodes.find(n=>n.id==='fact:'+path.query_atom_id)?.shortId||path.candidate_or_atom_id;
     const role=evidenceRoles([path.direction]).description;
@@ -325,7 +317,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
   toolbar.append(legend);
   const controls=element('div',null,{class:'evidence-map-controls','aria-label':'Map controls'});
   const compact=element('input',null,{type:'checkbox','data-testid':'evidence-map-compact'}),compactLabel=element('label');
-  compactLabel.append(compact,document.createTextNode('Compact'));compactLabel.title='Hide facts without a retained selected-evidence endpoint.';controls.append(compactLabel);
+  compactLabel.append(compact,document.createTextNode('Compact'));compactLabel.title='One strongest documented route per recorded decision; hide facts with no recorded decision endpoint. Uncheck to inspect all recorded routes.';controls.append(compactLabel);
   const command=(label,title,fn)=>{const button=element('button',label,{type:'button',title,'aria-label':title});button.onclick=fn;controls.append(button);return button;};
   let zoom=1,width=880,height=360,pinned=null;
   const viewport=element('div',null,{class:'evidence-map-viewport',tabindex:'0','aria-label':'Facts to selected source evidence. Click a box to pin its paths; empty space or Escape clears. Drag empty space or use the pan controls.'});
@@ -349,11 +341,23 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     element('p','Candidate context: a source recorded for a candidate, with no recorded fact link. No fact arrow or extra support is implied.'));
   const inspection=element('p',null,{class:'evidence-map-note','data-testid':'evidence-map-provenance-inspection'});inspection.hidden=true;
   toolbar.append(controls);host.append(toolbar,element('p','Colors show recorded roles for each fact or fill; mixed colors list their associations. Arrows show saved source connections, not necessarily entailment or graph hops.',{class:'evidence-map-note'}),help,viewport,inspection);
+  const compactDetails=element('details',null,{class:'evidence-map-note','data-testid':'evidence-map-compact-details'});
+  compactDetails.append(element('summary','Compact route selection'),
+    element('p','Highest supplied own-account contribution wins. Equal or unavailable weights use recorded path order, then recorded proof-binding order. Missing weights are not scores. Uncheck Compact to inspect all original paths and proofs.'));
+  for(const choice of compactGraph.compact.selections){
+    const node=graph.nodes.find(node=>node.id===choice.node_id);
+    compactDetails.append(element('p',display(node.label)+' / '+choice.path_id+' / '+
+      (choice.contribution_weight===null?'No usable contribution supplied; recorded-order fallback.':
+        (node.outcome.task==='redaction'?'Recorded candidate priority: ':'Recorded own-account contribution: ')+choice.contribution_weight+'.')));
+  }
+  if(compactGraph.compact.holds.length)compactDetails.append(element('p','A recorded decision has no exact bound route available for compact display. Its endpoint is retained; inspect the full map.'));
+  host.insertBefore(compactDetails,viewport);
+  const compactEmpty=element('p','No recorded decision endpoint. Uncheck Compact to inspect all recorded source paths.',{class:'evidence-map-note','data-testid':'evidence-map-compact-empty'});host.append(compactEmpty);
   const status=element('span','No path pinned.',{role:'status','aria-live':'polite'});
   Object.assign(status.style,{position:'absolute',width:'1px',height:'1px',overflow:'hidden',clipPath:'inset(50%)'});host.append(status);
   const buttons=new Map(),lines=[];
   function focus(selection=pinned){
-    const {nodeIds,edgeIds}=evidenceMapSelection(graph,selection);
+    const {nodeIds,edgeIds}=evidenceMapSelection(displayed,selection);
     for(const [id,button]of buttons){
       button.classList.toggle('is-muted',!!selection&&!nodeIds.has(id));
       const pressed=pinned?.nodeId===id;button.setAttribute('aria-pressed',String(pressed));
@@ -363,7 +367,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
     for(const [edge,line]of lines){line.classList.toggle('is-muted',!!selection&&!edgeIds.has(edge.id));line.setAttribute('aria-pressed',String(pinned?.edgeId===edge.id));}
   }
   function pin(selection=null){pinned=selection;host.dataset.selection=selection?.nodeId||selection?.edgeId||(selection?'candidate':'');
-    const node=graph.nodes.find(n=>n.id===selection?.nodeId),provenance=node&&evidenceMapProvenance(node),roles=node&&associations(node);
+    const node=displayed.nodes.find(n=>n.id===selection?.nodeId),provenance=node&&evidenceMapProvenance(node),roles=node&&associations(node);
     inspection.hidden=!provenance&&!roles?.length&&!node?.reason;
     if(provenance){
       const q=node.citation,origins=rows(node.origins).map(origin=>origin.candidateLabel||origin.candidateId);
@@ -378,8 +382,12 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
   document.addEventListener('keydown',resetSelection);
   function draw(){
     canvas.replaceChildren();buttons.clear();lines.length=0;
-    const visible=graph.nodes.filter(node=>!compact.checked||node.type!=='fact'||useful.has(node.id)),byLayer=new Map();
+    displayed=compact.checked?compactGraph:graph;
+    const visible=displayed.nodes,byLayer=new Map();
     host.dataset.compact=String(compact.checked);
+    host.dataset.compactPathCount=String(displayed.paths.length);host.dataset.compactDecisionHolds=String(compact.checked?compactGraph.compact.holds.length:0);
+    compactDetails.hidden=!compact.checked;compactEmpty.hidden=!compact.checked||displayed.nodes.length>0;
+    if(pinned?.nodeId&&!visible.some(node=>node.id===pinned.nodeId)||pinned?.edgeId&&!displayed.edges.some(edge=>edge.id===pinned.edgeId))pin();
     for(const node of visible){if(!byLayer.has(node.layer))byLayer.set(node.layer,[]);byLayer.get(node.layer).push(node);}
     const layers=[...byLayer.keys()].sort((a,b)=>a-b),points=new Map(),gap=352,cardWidth=220,cardHeight=124;
     height=Math.max(360,...[...byLayer.values()].map(group=>group.length*160+72));
@@ -402,7 +410,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
           (origin.recordedLocations.length?'. Recorded origin '+origin.recordedLocations.join(', '):'')).join('\n');
         const detail=node.attributions?provenance.explanation+'\n'+(attribution.length?'Recorded fact associations: '+attribution.join(', ')+'. ':'No recorded fact association; no fact arrow is inferred. ')+
           (node.pageLookupAtoms?.length?'Recorded fact search matched this page, not excerpt entailment or support.':'Selected source context; not an additional support verdict.')+'\n'+origins:
-          node.type==='fact'&&!useful.has(node.id)?'No retained selected-evidence endpoint':node.type==='raw phrase'?'Exact source wording before realization; not additional support.':'';
+          node.type==='fact'&&!useful.has(node.id)?'No recorded decision endpoint':node.type==='raw phrase'?'Exact source wording before realization; not additional support.':'';
         const roles=evidenceRoles(node.recordedDirections||(node.tones||[]).map(tone=>tone.toUpperCase()));
         const ownRoles=associations(node);
         const roleDescription=node.type!=='fact'?'Recorded associations: '+(ownRoles.length?ownRoles.join('; '):roles.description):'';
@@ -427,8 +435,8 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
         buttons.set(node.id,button);canvas.append(button);
       });
     }
-    const routes=evidenceMapEdgeRoutes(graph.edges,points);
-    for(const edge of graph.edges){
+    const routes=evidenceMapEdgeRoutes(displayed.edges,points);
+    for(const edge of displayed.edges){
       const a=points.get(edge.source),b=points.get(edge.target);if(!a||!b)continue;
       const line=document.createElementNS(svg.namespaceURI,'path'),route=routes.get(edge.id);
       line.setAttribute('d',route.d);line.dataset.curveOffset=String(route.bend);line.dataset.longRoute=String(route.long);
@@ -445,7 +453,7 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
       line.onpointerenter=()=>preview({edgeId:edge.id});line.onpointerleave=()=>focus();
       const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=label;line.append(title);svg.append(line);lines.push([edge,line]);
     }
-    applyZoom(zoom);focus();
+    applyZoom(zoom);pin(pinned);
   }
   compact.onchange=draw;
   let drag=null,suppressClick=false;
@@ -459,6 +467,6 @@ export function mountEvidenceMap(host,{trace,plan,items,task,nativeCandidates,ca
   viewport.addEventListener('wheel',event=>{if(event.ctrlKey||event.metaKey){event.preventDefault();const box=viewport.getBoundingClientRect();applyZoom(zoom*(event.deltaY>0?1/1.1:1.1),{x:event.clientX-box.left,y:event.clientY-box.top});}},{passive:false});
   draw();
   if(!graph.paths.length)host.append(element('p','No source-bound route was recorded for this selection.'));
-  return {graph,selectCandidate(id){const pathIds=graph.paths.filter(p=>p.candidate_or_atom_id===id||p.candidate_or_atom_id.endsWith('/'+id)).map(p=>p.id);pin(pathIds.length?{pathIds}:null);},
+  return {graph,compactGraph,selectCandidate(id){const pathIds=graph.paths.filter(p=>p.candidate_or_atom_id===id||p.candidate_or_atom_id.endsWith('/'+id)).map(p=>p.id);pin(pathIds.length?{pathIds}:null);},
     destroy(){stop();document.removeEventListener('keydown',resetSelection);delete host.dataset.selection;host.replaceChildren();}};
 }

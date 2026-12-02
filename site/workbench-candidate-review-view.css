@@ -1,17 +1,25 @@
-.candidate-review { margin-top: 36px; border-top: 1px solid #ccd5cd; padding-top: 24px; }
-.candidate-review h3 { margin: 0 0 10px; font: inherit; font-size: 25px; font-weight: 600; }
-.candidate-review-intro { font-size: 17px; color: #51635c; margin: 0 0 18px; }
-.candidate-review-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
-.candidate-review-card { min-width: 0; background: #f8f4e9; border: 1px solid #d7c9aa; border-radius: 12px; padding: 20px; }
-.candidate-review-card[data-bucket=REJECTED_WRONG_ISSUE], .candidate-review-card[data-bucket=RECORDED_SOURCE_CONFLICT] { background: #faf0eb; border-color: #d5b7a8; }
-.candidate-review-card h4 { margin: 0 0 12px; font: inherit; font-size: 22px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-.candidate-review-card p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
-.candidate-review-state { font-weight: 600; color: #6b5030; }
-.candidate-review-score { color: #5b675e; font-variant-numeric: tabular-nums; }
-.candidate-review-source { display: block; border: 0; border-left: 2px solid #a8956c; border-radius: 0; background: transparent; font: inherit; font-size: 18px; line-height: 1.5; padding: 6px 0 6px 12px; text-align: left; width: 100%; cursor: pointer; }
-.candidate-review-source:hover { background: #fff8; }
-.candidate-review details { font-size: 17px; margin-top: 14px; }
+.candidate-review { margin-top: 18px; min-width: 0; }
+.candidate-review-heading { margin: 0 0 18px; font: inherit; font-size: 25px; font-weight: 600; }
+.candidate-review-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; min-width: 0; }
+.candidate-review-grid > .sw-result { margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
+.candidate-review-card { background: #fff; border: 1px solid var(--sw-line,#ccd5cd); border-radius: 8px; padding: 18px 24px; }
+.candidate-review-card > header { display: flex; align-items: baseline; gap: 14px; }
+.candidate-review-card h3 { margin: 0 0 12px; font-size: 24px; font-weight: 550; line-height: 1.4; }
+.candidate-review-card .sw-fact-label { white-space: nowrap; }
+.candidate-review-card p { font-size: 18px; line-height: 1.5; margin: 8px 0; }
+.candidate-review-status { grid-column: 2; grid-row: 1 / span 2; align-self: start; color: var(--sw-muted,#51635c); font-size: 17px; }
+.candidate-review-card > .candidate-review-sources { grid-column: 1; display: block; min-width: 0; }
+.candidate-review-source { display: block; border: 0; border-left: 2px solid var(--sw-line,#ccd5cd); border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 18px; line-height: 1.5; padding: 6px 0 6px 12px; text-align: left; width: 100%; cursor: pointer; overflow-wrap: anywhere; }
+.candidate-review-source:hover { background: #f2f6f3; }
+.candidate-review-source:focus-visible { outline: 2px solid #176b65; outline-offset: 3px; }
+.candidate-review-card .candidate-review-citation { font-size: 15px; color: var(--sw-muted,#51635c); overflow-wrap: anywhere; }
+.candidate-review-checks { grid-column: 1 / -1; margin-top: 14px; }
+.candidate-review-checks p { font-size: 17px; }
 .candidate-review-more { margin-top: 20px; }
-.candidate-review-more > summary { margin-bottom: 16px; cursor: pointer; }
-@media(max-width:1000px) { .candidate-review-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:620px) { .candidate-review-grid { grid-template-columns:minmax(0,1fr); } }
+.candidate-review-more > summary { margin-bottom: 16px; cursor: pointer; font-size: 18px; }
+.candidate-review-empty { font-size: 18px; color: var(--sw-muted,#51635c); }
+@media(max-width:620px) {
+  .candidate-review-card { padding: 18px 16px; }
+  .candidate-review-card > header { align-items: flex-start; }
+  .candidate-review-card .candidate-review-status { margin: 12px 0; }
+}

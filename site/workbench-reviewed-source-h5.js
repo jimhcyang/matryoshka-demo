@@ -1,7 +1,7 @@
 // Closed version dispatch. The original V2 reader remains byte-identical.
-import * as prior from './workbench-reviewed-source-v2.js?v=20261201-closure1';
-import * as h5 from './workbench-h-source-v5.js?v=20261201-closure1';
-import {mountFinalDigest} from './workbench-final-digest.js?v=20261201-closure1';
+import * as prior from './workbench-reviewed-source-v2.js?v=20261201-final1';
+import * as h5 from './workbench-h-source-v5.js?v=20261201-final1';
+import {mountFinalDigest} from './workbench-final-digest.js?v=20261201-final1';
 export const REVIEWED_SOURCE_METHOD=prior.REVIEWED_SOURCE_METHOD;
 export const REVIEWED_SOURCE_METHOD_IDS=Object.freeze([...prior.REVIEWED_SOURCE_METHOD_IDS,h5.H5_METHOD_ID]);
 const routes=new WeakMap(),attempts=new WeakMap();

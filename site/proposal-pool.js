@@ -1,4 +1,4 @@
-import {canonicalGateJSON} from './local-decisions-v65.js?v=20261201-closure1';
+import {canonicalGateJSON} from './local-decisions-v65.js?v=20261201-final1';
 
 export const PROPOSAL_POOL_VERSION='source-separated-redaction-proposal-fusion/1';
 const tiers={evidence_backed_suggestion:2,partial_grounding:1,exploratory_contextual:0};

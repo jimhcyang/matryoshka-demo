@@ -16,8 +16,8 @@ const span=(text,value)=>object(value)&&integer(value.start)&&integer(value.end)
 
 export async function verifyProposalReviewWires(method,native,pages){
   const wires=method.proposal_review_wires;
-  const profile14=['shared-source-protected-pages/14','shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18'].includes(method.pipeline?.settings?.processing_profile_version);
-  const union=['shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18'].includes(method.pipeline?.settings?.processing_profile_version)&&method.public_case.task==='redaction';
+  const profile14=['shared-source-protected-pages/14','shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18','shared-source-protected-native-union/19','shared-source-protected-native-union/20'].includes(method.pipeline?.settings?.processing_profile_version);
+  const union=['shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18','shared-source-protected-native-union/19','shared-source-protected-native-union/20'].includes(method.pipeline?.settings?.processing_profile_version)&&method.public_case.task==='redaction';
   const protectedProfile=profile14||method.pipeline?.settings?.processing_profile_version==='shared-source-protected-pages/13';
   need(Array.isArray(wires)&&wires.length<=17&&same(wires,method.view.proposal_review_wires),'review wire inventory');
   const result=new Map();
@@ -152,9 +152,9 @@ export async function verifyReviewedProposalCandidate(row,reading,wires){
 
 export async function verifyDeclaredFormWork(method,pages,wires){
   const work=method.reading_work,branches=method.readings,allowed=branches.slice(0,4),ids=allowed.map(b=>b.reading.id);
-  const profile=method.pipeline.settings.processing_profile_version,profile16=['shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18'].includes(profile);
-  const profile14=['shared-source-protected-pages/14','shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18'].includes(profile);
-  const pageLimit=['shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18'].includes(profile)&&method.public_case.task==='redaction'?32:16;
+  const profile=method.pipeline.settings.processing_profile_version,profile16=['shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18','shared-source-protected-native-union/19','shared-source-protected-native-union/20'].includes(profile);
+  const profile14=['shared-source-protected-pages/14','shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18','shared-source-protected-native-union/19','shared-source-protected-native-union/20'].includes(profile);
+  const pageLimit=['shared-source-protected-native-union/15','shared-source-protected-native-union/16','shared-source-protected-native-union/17','shared-source-protected-native-union/18','shared-source-protected-native-union/19','shared-source-protected-native-union/20'].includes(profile)&&method.public_case.task==='redaction'?32:16;
   need(exact(work,['version','records','maximum_records','receipt_links_are_successful_stage_proofs',
     'failed_provider_attempts_remain_in_method_events'])&&work.version===(profile16?'receipt-bound-declared-form-work/2':'receipt-bound-declared-form-work/1')&&
     work.maximum_records===128&&work.receipt_links_are_successful_stage_proofs===true&&

@@ -1,7 +1,7 @@
 // Typed R source summary only. Source/score/native authority remains in its reader.
-import {canonical,check,hash,parseWire,same} from './workbench-digest-wire.js?v=20261201-closure1';
-import {parseRaw,validateEnvelope} from './r-contract.js?v=20261201-closure1';
-import {realizedDigestResource} from './workbench-realized-digest-resource.js?v=20261201-closure1';
+import {canonical,check,hash,parseWire,same} from './workbench-digest-wire.js?v=20261201-final1';
+import {parseRaw,validateEnvelope} from './r-contract.js?v=20261201-final1';
+import {realizedDigestResource} from './workbench-realized-digest-resource.js?v=20261201-final1';
 export const REALIZED_DIGEST_VERSION='source-realized-redaction-analyst-digest/1/public';
 const METHOD='source_realized_redaction_v1',KIND='SOURCE_REALIZED_REDACTION',SHA=/^[a-f0-9]{64}$/;
 const PROVENANCE=['input_sha256','generation_sha256','body_sha256','raw_response_wire_sha256','response_value_sha256','api_receipt_wire_sha256'];
@@ -91,7 +91,7 @@ export async function renderRealizedRedactionDigest(context,options={}){
     const link=(id,long=false)=>{const s=labels.get(id),proof=structuredClone(s.citations[0].citation),button=node('button',long?id+' / '+locationLabel(s):'['+id+']',{type:'button',class:'workbench-digest-source','data-testid':'source-digest-citation','data-source-label':id,title:locationLabel(s)});button.addEventListener('click',()=>{current();context.onSource(proof);current();});return button;};
     let cursor=0;for(const m of mentions){text.append(document.createTextNode(data.text.slice(cursor,m.index)),link(m[1]));cursor=m.index+m[0].length;}text.append(document.createTextNode(data.text.slice(cursor)));
     for(const id of labels.keys())if(mentions.some(m=>m[1]===id))nav.append(link(id,true));host.append(text,nav);
-    if(!document.querySelector('link[data-source-digest-style]'))document.head.append(node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-digest.css?v=20261201-closure1',import.meta.url).href,'data-source-digest-style':'typed-R-1'}));
+    if(!document.querySelector('link[data-source-digest-style]'))document.head.append(node('link',null,{rel:'stylesheet',href:new URL('./workbench-reviewed-digest.css?v=20261201-final1',import.meta.url).href,'data-source-digest-style':'typed-R-1'}));
     token.node=host;current();return host;
   }catch(error){if(active===token)retire();throw error;}
 }

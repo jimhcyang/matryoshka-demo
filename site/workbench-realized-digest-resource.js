@@ -1,5 +1,5 @@
 // Public route identity comes from the exact current index, never a name alias.
-import {check,same} from './workbench-digest-wire.js?v=20261201-closure1';
+import {check,same} from './workbench-digest-wire.js?v=20261201-final1';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export function realizedDigestResource(row,record){
   const r=row?.resource_binding,index=record?.index_ref,corpus=row?.case?.corpus;

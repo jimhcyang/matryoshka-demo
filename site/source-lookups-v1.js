@@ -1,5 +1,5 @@
 // Saved atomic page matches only. This module never fetches source pages or alters evidence.
-import {savedSourcePolicy,savedSourceScope,traceSourceScope,sourceScopeAllows} from './saved-source-policy.js?v=20261201-closure1';
+import {savedSourcePolicy,savedSourceScope,traceSourceScope,sourceScopeAllows} from './saved-source-policy.js?v=20261201-final1';
 const branded=new WeakSet(),payloads=new WeakMap(),artifacts=new Map();
 const rows=value=>Array.isArray(value)?value:[];
 const hash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);

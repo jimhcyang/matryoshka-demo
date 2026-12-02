@@ -1,5 +1,5 @@
 // Display only. All coordinates refer to the untouched raw Unicode code points.
-import {readerText} from './reader-casing.js?v=20261201-closure1';
+import {readerText} from './reader-casing.js?v=20261201-final1';
 
 export const PRESENTATION_TEXT_VERSION = 'raw-span-presentation/3';
 const MASK = /\[\[REDACTION_SLOT:[^\]]+\]\]|\[(?:REDACTION(?:[ _]\d+)?|REDACTED|STILL REDACTED|MASKED|MASK)\]/gi;

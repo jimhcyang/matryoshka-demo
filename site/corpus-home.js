@@ -1,10 +1,12 @@
-import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261201-closure1';
-import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261201-closure1';
-import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261201-closure1';
-import {manifestRef,reportRef,secondaryCatalogRef} from './workbench-fresh-publication-catalog.js?v=20261201-closure1';
-import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261201-closure1';
-import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-closure1';
-import {buildHomeCatalog} from './home-catalog-v2.js?v=20261201-closure1';
+import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261201-final1';
+import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261201-final1';
+import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261201-final1';
+import * as freshCatalogRefs from './workbench-fresh-publication-catalog.js?v=20261201-final1';
+import {sourceCuratedHomeMetadata} from './home-source-originals.js?v=20261201-final1';
+import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261201-final1';
+import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-final1';
+import {buildHomeCatalog} from './home-catalog-v2.js?v=20261201-final1';
+const {manifestRef,reportRef,secondaryCatalogRef,supplementaryCatalogRef=null}=freshCatalogRefs;
 
 const ABOUT={
   cib:'Daily intelligence bulletins bring together political and military reporting. These questions follow alliances, independent nuclear policy and military influence in civilian affairs.',
@@ -32,6 +34,7 @@ function render(model){
   }));
   corpora.dataset.status='ready';
   document.querySelector('#additional-redaction-cases').replaceChildren(...model.additional.map(caseCard));
+  document.querySelector('#additional-heading').textContent=`Additional CIB redactions (${model.counts.additional})`;
   const studies=document.querySelector('#delegation-studies');
   studies.replaceChildren(...model.delegation.map(record=>caseCard({...record,title:'Visiting military delegation: answer remains unknown'})));
   document.querySelector('#delegation-section').hidden=model.delegation.length===0;
@@ -47,10 +50,10 @@ async function openHome(){
     const {report}=await loadSavedCatalog();
     if(typeof globalThis.PublicReplay?.staticBytes!=='function')throw Error('Verified saved transport unavailable');
     const [publication,studies]=await Promise.all([
-      loadFreshPublication({manifestRef,reportRef,secondaryCatalogRef,fetchBytes:(ref,options)=>globalThis.PublicReplay.staticBytes(ref,options)}),
+      loadFreshPublication({manifestRef,reportRef,secondaryCatalogRef,supplementaryCatalogRef,fetchBytes:(ref,options)=>globalThis.PublicReplay.staticBytes(ref,options)}),
       loadRecoveryStudies()
     ]);
-    const model=buildHomeCatalog(report,publication,{historicalCases:studies.cases,episodeGroups:casebookEpisodeGroups,publicationRef:manifestRef});
+    const model=buildHomeCatalog(report,publication,{historicalCases:studies.cases,sourceCuratedCases:sourceCuratedHomeMetadata(publication),episodeGroups:casebookEpisodeGroups,publicationRef:manifestRef});
     render(model);gateWalkthrough(report);
   }catch(error){
     document.querySelector('#narrative-stories').dataset.status='unavailable';

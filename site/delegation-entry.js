@@ -1,5 +1,5 @@
-import {canonicalGateJSON} from './local-decisions-v65.js?v=20261201-closure1';
-import {savedSourcePolicy} from './saved-source-policy.js?v=20261201-closure1';
+import {canonicalGateJSON} from './local-decisions-v65.js?v=20261201-final1';
+import {savedSourcePolicy} from './saved-source-policy.js?v=20261201-final1';
 
 export const STUDY_CASE_IDS=Object.freeze({
   first:'delegation_window_0a778cbe9fe92251c0a2fa5a',

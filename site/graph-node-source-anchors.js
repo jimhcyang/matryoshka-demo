@@ -6,13 +6,13 @@ async function digest(value){return [...new Uint8Array(await crypto.subtle.diges
 let pending;
 export async function nativeNodeSourceProofs(nodeId,binding){
   if(document.querySelector('meta[name="graph-node-source-proof-index"]')){
-    const {chunkedNodeSourceProofs}=await import('./graph-source-proof-store.js?v=20261201-closure1');
+    const {chunkedNodeSourceProofs}=await import('./graph-source-proof-store.js?v=20261201-final1');
     return chunkedNodeSourceProofs(nodeId,binding);
   }
   const meta=document.querySelector('meta[name="graph-node-source-proofs"]');if(!meta)return [];
   if(!SHA.test(meta.dataset.contentSha256||''))throw Error('Native node source proof pin is missing.');
   if(!pending)pending=(async()=>{
-    const url=new URL(meta.content,document.baseURI),expected=new URL('./graph-node-source-proofs.js?v=20261201-closure1',import.meta.url);
+    const url=new URL(meta.content,document.baseURI),expected=new URL('./graph-node-source-proofs.js?v=20261201-final1',import.meta.url);
     if(url.href!==expected.href||url.origin!==location.origin)throw Error('Native node source proof module is not local.');
     const {default:data}=await import(url.href);
     if(await digest(data)!==meta.dataset.contentSha256||data.version!=='graph-native-node-source-proofs/1'||

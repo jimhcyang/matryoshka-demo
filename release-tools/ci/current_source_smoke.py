@@ -4,7 +4,7 @@ import re
 
 LEGACY_VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261201-closure1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261201-final1');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));
@@ -80,7 +80,7 @@ PRESENTATION_FORMATTER=r"""async ({caseInfo,formatFacts,formatSourceTexts=[],for
 
 STANDARD_VERIFY=r"""async ({data,branch,sourcePages,formatFacts=data.facts,originalCandidates=null,allowEmpty=false,formatSourceTexts=[],formatTracePaths=[]})=>{
  const check=(v,t)=>{if(!v)throw Error('Current standard DOM: '+t);};
- const {exactExcerpt,renderExactQuotation}=await import('./workbench-evidence-details.js?v=20261201-closure1');
+ const {exactExcerpt,renderExactQuotation}=await import('./workbench-evidence-details.js?v=20261201-final1');
  const {compactSourceGroups}=await import('./workbench-evidence-layout.js');
  const {hash,ascii}=await import('./r-contract.js');
  const key=p=>JSON.stringify([p.corpus,p.canonical_page_id,p.document_id,p.date,p.page_sha256,p.start,p.end,p.text]);
@@ -165,8 +165,8 @@ STANDARD_VERIFY=STANDARD_VERIFY.replace('__PRESENTATION_FORMATTER__',PRESENTATIO
 
 VERIFY=r"""async ({row,config})=>{
  const check=(v,t)=>{if(!v)throw Error(t);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261201-closure1');
- const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261201-closure1');
+ const m=await import('./local-decisions-v65.js'),ui=await import('./workbench-reviewed-source.js?v=20261201-final1');
+ const {normalizeSourcePresentation,sourceProofKey}=await import('./workbench-source-presentation.js?v=20261201-final1');
  const params={case_id:row.case.case_id,config,...Object.fromEntries(['resource_id','registry_sha256','index_sha256'].map(k=>[k,row.resource_binding[k]]))};
  const url='/api/current/condition-v6?'+new URLSearchParams(params);
  const raw=await PublicReplay.verified(url),condition=m.verifyCurrentResourceResponse(url,JSON.parse(new TextDecoder().decode(raw.decoded)));

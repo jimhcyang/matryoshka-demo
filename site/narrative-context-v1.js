@@ -1,5 +1,5 @@
 // Sealed presentation prose only. This module never modifies a query or plan.
-import {storyAccess} from './narrative-attempts-v1.js?v=20261201-closure1';
+import {storyAccess} from './narrative-attempts-v1.js?v=20261201-final1';
 const make=(tag,text,className)=>{const value=document.createElement(tag);if(text!=null)value.textContent=text;if(className)value.className=className;return value;};
 const pin=value=>typeof value?.path==='string'&&value.path&&!value.path.startsWith('/')&&/^[a-f0-9]{64}$/.test(value.sha256||'');
 const canonical=value=>JSON.stringify(value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,JSON.parse(canonical(value[key]))])):Array.isArray(value)?value.map(item=>JSON.parse(canonical(item))):value);

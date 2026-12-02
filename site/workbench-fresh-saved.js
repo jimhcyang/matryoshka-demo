@@ -1,7 +1,7 @@
 // Static publication transport only. The existing Live adapter owns all result semantics.
-import * as live from './live-result-adapter.js?v=20261201-closure1';
-import {parseRaw,hash,ascii,same,stable} from './r-contract.js?v=20261201-closure1';
-import {liveSourceSummary} from './workbench-live-source.js?v=20261201-closure1';
+import * as live from './live-result-adapter.js?v=20261201-final1';
+import {parseRaw,hash,ascii,same,stable} from './r-contract.js?v=20261201-final1';
+import {liveSourceSummary} from './workbench-live-source.js?v=20261201-final1';
 
 export const FRESH_SAVED_VERSION='fresh-saved-publication/1';
 const ROOT=new URL('./',import.meta.url),SHA=/^[a-f0-9]{64}$/,RUN=/^live_[a-f0-9]{32}$/;
@@ -109,11 +109,93 @@ async function historicalOriginMatches(origin,c,querySHA){
     p.ref.path==='data/recovery-studies-v1/pdfs/'+p.ref.sha256+'.pdf','unchanged paired PDF locator');
 }
 
+const CURATED_KIND='SOURCE_CURATED_ORIGINALS',CURATED_VERSION='fresh-saved-publication/3';
+const CURATED_POLICY=Object.freeze({version:'trusted-corpus-source-view/1',id:'source_day_inclusive',
+  date_relation:'<=',cutoff_role:'source_document_date',cib_source_document:'EARLIER_OR_BOTH_ONLY',
+  cable_origin:'WHOLE_DOCUMENT_EXCLUDED',cable_classification:'CONFIDENTIAL',
+  cable_document_wide_handling_veto:true,later_or_secret_version_admitted:false,source_dates_or_document_ids_rewritten:false});
+async function curatedOriginMatches(origin,c,querySHA){
+  await historicalOriginMatches(origin,c,querySHA);
+  const nullable=['reference_answer','answer','gold','ground_truth','QA_answer','grade'];
+  check(keys(origin,['version','case','query_sha256','source_document_id','source_date','focal_reference',
+    'reveal_available','QA_answer_or_grade_included','source_masks_replaced_or_revealed','postrun_provenance_only',
+    'eligible_inference_evidence_added','recorded_public_projection_matches_case','complete_listed_raw_pages',
+    'complete_original_document','earlier_masked_pages','pdfs','ambiguous_context_not_highlighted',
+    'original_context_receipt_sha256','source_context_projection_sha256',...nullable.filter(key=>Object.hasOwn(origin,key))])&&
+    nullable.every(key=>!Object.hasOwn(origin,key)||origin[key]===null)&&origin.ambiguous_context_not_highlighted===true&&
+    SHA.test(origin.original_context_receipt_sha256)&&SHA.test(origin.source_context_projection_sha256),
+    'closed source-only original Origin required');
+  const pages=origin.earlier_masked_pages,physical=new Set();let visible=0,focalPage;
+  for(const page of pages){
+    check(!physical.has(page.physical_page)&&page.physical_page<=origin.pdfs.earlier.physical_page_count,
+      'original physical page differs');physical.add(page.physical_page);
+    for(const anchor of page.anchors){
+      if(anchor.kind==='EXACT_VISIBLE_QUERY_CONTEXT'&&anchor.text.trim())visible++;
+      if(anchor.kind==='ORIGINAL_OPAQUE_FOCAL_SLOT')focalPage=page.physical_page;
+    }
+  }
+  check(visible>0&&origin.pdfs.earlier.physical_page===focalPage&&
+    origin.pdfs.earlier.text_projection_exported===true&&origin.pdfs.later.text_projection_exported===false&&
+    Object.values(origin.pdfs).every(pdf=>pdf.later_pdf_is_postrun_provenance_not_inference===true),
+    'visible original/focal PDF page or provenance scope differs');
+}
+
+async function supplementaryOriginalCatalog(originals,manifest,options){
+  const ref=manifest.supplementary_catalog_ref;
+  check(ref&&same(ref,options.supplementaryCatalogRef),'explicit supplementary catalog pin required');
+  const catalog=metadata(await read(ref,'publications',options));
+  check(keys(catalog,['version','kind','base_report_ref','records','source_only','QA_answers_or_grades_exported'])&&
+    catalog.version==='fresh-source-curated-original-catalog/1'&&catalog.kind===CURATED_KIND&&
+    same(catalog.base_report_ref,manifest.base_report_ref)&&catalog.source_only===true&&
+    catalog.QA_answers_or_grades_exported===false&&Array.isArray(catalog.records)&&catalog.records.length>0&&
+    catalog.records.length<=16,'closed bounded source-only original catalog required');
+  const identity=c=>canonical([c.corpus,c.task,c.document_id,c.date,c.query,c.focal_marker]);
+  const identities=new Set([...originals.values()].map(row=>identity(row.case)));
+  let historicalIds=new Set([...originals.values()].filter(row=>row.catalog_kind===HISTORICAL_KIND).map(row=>row.case.case_id));
+  if(historicalIds.size!==10){
+    const known=metadata(await read({path:'data/fresh-saved-v1/publications/'+HISTORICAL_SHA+'.json',
+      sha256:HISTORICAL_SHA,bytes:18098},'publications',options));
+    check(known.version==='historical-recovery-studies-manifest/1'&&known.historical_study_only===true&&
+      known.source_cases===10&&known.QA_answers_or_grades_exported===false&&Array.isArray(known.cases)&&known.cases.length===10,
+      'pinned historical exclusion inventory required');
+    historicalIds=new Set(known.cases.map(row=>row.case_id));check(historicalIds.size===10,'unique historical exclusion inventory');
+    for(const meta of known.cases){
+      const origin=metadata(await read({...meta.origin_ref,path:'data/fresh-saved-v1/origins/'+meta.origin_ref.sha256+'.json'},'origins',options));
+      check(validCase(origin.case)&&origin.case.case_id===meta.case_id&&origin.case.corpus==='cib'&&
+        await hash(canonical(origin.case))===meta.public_case_sha256&&
+        await hash(ascii(origin.case.query))===meta.query_sha256,'known original exclusion case binding differs');
+      identities.add(identity(origin.case));
+    }
+  }
+  for(const item of catalog.records){
+    check(keys(item,['case','case_sha256','query_sha256','context_ref','origin_ref'])&&validCase(item.case)&&
+      item.case.corpus==='cib'&&item.case.task==='redaction'&&!originals.has(item.case.case_id)&&!historicalIds.has(item.case.case_id)&&
+      Number.isFinite(Date.parse(item.case.date))&&new Date(item.case.date).toISOString().slice(0,10)===item.case.date,
+      'unique nonoverlapping authentic CIB original required');
+    check(!identities.has(identity(item.case)),'original input duplicates an existing catalog under another ID');
+    identities.add(identity(item.case));
+    check(item.case_sha256===await hash(canonical(item.case))&&item.query_sha256===await hash(ascii(item.case.query)),
+      'curated original case/query commitments differ');
+    const context=metadata(await read(item.context_ref,'publications',options));
+    check(keys(context,['version','case_id','public_case_sha256','query_sha256','origin_ref','source_view_policy'])&&
+      context.version==='current-source-curated-original-context/1'&&context.case_id===item.case.case_id&&
+      context.public_case_sha256===item.case_sha256&&context.query_sha256===item.query_sha256&&
+      same(context.origin_ref,item.origin_ref)&&same(context.source_view_policy,CURATED_POLICY),
+      'curated original context/Origin/source-policy lineage differs');
+    const origin=metadata(await read(item.origin_ref,'origins',options));
+    await curatedOriginMatches(origin,item.case,item.query_sha256);
+    originals.set(item.case.case_id,{catalog_kind:CURATED_KIND,case:item.case,
+      configurations:{llm_readings:{source_view_policy:context.source_view_policy}},
+      origin_refs:{masked:{sha256:item.origin_ref.sha256}},historical_origin_ref:item.origin_ref,
+      historical_origin:freeze(origin),source_catalog_sha256:ref.sha256});
+  }
+}
+
 async function originalCatalog(report,manifest,options){
   const originals=new Map(report.cases.map(row=>[row.case.case_id,{...row,catalog_kind:'BASE_REPORT'}]));
   const secondaryRef=manifest.secondary_catalog_ref;
-  if(!secondaryRef){check(manifest.version===FRESH_SAVED_VERSION&&!options.secondaryCatalogRef,'unexpected secondary catalog authority');return originals;}
-  check(manifest.version==='fresh-saved-publication/2'&&same(secondaryRef,options.secondaryCatalogRef),'explicit secondary catalog pin required');
+  if(!secondaryRef){check([FRESH_SAVED_VERSION,CURATED_VERSION].includes(manifest.version)&&!options.secondaryCatalogRef,'unexpected secondary catalog authority');return originals;}
+  check(['fresh-saved-publication/2',CURATED_VERSION].includes(manifest.version)&&same(secondaryRef,options.secondaryCatalogRef),'explicit secondary catalog pin required');
   const secondary=metadata(await read(secondaryRef,'publications',options));
   check(keys(secondary,['version','kind','base_report_ref','source_manifest_ref','records','original_outcomes_used','origin_is_provenance_only'])&&
     secondary.version==='fresh-historical-original-catalog/1'&&secondary.kind===HISTORICAL_KIND&&
@@ -153,17 +235,19 @@ async function originalCatalog(report,manifest,options){
 export function freshPublicationOriginals(publication){
   const state=publications.get(publication);check(state&&state.snapshot===JSON.stringify(publication),'verified original-catalog handle required');
   cancelled(state.options.signal,state.options.assertCurrent);
-  return freeze([...state.originals.values()].filter(o=>o.catalog_kind===HISTORICAL_KIND).map(o=>({
+  return freeze([...state.originals.values()].filter(o=>o.catalog_kind===HISTORICAL_KIND||o.catalog_kind===CURATED_KIND).map(o=>o.catalog_kind===CURATED_KIND?{
+    kind:o.catalog_kind,case:o.case,source_view_policy:o.configurations.llm_readings.source_view_policy,
+    origin_ref:o.historical_origin_ref,source_catalog_sha256:o.source_catalog_sha256}:({
     kind:o.catalog_kind,case:o.case,source_view_policy:o.configurations.llm_readings.source_view_policy,
     origin_ref:o.historical_origin_ref,original_manifest_sha256:o.source_manifest_sha256})));
 }
 
 
 export async function loadFreshPublication(options={}){
-  const {manifestRef,reportRef,secondaryCatalogRef=null}=options;check(manifestRef&&reportRef,'approved manifest AND base report refs required');
-  const expectedRefs=JSON.stringify([manifestRef,reportRef,secondaryCatalogRef]);
+  const {manifestRef,reportRef,secondaryCatalogRef=null,supplementaryCatalogRef=null}=options;check(manifestRef&&reportRef,'approved manifest AND base report refs required');
+  const expectedRefs=JSON.stringify([manifestRef,reportRef,secondaryCatalogRef,supplementaryCatalogRef]);
   const raw=await read(manifestRef,'publications',options),manifest=metadata(raw);
-  check([FRESH_SAVED_VERSION,'fresh-saved-publication/2'].includes(manifest.version)&&manifest.status==='APPROVED_COMPLETED_RESULTS'&&
+  check([FRESH_SAVED_VERSION,'fresh-saved-publication/2',CURATED_VERSION].includes(manifest.version)&&manifest.status==='APPROVED_COMPLETED_RESULTS'&&
     manifest.scope==='diagnostic_demo_with_declared_limitations'&&manifest.no_native_or_old_grade_rewrite===true&&
     manifest.benchmark_accuracy_claimed===false&&same(manifest.base_report_ref,reportRef),'manifest scope/report binding differs');
   check(typeof manifest.fixture_only==='boolean'&&(!manifest.fixture_only||options.allowFixtures===true),'API0 fixture cannot be a published result');
@@ -174,10 +258,14 @@ export async function loadFreshPublication(options={}){
   for(const code of ['adapter_ref','receiver_ref'])await read(manifest[code],'code',options);
   check(manifest.adapter_ref.path==='live-result-adapter.js'&&manifest.receiver_ref.path==='workbench-live-source.js','shared qualified adapter/receiver required');
   const originals=await originalCatalog(report,manifest,options);
+  if(manifest.version===CURATED_VERSION)await supplementaryOriginalCatalog(originals,manifest,options);
+  else check(!manifest.supplementary_catalog_ref&&!supplementaryCatalogRef,'unexpected supplementary catalog authority');
   for(const e of manifest.entries){
     const original=originals.get(e.original_case_id);
     check(original&&(e.original_catalog_kind||'BASE_REPORT')===original.catalog_kind,'original catalog kind differs');
     if(original.catalog_kind===HISTORICAL_KIND)check(e.replacement===false&&same(e.case,original.case)&&same(e.origin_ref,original.historical_origin_ref)&&same(e.original_origin_ref,e.origin_ref),'historical input/Origin cannot be rewritten');
+    if(original.catalog_kind===CURATED_KIND)check(e.replacement===false&&same(e.case,original.case)&&
+      same(e.origin_ref,original.historical_origin_ref)&&same(e.original_origin_ref,e.origin_ref),'curated original input/Origin cannot be rewritten');
     check(original&&validCase(e.case)&&SHA.test(e.source_method_sha256||'')&&typeof e.replacement==='boolean'&&RUN.test(e.run_id)&&typeof e.executed_case_id==='string'&&e.executed_case_id,
       'fresh input must link to an existing original case');
     check(e.replacement?e.case.case_id!==e.original_case_id&&!originals.has(e.case.case_id):same(e.case,original.case),
@@ -192,7 +280,7 @@ export async function loadFreshPublication(options={}){
     for(const [field,kind]of [['wire_ref','wire'],['origin_ref','origins'],['original_origin_ref','origins'],['approval_ref','approvals']])publicRef(e[field],kind);
   }
   cancelled(options.signal,options.assertCurrent);
-  check(JSON.stringify([manifestRef,reportRef,options.secondaryCatalogRef??null])===expectedRefs,'publication authority changed during loading');
+  check(JSON.stringify([manifestRef,reportRef,options.secondaryCatalogRef??null,options.supplementaryCatalogRef??null])===expectedRefs,'publication authority changed during loading');
   const handle=freeze({version:manifest.version,manifestRef:{...manifestRef},reportRef:{...reportRef},
     entries:manifest.entries,replacements:manifest.entries.filter(e=>e.replacement)});
   publications.set(handle,{manifest:freeze(manifest),report:freeze(report),originals,options:{...options},snapshot:JSON.stringify(handle)});return handle;
@@ -205,13 +293,20 @@ export async function loadFreshSavedInput(id,{publication,signal,assertCurrent}=
   const e=publication.entries.find(e=>e.case.case_id===id);check(e,'input not in this approved fresh publication');
   const original=state.originals.get(e.original_case_id);
   const approval=metadata(await read(e.approval_ref,'approvals',options));
-  check(approval.version===(original.catalog_kind===HISTORICAL_KIND?'fresh-saved-result-approval/2':'fresh-saved-result-approval/1')&&approval.status==='APPROVED_COMPLETED'&&approval.completion_status==='COMPLETE'&&
+  check(approval.version===(original.catalog_kind===CURATED_KIND?'fresh-saved-result-approval/3':original.catalog_kind===HISTORICAL_KIND?'fresh-saved-result-approval/2':'fresh-saved-result-approval/1')&&approval.status==='APPROVED_COMPLETED'&&approval.completion_status==='COMPLETE'&&
     approval.fixture_only===state.manifest.fixture_only&&approval.run_id===e.run_id&&approval.wire_sha256===e.wire_ref.sha256&&
     approval.case_sha256===e.case_sha256&&approval.source_policy_sha256===e.source_policy_sha256&&approval.origin_sha256===e.origin_ref.sha256&&
     approval.base_report_sha256===publication.reportRef.sha256&&approval.no_truth_or_grade_upgrade===true,'completed vetted-result approval differs');
   const originalOrigin=metadata(await read(e.original_origin_ref,'origins',options));
   const origin=metadata(await read(e.origin_ref,'origins',options));
-  if(original.catalog_kind===HISTORICAL_KIND){
+  if(original.catalog_kind===CURATED_KIND){
+    check(keys(approval,['version','status','completion_status','fixture_only','run_id','wire_sha256','case_sha256',
+      'source_policy_sha256','base_report_sha256','no_truth_or_grade_upgrade','origin_sha256','source_catalog_sha256','original_origin_sha256'])&&
+      approval.source_catalog_sha256===state.manifest.supplementary_catalog_ref.sha256&&
+      approval.original_origin_sha256===e.origin_ref.sha256&&same(originalOrigin,original.historical_origin)&&same(origin,originalOrigin),
+      'curated approval/Origin lineage changed');
+    await curatedOriginMatches(origin,e.case,e.query_sha256);
+  }else if(original.catalog_kind===HISTORICAL_KIND){
     check(keys(approval,['version','status','completion_status','fixture_only','run_id','wire_sha256','case_sha256',
       'source_policy_sha256','base_report_sha256','no_truth_or_grade_upgrade','origin_sha256',
       'secondary_catalog_sha256','original_manifest_sha256','original_origin_sha256'])&&

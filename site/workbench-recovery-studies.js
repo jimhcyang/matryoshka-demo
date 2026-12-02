@@ -1,9 +1,9 @@
 // Historical contextual studies only; never current native/condition/report DTOs.
-import {parseRaw, hash, check, same} from './r-contract.js?v=20261201-closure1';
-import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261201-closure1';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261201-closure1';
-import {mountSourceAccountMap} from './workbench-source-map.js?v=20261201-closure1';
-import {renderPresentationText} from './workbench-text.js?v=20261201-closure1';
+import {parseRaw, hash, check, same} from './r-contract.js?v=20261201-final1';
+import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261201-final1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261201-final1';
+import {mountSourceAccountMap} from './workbench-source-map.js?v=20261201-final1';
+import {renderPresentationText} from './workbench-text.js?v=20261201-final1';
 
 export const RECOVERY_STUDIES_VERSION = 'historical-recovery-study-reader/1';
 export const RECOVERY_STUDIES_MANIFEST = Object.freeze({

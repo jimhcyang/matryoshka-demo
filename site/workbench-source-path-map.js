@@ -1,7 +1,7 @@
 // Projection of producer-issued inspection guides, not a retrieval or evidence compiler.
-import {assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-closure1';
-import {savedSourceScope} from './saved-source-policy.js?v=20261201-closure1';
-import {evidenceProofIdentity} from './evidence-outcomes.js?v=20261201-closure1';
+import {assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-final1';
+import {savedSourceScope} from './saved-source-policy.js?v=20261201-final1';
+import {evidenceProofIdentity} from './evidence-outcomes.js?v=20261201-final1';
 
 const list=value=>Array.isArray(value)?value:[];
 const check=(value,message)=>{if(!value)throw Error('Source path map: '+message);};

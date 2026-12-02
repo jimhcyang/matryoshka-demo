@@ -1,7 +1,7 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261201-closure1';
-import {presentationText,presentationNames} from './workbench-text.js?v=20261201-closure1';
-import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-closure1';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261201-final1';
+import {presentationText,presentationNames} from './workbench-text.js?v=20261201-final1';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-final1';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 
@@ -98,10 +98,10 @@ export function renderLocalVerdict({task, summary = {}, candidates = [], units =
   if (task === 'redaction') {
     if (recommendation) host.append(node('p', 'Recorded evidence gate passed for this fill.', 'sw-note'));
     else if (top) {
-      host.append(node('p', (sourceBacked ? '' : 'Top saved fill: ') + formatText(top.fill), 'sw-verdict-lead'));
-      host.append(node('p', top.label || 'The saved rank is not an acceptance decision.', 'sw-result-label'));
+      host.append(node('p', (sourceBacked ? '' : 'Leading candidate: ') + formatText(top.fill), 'sw-verdict-lead'));
+      host.append(node('p', top.label || 'Ranking alone does not establish support.', 'sw-result-label'));
     } else host.append(node('p', 'No fill was retained for this reading.', 'sw-note'));
-    host.append(node('p', 'Recorded indices order suggestions within their stated recipe; they are not correctness probabilities.', 'sw-note'));
+    host.append(node('p', 'Evidence and fit indices, not probabilities of correctness.', 'sw-note'));
   } else if (task === 'hypothesis') {
     const totals = documentDirectionTotals(units), maximum = Math.max(totals.SUPPORT.value, totals.OPPOSE.value);
     const chart = node('div', null, 'sw-h-directions'); chart.dataset.testid = 'local-verdict-direction-bars';
@@ -373,7 +373,7 @@ export function renderStandardWorkbench(options) {
     related.append(relatedCards); sources.body.append(related);
   }
 
-  const results = makeStage('05', task === 'redaction' ? 'Saved fills' : task === 'hypothesis' ? 'Hypothesis findings' : 'Mosaic findings', 'Saved result');
+  const results = makeStage('05', task === 'redaction' ? 'Redaction candidates' : task === 'hypothesis' ? 'Hypothesis findings' : 'Mosaic findings', 'Results');
   const score = (value, caption, range = {min: 0, max: 1}) => {
     const number = scoreValue(value), host = node('div', null, 'sw-score');
     if (number == null) { host.append(node('span', caption + ' not supplied', 'sw-note')); return host; }
@@ -453,15 +453,8 @@ export function renderStandardWorkbench(options) {
     } else {
       const recordedIndex = redaction ? recordedSourceIndexPresentation(item.recordedIndex) : null;
       const points = redaction ? recordedIndex ?? rankingPointsPresentation(item.rankingPoints) : null;
-      if (redaction && !points) card.append(node('p', 'A verified score recipe was not supplied for this fill.', 'sw-note'));
+      if (redaction && !points) card.append(node('p', 'Not scored.', 'sw-note'));
       else card.append(score(redaction ? points.value : item.score, redaction ? points.label : 'Recorded source index', redaction ? points.range : item.scoreRange ?? options.scoreRange));
-      if (points) {
-        card.append(node('p', 'Recipe: ' + points.method, 'sw-note'));
-        const recipe = node('details', null, 'sw-index-recipe');
-        recipe.append(node('summary', 'Score recipe'), node('p', points.formula, 'sw-note'),
-          node('p', 'Not a probability or a calibrated comparison with another method. Original order and equal values are retained.', 'sw-note'));
-        card.append(recipe);
-      }
       if (redaction && item.priority != null && !recordedIndex) {
         const raw = node('details', null, 'sw-original-index');
         raw.append(node('summary', 'Original method index'), node('p', scoreValue(item.priority).toFixed(4) + ' / ' + (options.originalMethodId || options.method_id || 'recorded method') + '. Not comparable across methods.', 'sw-note'));
@@ -480,10 +473,10 @@ export function renderStandardWorkbench(options) {
   };
   const rows = task === 'redaction' ? candidates : units;
   rows.slice(0, task === 'redaction' ? 5 : rows.length).forEach(item => results.body.append(resultCard(item, task === 'redaction')));
-  if (!rows.length) results.body.append(node('p', task === 'redaction' ? 'No saved fills were supplied.' : 'No saved findings were supplied.', 'sw-note'));
+  if (!rows.length) results.body.append(node('p', task === 'redaction' ? 'No fills were supplied.' : 'No findings were supplied.', 'sw-note'));
   if (task === 'redaction' && rows.length > 5) {
     const reserves = node('details', null, 'sw-reserves');
-    reserves.append(node('summary', 'More saved fills (' + (rows.length - 5) + ')'));
+    reserves.append(node('summary', 'More candidates (' + (rows.length - 5) + ')'));
     rows.slice(5).forEach(item => reserves.append(resultCard(item, true))); results.body.append(reserves);
   }
 
@@ -493,7 +486,7 @@ export function renderStandardWorkbench(options) {
   const technicalBody = renderEvidenceDetails(options.technicalDetails, {onSource: options.onSource, assertCurrent: () => current()});
   if (technicalBody) technical.append(technicalBody);
   if (typeof options.onBaseline === 'function') technical.append(action('Native result', () => options.onBaseline(), 'sw-button sw-quiet'));
-  if (technicalBody && typeof options.onDetails === 'function') technical.append(action('Inspect saved record', () => options.onDetails({details: options.technicalDetails}), 'sw-button sw-quiet'));
+  if (technicalBody && typeof options.onDetails === 'function') technical.append(action('Inspect processing details', () => options.onDetails({details: options.technicalDetails}), 'sw-button sw-quiet'));
   const digestHost = node('div', null, 'sw-digest'); digestHost.dataset.testid = 'standard-digest';
   review.body.append(digestHost);
   if(technicalBody||typeof options.onBaseline==='function')review.body.append(technical);

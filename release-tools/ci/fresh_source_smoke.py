@@ -60,31 +60,146 @@ def read_publication(site, report):
         _bytes(site, {'path': 'data/report-v6.json', 'sha256': legacy[1], 'bytes': int(legacy[2])}, 'report')
         return {'enabled': False, 'entries': [], 'by_case': {}, 'catalog_sha256': hashlib.sha256(raw).hexdigest()}
     statements = text.strip().splitlines()
-    assert len(statements) == 3, 'Fresh catalog requires exact three refs-only exports'
+    assert len(statements) in {3, 4}, 'Fresh catalog requires exact three or four refs-only exports'
     refs = {}
     for statement in statements:
-        match = re.fullmatch(r'export const (manifestRef|reportRef|secondaryCatalogRef)\s*=\s*(null|Object\.freeze\((.+)\));', statement)
+        match = re.fullmatch(r'export const (manifestRef|reportRef|secondaryCatalogRef|supplementaryCatalogRef)\s*=\s*(null|Object\.freeze\((.+)\));', statement)
         assert match and match[1] not in refs, 'Unexpected executable catalog content'
         refs[match[1]] = None if match[2] == 'null' else _json(match[3])
-    assert set(refs) == {'manifestRef', 'reportRef', 'secondaryCatalogRef'}
+    required = {'manifestRef', 'reportRef', 'secondaryCatalogRef'}
+    assert set(refs) in [required, required | {'supplementaryCatalogRef'}]
     base_raw = _bytes(site, refs['reportRef'], 'report')
     assert _json(base_raw) == report, 'Fresh catalog binds another immutable base report'
     if refs['manifestRef'] is None:
-        assert refs['secondaryCatalogRef'] is None
+        assert refs['secondaryCatalogRef'] is None and refs.get('supplementaryCatalogRef') is None
         return {'enabled': False, 'entries': [], 'by_case': {}, 'catalog_sha256': hashlib.sha256(raw).hexdigest()}
     manifest = _json(_bytes(site, refs['manifestRef'], 'publications'))
-    assert manifest['version'] in {'fresh-saved-publication/1', 'fresh-saved-publication/2'}
+    assert manifest['version'] in {'fresh-saved-publication/1', 'fresh-saved-publication/2', 'fresh-saved-publication/3'}
     assert manifest['status'] == 'APPROVED_COMPLETED_RESULTS' and manifest['fixture_only'] is False
     assert manifest['scope'] == 'diagnostic_demo_with_declared_limitations'
     assert manifest['no_native_or_old_grade_rewrite'] is True and manifest['benchmark_accuracy_claimed'] is False
     assert manifest['base_report_ref'] == refs['reportRef']
     secondary = refs['secondaryCatalogRef']
     assert manifest.get('secondary_catalog_ref') == secondary
-    assert (manifest['version'] == 'fresh-saved-publication/2') == (secondary is not None)
+    supplementary = refs.get('supplementaryCatalogRef')
+    if manifest['version'] == 'fresh-saved-publication/3':
+        assert len(refs) == 4 and supplementary is not None, 'V3 requires explicit supplementary catalog ref'
+        assert manifest.get('supplementary_catalog_ref') == supplementary
+        _bytes(site, manifest['supplementary_catalog_ref'], 'publications')
+    else:
+        assert supplementary is None and manifest.get('supplementary_catalog_ref') is None
+        assert (manifest['version'] == 'fresh-saved-publication/2') == (secondary is not None)
     if secondary:
         _bytes(site, secondary, 'publications')
     for field in ['adapter_ref', 'receiver_ref']:
         _bytes(site, manifest[field], 'code')
+    curated = {}
+    if supplementary is not None:
+        # Metadata/provenance parity with the hash-bound canonical /3 reader.
+        # Result semantics, raw wire replay and interactive PDF/quote checks stay below.
+        from datetime import date
+        encoded = lambda v: json.dumps(v, ensure_ascii=True, sort_keys=True, separators=(',', ':')).encode('ascii')
+        digest = lambda v: hashlib.sha256(encoded(v)).hexdigest()
+        same = lambda a, b: encoded(a) == encoded(b)
+        closed = lambda v, fields: type(v) is dict and set(v) == set(fields)
+        case_fields = {'case_id', 'corpus', 'task', 'query', 'date', 'document_id', 'focal_marker'}
+        identity = lambda c: encoded([c[k] for k in ['corpus', 'task', 'document_id', 'date', 'query', 'focal_marker']])
+        policy = {'version': 'trusted-corpus-source-view/1', 'id': 'source_day_inclusive', 'date_relation': '<=',
+            'cutoff_role': 'source_document_date', 'cib_source_document': 'EARLIER_OR_BOTH_ONLY',
+            'cable_origin': 'WHOLE_DOCUMENT_EXCLUDED', 'cable_classification': 'CONFIDENTIAL',
+            'cable_document_wide_handling_veto': True, 'later_or_secret_version_admitted': False,
+            'source_dates_or_document_ids_rewritten': False}
+        assert manifest['adapter_ref']['path'] == 'live-result-adapter.js'
+        assert manifest['receiver_ref']['path'] == 'workbench-live-source.js'
+        catalog = _json(_bytes(site, supplementary, 'publications'))
+        assert closed(catalog, ['version', 'kind', 'base_report_ref', 'records', 'source_only', 'QA_answers_or_grades_exported'])
+        assert catalog['version'] == 'fresh-source-curated-original-catalog/1' and catalog['kind'] == 'SOURCE_CURATED_ORIGINALS'
+        assert same(catalog['base_report_ref'], refs['reportRef']) and catalog['source_only'] is True
+        assert catalog['QA_answers_or_grades_exported'] is False
+        assert type(catalog['records']) is list and 0 < len(catalog['records']) <= 16
+        known_sha = '822babd9ca06dc3f85a9bac0dc96b395b14fcf5c8599d0d677befe06c8074ec3'
+        known = _json(_bytes(site, {'path': 'data/fresh-saved-v1/publications/' + known_sha + '.json',
+            'sha256': known_sha, 'bytes': 18098}, 'publications'))
+        assert known['version'] == 'historical-recovery-studies-manifest/1' and known['historical_study_only'] is True
+        assert known['source_cases'] == 10 and known['QA_answers_or_grades_exported'] is False
+        assert type(known['cases']) is list and len(known['cases']) == 10
+        excluded_ids = {r['case']['case_id'] for r in report['cases']}
+        identities = {identity(r['case']) for r in report['cases']}
+        historical_ids = set()
+        for old in known['cases']:
+            assert old['case_id'] not in historical_ids
+            historical_ids.add(old['case_id'])
+            origin_ref = {**old['origin_ref'], 'path': 'data/fresh-saved-v1/origins/' + old['origin_ref']['sha256'] + '.json'}
+            old_case = _json(_bytes(site, origin_ref, 'origins'))['case']
+            assert old_case['case_id'] == old['case_id'] and digest(old_case) == old['public_case_sha256']
+            assert digest(old_case['query']) == old['query_sha256']
+            identities.add(identity(old_case))
+        excluded_ids.update(historical_ids)
+        nullable = {'reference_answer', 'answer', 'gold', 'ground_truth', 'QA_answer', 'grade'}
+        origin_fields = {'version', 'case', 'query_sha256', 'source_document_id', 'source_date', 'focal_reference',
+            'reveal_available', 'QA_answer_or_grade_included', 'source_masks_replaced_or_revealed', 'postrun_provenance_only',
+            'eligible_inference_evidence_added', 'recorded_public_projection_matches_case', 'complete_listed_raw_pages',
+            'complete_original_document', 'earlier_masked_pages', 'pdfs', 'ambiguous_context_not_highlighted',
+            'original_context_receipt_sha256', 'source_context_projection_sha256'}
+        def span(text, value):
+            return type(value) is dict and type(value.get('start')) is int and type(value.get('end')) is int and \
+                0 <= value['start'] < value['end'] <= len(text) and text[value['start']:value['end']] == value.get('text')
+        for item in catalog['records']:
+            assert closed(item, ['case', 'case_sha256', 'query_sha256', 'context_ref', 'origin_ref'])
+            c = item['case']
+            assert closed(c, case_fields) and c['corpus'] == 'cib' and c['task'] == 'redaction'
+            assert all(type(c[k]) is str and c[k] for k in case_fields)
+            assert c['query'].count(c['focal_marker']) == 1 and re.fullmatch(r'\d{4}-\d{2}-\d{2}', c['date'])
+            assert date.fromisoformat(c['date']).isoformat() == c['date']
+            assert c['case_id'] not in excluded_ids and identity(c) not in identities
+            excluded_ids.add(c['case_id']); identities.add(identity(c))
+            assert item['case_sha256'] == digest(c) and item['query_sha256'] == digest(c['query'])
+            context = _json(_bytes(site, item['context_ref'], 'publications'))
+            assert closed(context, ['version', 'case_id', 'public_case_sha256', 'query_sha256', 'origin_ref', 'source_view_policy'])
+            assert context['version'] == 'current-source-curated-original-context/1' and context['case_id'] == c['case_id']
+            assert context['public_case_sha256'] == item['case_sha256'] and context['query_sha256'] == item['query_sha256']
+            assert same(context['origin_ref'], item['origin_ref']) and same(context['source_view_policy'], policy)
+            origin = _json(_bytes(site, item['origin_ref'], 'origins'))
+            assert type(origin) is dict and set(origin) == origin_fields | (set(origin) & nullable)
+            assert all(origin[k] is None for k in set(origin) & nullable)
+            assert origin['version'] == 'historical-recovery-study-origin/1' and same(origin['case'], c)
+            assert origin['query_sha256'] == item['query_sha256'] and origin['source_document_id'] == c['document_id'] and origin['source_date'] == c['date']
+            assert origin['focal_reference'] is None and type(origin['complete_original_document']) is bool
+            assert all(origin[k] is False for k in ['reveal_available', 'QA_answer_or_grade_included', 'source_masks_replaced_or_revealed', 'eligible_inference_evidence_added'])
+            assert all(origin[k] is True for k in ['postrun_provenance_only', 'recorded_public_projection_matches_case', 'complete_listed_raw_pages', 'ambiguous_context_not_highlighted'])
+            assert all(type(origin[k]) is str and SHA.fullmatch(origin[k]) for k in ['original_context_receipt_sha256', 'source_context_projection_sha256'])
+            assert closed(origin['pdfs'], ['earlier', 'later'])
+            for edition, pdf in origin['pdfs'].items():
+                assert pdf['edition'] == edition and type(pdf['physical_page']) is int and type(pdf['physical_page_count']) is int
+                assert 0 < pdf['physical_page'] <= pdf['physical_page_count']
+                pdf_ref = pdf['ref']
+                assert closed(pdf_ref, ['path', 'sha256', 'bytes']) and type(pdf_ref['sha256']) is str and SHA.fullmatch(pdf_ref['sha256'])
+                assert type(pdf_ref['bytes']) is int and 0 < pdf_ref['bytes'] <= 32 * 1024**2
+                assert pdf_ref['path'] == 'data/recovery-studies-v1/pdfs/' + pdf_ref['sha256'] + '.pdf'
+                assert pdf['later_pdf_is_postrun_provenance_not_inference'] is True and pdf['text_projection_exported'] is (edition == 'earlier')
+            pages = origin['earlier_masked_pages']
+            assert type(pages) is list and 0 < len(pages) <= 32
+            page_ids, physical, focal, visible = set(), set(), [], 0
+            for page in pages:
+                assert page['edition'] == 'earlier' and all(page[k] == c[k] for k in ['corpus', 'document_id', 'date'])
+                assert type(page['canonical_page_id']) is str and page['canonical_page_id'] not in page_ids
+                assert type(page['physical_page']) is int and 0 < page['physical_page'] <= origin['pdfs']['earlier']['physical_page_count']
+                assert page['physical_page'] not in physical
+                page_ids.add(page['canonical_page_id']); physical.add(page['physical_page'])
+                text = page['text']
+                assert type(text) is str and digest(text) == page['text_sha256'] and hashlib.sha256(text.encode()).hexdigest() == page['text_utf8_sha256']
+                assert type(page['anchors']) is list
+                for anchor in page['anchors']:
+                    assert span(text, anchor) and span(c['query'], anchor['query_span'])
+                    if anchor['kind'] == 'EXACT_VISIBLE_QUERY_CONTEXT':
+                        assert anchor['text'] == anchor['query_span']['text']
+                        visible += bool(anchor['text'].strip())
+                    else:
+                        assert anchor['kind'] == 'ORIGINAL_OPAQUE_FOCAL_SLOT' and re.fullmatch(r'\[\[REDACTION_SLOT:[A-Za-z0-9_:-]{1,128}\]\]', anchor['text'])
+                        assert anchor['query_span']['text'] == c['focal_marker']
+                        focal.append(page['physical_page'])
+            assert visible > 0 and focal == [origin['pdfs']['earlier']['physical_page']]
+            curated[c['case_id']] = item
     entries = manifest['entries']
     assert isinstance(entries, list) and 0 < len(entries) <= 64
     ids = [entry['case']['case_id'] for entry in entries]
@@ -94,6 +209,15 @@ def read_publication(site, report):
             ('original_origin_ref', 'origins'), ('approval_ref', 'approvals')]:
             _bytes(site, entry[field], kind)
         assert SHA.fullmatch(entry['source_method_sha256']) and SHA.fullmatch(entry['query_sha256'])
+        if entry['original_case_id'] in curated or entry['case']['case_id'] in curated:
+            assert entry.get('original_catalog_kind') == 'SOURCE_CURATED_ORIGINALS'
+        if entry.get('original_catalog_kind') == 'SOURCE_CURATED_ORIGINALS':
+            original = curated.get(entry['original_case_id'])
+            assert original is not None and entry['replacement'] is False and same(entry['case'], original['case'])
+            assert entry['case_sha256'] == original['case_sha256'] and entry['query_sha256'] == original['query_sha256']
+            assert same(entry['origin_ref'], original['origin_ref']) and same(entry['original_origin_ref'], original['origin_ref'])
+            assert entry['original_origin_attachment_sha256'] == original['origin_ref']['sha256'] and same(entry['source_view_policy'], policy)
+            assert entry['source_policy_sha256'] == digest(policy)
     return {'enabled': True, 'refs': refs, 'entries': entries, 'by_case': dict(zip(ids, entries)),
         'catalog_sha256': hashlib.sha256(raw).hexdigest(), 'manifest_sha256': refs['manifestRef']['sha256']}
 
@@ -167,10 +291,10 @@ REPLAY = r'''async ({entry,refs})=>{
  while(!mapReady()&&performance.now()<mapDeadline)await new Promise(resolve=>setTimeout(resolve,50));
  must(mapReady(),'source graph map did not finish');
  must(mapReady().dataset.graphPathHolds==='0','source graph path verification held');
- const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261201-closure1');
- for(const key of ['manifestRef','reportRef','secondaryCatalogRef'])must(same(catalog[key]??null,refs[key]??null),'catalog ref drift '+key);
+ const catalog=await import('./workbench-fresh-publication-catalog.js?v=20261201-final1');
+ for(const key of ['manifestRef','reportRef','secondaryCatalogRef','supplementaryCatalogRef'])must(same(catalog[key]??null,refs[key]??null),'catalog ref drift '+key);
  must(typeof PublicReplay.staticBytes==='function','closed static transport missing');
- const F=await import('./workbench-fresh-saved.js?v=20261201-closure1');
+ const F=await import('./workbench-fresh-saved.js?v=20261201-final1');
  const publication=await F.loadFreshPublication({...refs,base:location.href,fetchBytes:(r,o)=>PublicReplay.staticBytes(r,o)});
  const declared=publication.entries.find(e=>e.case.case_id===entry.case.case_id);
  must(declared&&same(declared,entry),'exact approved fresh entry missing');
@@ -180,7 +304,7 @@ REPLAY = r'''async ({entry,refs})=>{
  must(p.run_id===entry.run_id&&p.source_method.sha256===entry.source_method_sha256&&same(input.inputCase,entry.case),'packet identity differs');
  must(!new URL(location.href).searchParams.has('live_run'),'static mount entered authenticated Live route');
  must(q('#stage-01 [data-testid=query-text]')?.dataset.nativeText===entry.case.query,'executed query changed');
- const S=await import('./workbench-live-source.js?v=20261201-closure1'),selected=q('[data-testid=plan-reading-select]')?.value;
+ const S=await import('./workbench-live-source.js?v=20261201-final1'),selected=q('[data-testid=plan-reading-select]')?.value;
  const data=S.normalizeLiveSourceMethod(p.source_method_handle,{selectedReadingId:selected||undefined}),m=p.source_method;
  const T=await import('./workbench-text.js'),formatFacts=p.condition.plan.atoms;
  const formatSourceTexts=Object.values(p.sources).map(page=>page.text),formatTracePaths=m.trace?.paths||[];
@@ -208,9 +332,30 @@ REPLAY = r'''async ({entry,refs})=>{
    for(const reading of data.readings)if(!visible.includes(reading.id))
      must(!reading.candidates.length||data.readings.some(other=>visible.includes(other.id)&&key(other)===key(reading)),'nonempty distinct reading hidden');
    const original=m.readings.find(b=>b.reading.id===selected);
-   cardRows=all('#stage-05 [data-testid=standard-candidate]').filter(n=>!n.closest('.sw-reserves'));
-   const expected=data.candidates.slice(0,5);
-   must(cardRows.length===expected.length&&same(original.top5_ids,expected.map(c=>c.id)),'fresh top5 inventory differs');
+   const deadline=performance.now()+15000;
+   while(!q('#stage-05 [data-testid=recorded-candidate-reviews]')&&performance.now()<deadline)
+     await new Promise(resolve=>setTimeout(resolve,25));
+   const unified=q('#stage-05 [data-testid=recorded-candidate-reviews]');
+   must(unified,'unified candidate presentation did not finish');
+   const primary=unified.querySelector(':scope > [data-testid=unified-candidate-grid]');
+   const more=unified.querySelector(':scope > [data-testid=more-candidates]');
+   cardRows=all('#stage-05 [data-testid=standard-candidate]');
+   const expected=data.candidates,top5=expected.slice(0,5);
+   must(same(cardRows.map(n=>n.dataset.candidateId),original.candidates.map(c=>c.id)),'complete eligible inventory/order differs');
+   must(same([...primary.children].filter(n=>n.matches('[data-testid=standard-candidate]')).map(n=>n.dataset.candidateId),top5.map(c=>c.id))&&
+     same(original.top5_ids,top5.map(c=>c.id)),'fresh primary top5 inventory differs');
+   must(same(cardRows.filter(n=>more?.contains(n)).map(n=>n.dataset.candidateId),expected.slice(5).map(c=>c.id)),'eligible reserves differ');
+   const held=[...unified.querySelectorAll('[data-testid=recorded-candidate-review]')];
+   must(held.every(n=>n.dataset.eligible==='false'&&n.dataset.authority==='INSPECTION_ONLY'&&
+     !n.matches('[data-testid=standard-candidate]')&&!n.hasAttribute('data-candidate-id')&&
+     n.querySelector('.sw-fact-label')?.textContent==='#Unranked'&&!n.querySelector('.sw-score,meter')),
+     'unranked option acquired ranking authority');
+   const primaryCards=[...primary.children].filter(n=>n.matches('[data-testid=standard-candidate],[data-testid=recorded-candidate-review]'));
+   const expectedPrimary=Math.min(5,expected.length+held.length);
+   must(primaryCards.length===expectedPrimary,'primary unified card count differs');
+   must(expectedPrimary?primary.children.length===expectedPrimary:
+     primary.children.length===1&&primary.firstElementChild.matches('.candidate-review-empty'),
+     'unexpected primary candidate-grid content');
    cardRows.forEach((card,i)=>{const c=expected[i],raw=original.candidates[i];
      must(c.id===raw.id&&c.fill===raw.fill&&c.rank===raw.rank&&c.priority===raw.priority_index,'normalizer changed raw candidate');
      must(card.dataset.candidateId===raw.id&&card.querySelector('h3')?.textContent===format(raw.fill),'fill/order differs');
@@ -250,7 +395,7 @@ REPLAY = r'''async ({entry,refs})=>{
  if(separateStudy)must(!status&&q('[data-testid=study-unknown-truth]')&&q('[data-testid=focal-mask]')?.disabled,
    'separate unknown study must remain outside ordinary rail and unrevealable');
  else {
-   const H=await import('./home-catalog-v2.js?v=20261201-closure1');
+   const H=await import('./home-catalog-v2.js?v=20261201-final1');
    const selection=H.homeCurationSelection(publication,{publicationRef:refs.manifestRef});
    if(selection.reserve_case_ids.includes(entry.case.case_id))must(!status,'reserve must not acquire a casebook dot');
    else must(status?.dataset.tone===initialSummary.tone&&status.getAttribute('aria-label')===initialSummary.title,'fresh fixed status differs');
@@ -262,7 +407,7 @@ REPLAY = r'''async ({entry,refs})=>{
  }
  let originPlan=null,displayOrigin=input.origin;
  if(input.origin.full_transcription){
-   const O=await import('./workbench-origin.js?v=20261201-closure1'),D=await import('./workbench-display-catalog.js?v=20261201-closure1');
+   const O=await import('./workbench-origin.js?v=20261201-final1'),D=await import('./workbench-display-catalog.js?v=20261201-final1');
    must(D.displayReportSHA===refs.reportRef.sha256,'minimal Origin catalog belongs to another base report');
    const report=JSON.parse(new TextDecoder().decode(await PublicReplay.staticBytes(refs.reportRef)));
    const original=report.cases.find(row=>row.case.case_id===entry.original_case_id);
@@ -404,8 +549,8 @@ def check(page, row, entry, inventory, base, native_checksums=None):
     elif not status.count():
         assert entry['case']['corpus'] == 'cib' and entry['case']['task'] == 'redaction', 'Fresh input is absent from its published casebook'
         reserve = page.evaluate('''async ({entry,refs})=>{
-          const F=await import('./workbench-fresh-saved.js?v=20261201-closure1');
-          const H=await import('./home-catalog-v2.js?v=20261201-closure1');
+          const F=await import('./workbench-fresh-saved.js?v=20261201-final1');
+          const H=await import('./home-catalog-v2.js?v=20261201-final1');
           const publication=await F.loadFreshPublication({...refs,fetchBytes:(r,o)=>PublicReplay.staticBytes(r,o)});
           return H.homeCurationSelection(publication,{publicationRef:refs.manifestRef}).reserve_case_ids.includes(entry.case.case_id);
         }''', {'entry':entry,'refs':inventory['refs']})
@@ -464,7 +609,7 @@ def check(page, row, entry, inventory, base, native_checksums=None):
     if origin['version'] == 'historical-recovery-study-origin/1':
         assert raw == [p['text'] for p in origin['earlier_masked_pages']]
         expected = page.evaluate('''async ({origin,caseInfo})=>{
-          const R=await import('./workbench-recovery-studies.js?v=20261201-closure1');
+          const R=await import('./workbench-recovery-studies.js?v=20261201-final1');
           return origin.earlier_masked_pages.flatMap(p=>R.recoveryOriginHighlights(p,caseInfo).map(s=>s.text));
         }''', {'origin': origin, 'caseInfo': entry['case']})
         marks = page.locator('#detail-drawer mark').evaluate_all('ns=>ns.map(n=>n.dataset.originalText||n.textContent)')
@@ -511,7 +656,7 @@ ARCHIVE_QUERY_DISPLAY_VERIFY = r'''async ({id,caseInfo,atoms})=>{
 }'''
 
 ARCHIVE_VERIFY = r'''async id=>{
-      const R=await import('./workbench-recovery-studies.js?v=20261201-closure1'),catalog=await R.loadRecoveryStudies();
+      const R=await import('./workbench-recovery-studies.js?v=20261201-final1'),catalog=await R.loadRecoveryStudies();
       const handle=await R.loadRecoveryStudy(id,{catalog}),data=R.normalizeRecoveryStudy(handle);
       const T=await import('./workbench-text.js');
       const format=text=>T.presentationText(text,{corpus:data.caseInfo.corpus,focalMarker:data.caseInfo.focal_marker||'',
@@ -530,7 +675,7 @@ ARCHIVE_VERIFY = r'''async id=>{
       const sourcePages=handle.sourcePages.map(page=>({...page,page_id:page.id,page_sha256:page.source_sha256,raw_text:page.text}));
       const checkedDOM=await (__STANDARD_VERIFY__)({data,branch,sourcePages,formatFacts:[],allowEmpty:true});
       for(const proof of checkedDOM.proofs)R.recoverySourcePacket(handle,proof);
-      const D=await import('./workbench-recovery-digests.js?v=20261201-closure1'),loaded=await D.loadRecoveryDigest(handle);
+      const D=await import('./workbench-recovery-digests.js?v=20261201-final1'),loaded=await D.loadRecoveryDigest(handle);
       (__ARCHIVE_DIGEST_VERIFY__)({overlay:loaded.overlay});
       return {case_id:id,query:data.caseInfo.query,metadata:handle.metadata.packet_ref.sha256,reading_ids:ids,selected_reading:select.value,
         raw_proofs:checkedDOM.source_count,primary_source_cards:checkedDOM.primary_source_cards,

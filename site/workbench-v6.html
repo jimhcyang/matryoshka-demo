@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="runtime/public-runtime.js?v=20261129-reference2" data-dataset-mirror="same-repository" data-index="data/api-index.json" data-index-sha256="91ee273dc7efda1bbc3d80445bb6781623573328d0ef3871a72de0984762141d"></script>
-<link rel="stylesheet" href="public-transport.css?v=20261201-closure1">
+<script src="runtime/public-runtime.js?v=20261201-final1" data-dataset-mirror="same-repository" data-index="data/api-index.json" data-index-sha256="91ee273dc7efda1bbc3d80445bb6781623573328d0ef3871a72de0984762141d"></script>
+<link rel="stylesheet" href="public-transport.css?v=20261201-final1">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="reader-casing" content="data/reader-casing.js" data-content-sha256="fb4ebc5d03368037dd13e7ea5722b8925e9b20a7ec143ab1b9571e166f77b70b">
   <meta name="source-lookups" content="data/source-lookups.js" data-content-sha256="769b498b4e8bbd5a76624793ebe869bc22d0d329eacc1040ca35125eda91fc23">
-  <meta name="description" content="A source-bound analyst casebook for inspecting one saved research condition at a time.">
+  <meta name="description" content="A source-bound analyst workbench for inspecting inputs, evidence and decisions.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com; object-src 'none'; frame-src 'self' blob:; base-uri 'self'">
   <title>Matryoshka | Analyst Workbench</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="app-theme-v6.css?v=20261201-closure1">
-  <link rel="stylesheet" href="flow-view-v6.css?v=20261201-closure1">
-  <link rel="stylesheet" href="workbench-v6.css?v=20261201-closure1">
-  <link rel="stylesheet" href="workbench-standard-view.css?v=20261201-closure1">
-  <link rel="stylesheet" href="evidence-map-patch.css?v=20261201-closure1">
-  <link rel="stylesheet" href="app-navigation.css?v=20261201-closure1">
+  <link rel="stylesheet" href="app-theme-v6.css?v=20261201-final1">
+  <link rel="stylesheet" href="flow-view-v6.css?v=20261201-final1">
+  <link rel="stylesheet" href="workbench-v6.css?v=20261201-final1">
+  <link rel="stylesheet" href="workbench-standard-view.css?v=20261201-final1">
+  <link rel="stylesheet" href="evidence-map-patch.css?v=20261201-final1">
+  <link rel="stylesheet" href="app-navigation.css?v=20261201-final1">
   <!-- showcase-selection-v66 -->
   <script id="showcase-selection-v66" type="application/json">
 {
@@ -111,12 +111,12 @@
   "version": "presentation-selection/6.6"
 }
   </script>
-  <script type="module" src="workbench-v6.js?v=20261201-closure1"></script>
+  <script type="module" src="workbench-v6.js?v=20261201-final1"></script>
 <meta name="source-api-index-sha256" content="91ee273dc7efda1bbc3d80445bb6781623573328d0ef3871a72de0984762141d"></head>
 <body>
   <a class="skip-link" href="#case-view">Skip to selected input</a>
   <header id="app-navigation" data-view="workbench"></header>
-  <script src="app-navigation.js?v=20261201-closure1"></script>
+  <script src="app-navigation.js?v=20261201-final1"></script>
   <button id="examples-toggle" class="rail-chevron" type="button" aria-label="Open examples" aria-expanded="false" aria-controls="examples-rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <main class="workbench-shell">
     <aside id="examples-rail" class="case-rail" aria-label="Input catalog" inert>
@@ -142,7 +142,7 @@
       <div id="case-list" class="case-list"></div>
       <a class="rail-study" href="workbench-v6.html?study=first">Visiting delegation</a>
       <a class="rail-study" href="live.html">Live input</a>
-      <p class="rail-footnote">Saved evidence only. Changing the view does not change the results.</p>
+      <p class="rail-footnote">Changing the view does not change the results.</p>
       <p id="showcase-curation-note" class="rail-footnote" data-testid="showcase-curation-note" hidden></p>
       </div>
     </aside>
@@ -161,7 +161,7 @@
     </section>
   </main>
   <dialog id="detail-drawer" class="detail-drawer" aria-labelledby="detail-title">
-    <header><div><p id="detail-kicker" class="eyebrow">Saved record</p><h2 id="detail-title">Inspect a record</h2></div><div class="drawer-controls"><button id="detail-back" type="button" hidden>Back</button><button id="detail-close" type="button" aria-label="Close details">Close</button></div></header>
+    <header><div><p id="detail-kicker" class="eyebrow">Details</p><h2 id="detail-title">Inspect a record</h2></div><div class="drawer-controls"><button id="detail-back" type="button" hidden>Back</button><button id="detail-close" type="button" aria-label="Close details">Close</button></div></header>
     <div id="detail-body" class="detail-body"></div>
   </dialog>
   <noscript>This read-only casebook requires JavaScript. No inference can be executed from this page.</noscript>

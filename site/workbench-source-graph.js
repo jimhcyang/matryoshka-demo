@@ -1,9 +1,10 @@
 // Graph inspection consumes the verified method; it never creates evidence.
-import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-closure1';
-import {savedSourceScope} from './saved-source-policy.js?v=20261201-closure1';
-import {buildInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-closure1';
-import {loadGraphRouteCatalog,findSourceGraphPath} from './workbench-graph-route-catalog.js?v=20261201-closure1';
-import {graphRouteManifestRef} from './workbench-graph-route-config.js?v=20261201-closure1';
+import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-final1';
+import {savedSourceScope} from './saved-source-policy.js?v=20261201-final1';
+import {buildInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-final1';
+import {loadGraphRouteCatalog,findSourceGraphPath} from './workbench-graph-route-catalog.js?v=20261201-final1';
+import {graphRouteManifestRef,methodRouteManifestRef} from './workbench-graph-route-config.js?v=20261201-final1';
+import {createMethodRouteCatalogResolver} from './workbench-method-route-catalog.js?v=20261201-final1';
 
 export const SOURCE_GRAPH_INDEXES=Object.freeze({
   iran:Object.freeze({url:'./data/source-inspection-v1/iran/manifest.json',content_sha256:'fd35f3aa6131edd0b4027ac4fbe23249ead78b0a6b97c71654ed8b7b681b7260'}),
@@ -15,7 +16,8 @@ const memo=new WeakMap();
 const fields=['corpus','canonical_page_id','document_id','date','page_sha256','start','end','text'];
 const proofKey=proof=>JSON.stringify(fields.map(key=>proof?.[key]));
 const check=(ok,message)=>{if(!ok)throw Error('Source graph path: '+message);};
-let catalogPending=null;
+const catalogForMethod=createMethodRouteCatalogResolver({rootRef:methodRouteManifestRef,defaultRef:graphRouteManifestRef,
+  fetchBytes:graphRouteBytes,loadCatalog:loadGraphRouteCatalog});
 
 export async function graphRouteBytes(reference,{signal}={}){
   check(reference&&/^(?:data\/graph-route-catalog-v1\/(?:manifests|auth)\/[a-f0-9]{64}\.json|data\/graph-route-catalog-v1\/shards\/[a-f0-9]{64}\.json\.gz)$/.test(reference.path),
@@ -39,10 +41,9 @@ export async function graphRouteBytes(reference,{signal}={}){
   });
 }
 
-function sourceRouteCatalog(){
-  if(!catalogPending){catalogPending=loadGraphRouteCatalog({manifestRef:graphRouteManifestRef,fetchBytes:graphRouteBytes});
-    catalogPending.catch(()=>{catalogPending=null;});}
-  return catalogPending;
+function sourceRouteCatalog(handle){
+  liveSourceInspectionBinding(handle);
+  return catalogForMethod(handle.method);
 }
 
 export function verifiedSourceGraphOptions(handle,proof,{config='llm_readings',assertCurrent=()=>{}}={}){
@@ -84,7 +85,7 @@ export function prepareSourceGraphPath(handle,proof,{fetchJSON,signal,config,ass
   const key=JSON.stringify([config||'llm_readings',proofKey(proof)]);
   if(!cache.has(key)){
     const pending=(async()=>{
-      const catalog=await sourceRouteCatalog();options.assertCurrent();
+      const catalog=await sourceRouteCatalog(handle);options.assertCurrent();
       const sourceGraphPath=await findSourceGraphPath(catalog,{handle,proof,config:options.config,assertCurrent:options.assertCurrent});
       return buildInspectionGuide({...options,proofs:[proof],fetchJSON,sourceGraphPath});
     })();

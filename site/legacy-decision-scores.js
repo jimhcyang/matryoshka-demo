@@ -1,7 +1,7 @@
 /* The final arithmetic is saved by the native executor, never invented from rank. */
-import {ADJUNCT_SCORE_VERSION,ADJUNCT_SCORE_VERSIONS,validateAdjunctScore,verifyAdjunctScoreBindings} from './adjunct-score-bindings.js?v=20261201-closure1';
-import {CONTEXT_PRIORITY_VERSION,computeContextPriorityScores,verifyContextPriorityScoreBindings,formatContextPriorityScore} from './context-priority-v8.js?v=20261201-closure1';
-export {CONTEXT_PRIORITY_VERSION,formatContextPriorityScore,bindContextPriorityWire,contextPriorityReadout,renderContextPriorityCards} from './context-priority-v8.js?v=20261201-closure1';
+import {ADJUNCT_SCORE_VERSION,ADJUNCT_SCORE_VERSIONS,validateAdjunctScore,verifyAdjunctScoreBindings} from './adjunct-score-bindings.js?v=20261201-final1';
+import {CONTEXT_PRIORITY_VERSION,computeContextPriorityScores,verifyContextPriorityScoreBindings,formatContextPriorityScore} from './context-priority-v8.js?v=20261201-final1';
+export {CONTEXT_PRIORITY_VERSION,formatContextPriorityScore,bindContextPriorityWire,contextPriorityReadout,renderContextPriorityCards} from './context-priority-v8.js?v=20261201-final1';
 export const SCORE_VERSION = 'terminal-evidence-fit/3';
 export const EVIDENCE_SCORE_VERSION = 'terminal-evidence-fit/4';
 export const POINTS_SCORE_VERSION = 'terminal-evidence-fit/5';

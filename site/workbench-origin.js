@@ -1,5 +1,5 @@
 // Display-only boundaries. Original verified text and code-point offsets stay unchanged.
-import {exactExcerpt} from './workbench-evidence-details.js?v=20261201-closure1';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261201-final1';
 export function physicalOriginPage(segment={}){
   const locator=segment.locator||{};
   const explicit=segment.physical_page??locator.physical_page_1based??locator.physical_pdf_page;

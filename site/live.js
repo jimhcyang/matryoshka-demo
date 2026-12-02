@@ -1,9 +1,9 @@
-import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261201-closure1';
-import {LiveResultHistory} from './live-history.js?v=20261201-closure1';
-import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js?v=20261201-closure1';
-import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js?v=20261201-closure1';
-import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js?v=20261201-closure1';
-import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261201-closure1';
+import {LiveClient, credentialLike, liveRetrievalSummary, sendToWorkbench, verifyEnvelope} from './live-result-adapter.js?v=20261201-final1';
+import {LiveResultHistory} from './live-history.js?v=20261201-final1';
+import {displayedScope, loadCorpusScopes, requestScope, validateCorpusScopes} from './live-scope-controls.js?v=20261201-final1';
+import {computeDecisionScores, formatDecisionScore, EVIDENCE_SCORE_VERSION, POINTS_SCORE_VERSION, SOURCE_POINTS_VERSION} from './decision-scores.js?v=20261201-final1';
+import {renderTerminalScoreCards, terminalDocumentCounts} from './workbench-visuals.js?v=20261201-final1';
+import {liveSourceSummary,normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261201-final1';
 
 const $ = selector => document.querySelector(selector);
 const terminal = new Set(['completed', 'failed', 'cancelled', 'timed_out', 'resource_limited']);
@@ -219,7 +219,7 @@ export async function mountLiveSourcePage(host, page, proof) {
   if ((page.id || page.canonical_page_id) !== proof.canonical_page_id || page.document_id !== proof.document_id || page.date !== proof.date) throw Error('Source identity changed.');
   const text = JSON.stringify(page.text).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   if (await digestBytes(new TextEncoder().encode(text)) !== proof.page_sha256) throw Error('Source page hash changed.');
-  const {exactSourceAnchor, appendCIBPDFPair, cibPDFPair} = await import('./source-inspection.js?v=20261201-closure1');
+  const {exactSourceAnchor, appendCIBPDFPair, cibPDFPair} = await import('./source-inspection.js?v=20261201-final1');
   const anchor = exactSourceAnchor(page.text, proof), chars = Array.from(page.text), pre = node('pre', null, 'full-source-text');
   const mark = node('mark', anchor.text);
   pre.append(document.createTextNode(chars.slice(0, anchor.start).join('')), mark, document.createTextNode(chars.slice(anchor.end).join('')));

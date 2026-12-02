@@ -1,8 +1,8 @@
 // Presentation adapter only. The caller must first verify the source-method handle.
-import {citation,check} from './r-contract.js?v=20261201-closure1';
-import {evidenceLabel,visibleReadingOptions} from './workbench-source-realized-r.js?v=20261201-closure1';
-import {reviewedSourceSummary,reviewedSourceRecord} from './workbench-reviewed-source.js?v=20261201-closure1';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261201-closure1';
+import {citation,check} from './r-contract.js?v=20261201-final1';
+import {evidenceLabel,visibleReadingOptions} from './workbench-source-realized-r.js?v=20261201-final1';
+import {reviewedSourceSummary,reviewedSourceRecord} from './workbench-reviewed-source.js?v=20261201-final1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261201-final1';
 
 const list=value=>Array.isArray(value)?value:[];
 const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'
