@@ -4,9 +4,9 @@ export const HOME_CURATION=freeze({
   "version": "home-presentation-curation/2",
   "scope": "POSTRUN_OUTCOME_AWARE_NAVIGATION_NOT_INFERENCE_OR_BENCHMARK",
   "publication_ref": {
-    "path": "data/fresh-saved-v1/publications/782623bc269aef22103b806cb71d8a42964fc87a21596ec692341572a7af170b.json",
-    "sha256": "782623bc269aef22103b806cb71d8a42964fc87a21596ec692341572a7af170b",
-    "bytes": 90538
+    "path": "data/fresh-saved-v1/publications/0c10f23b68b298ae0bc91a4a8dd83b2b8334904762a47c52067c4b01924778f2.json",
+    "sha256": "0c10f23b68b298ae0bc91a4a8dd83b2b8334904762a47c52067c4b01924778f2",
+    "bytes": 97415
   },
   "predecessor_publication_ref": {
     "bytes": 82998,
@@ -30,8 +30,8 @@ export const HOME_CURATION=freeze({
     "cloze_b493cc7523c11db5db56ee22",
     "cloze_b4c589c413bc9675a9f96a5e",
     "cloze_d056bfae5c175be301e57f4f",
-    "cloze_b21532a82eb03af320f59ba9",
-    "cloze_0e97372108294b2f82ca7549"
+    "postresume_cib_r_49129ceb2c8cdb401f743fab",
+    "postresume_cib_r_067a8ffe471eef6023e3b533"
   ],
   "reserve_case_ids": [
     "cloze_225a750400eb38718fa5bb9b",
@@ -239,32 +239,32 @@ export const HOME_CURATION=freeze({
       "reason": "Postrun source-qualified presentation selection; no hidden-answer grade or benchmark claim."
     },
     {
-      "case_id": "cloze_b21532a82eb03af320f59ba9",
-      "original_case_id": "cloze_b21532a82eb03af320f59ba9",
-      "run_id": "live_f893b8c146434673b3f044f9ac8f858d",
-      "source_method_sha256": "70ecfde006edc6e6231a02d3d7885b7cc29f5eeebb7c455b42877b69582a323a",
-      "query_sha256": "b1612cba09955bec942fe3f7727d757e474953e68e6c61d61a38c9187e581e27",
+      "case_id": "postresume_cib_r_49129ceb2c8cdb401f743fab",
+      "original_case_id": "postresume_cib_r_49129ceb2c8cdb401f743fab",
+      "run_id": "live_e29e7c0d6a5d4e6096d9e151aae2a603",
+      "source_method_sha256": "15726ab13bb0e4d466311fbf540ba5222b26107a460001538c7db284bc59d83e",
+      "query_sha256": "ddc0bef9a38e8acd6719e9ae62bacca453c4d3ab79555452ecac97000e8ac5b5",
       "wire_ref": {
-        "bytes": 578290,
-        "path": "data/fresh-saved-v1/wire/fa0a489bcf389d84ca3508605d66f8dff2e38d2a34593aea8e212309cd9dc5d4.json",
-        "sha256": "fa0a489bcf389d84ca3508605d66f8dff2e38d2a34593aea8e212309cd9dc5d4"
+        "bytes": 540718,
+        "path": "data/fresh-saved-v1/wire/471ff9555b31bda271402ff947856d980de3febf15710557e0c804c23b7b525c.json",
+        "sha256": "471ff9555b31bda271402ff947856d980de3febf15710557e0c804c23b7b525c"
       },
       "decision": "SELECTED",
-      "reason": "Postrun source-qualified presentation selection; no hidden-answer grade or benchmark claim."
+      "reason": "Short source-derived input, separately executed and source-qualified; original result retained as an episode alias. No complete hidden-answer recovery is implied."
     },
     {
-      "case_id": "cloze_0e97372108294b2f82ca7549",
-      "original_case_id": "cloze_0e97372108294b2f82ca7549",
-      "run_id": "live_f0472e489a9940bdb9d11a1ac7553460",
-      "source_method_sha256": "8fa4e83aa1abc85073ee710cc4992ed7524a26de955c25d624b22923e564a037",
-      "query_sha256": "b2207a7e899d1e34c49917adc2ba2d1e766f119571b477074561ce7fcf22e74f",
+      "case_id": "postresume_cib_r_067a8ffe471eef6023e3b533",
+      "original_case_id": "postresume_cib_r_067a8ffe471eef6023e3b533",
+      "run_id": "live_ab1c69c0ccb749fd8017ed5b35478b2b",
+      "source_method_sha256": "e48063a9af6d6e6962f3d09f6749fefaf87862d6f67a8ea06d4aa2ca981a5b86",
+      "query_sha256": "07e26e0d2c17bca2a4531db6b7b5a9c45df796c70777c597cc2caf833bc95749",
       "wire_ref": {
-        "bytes": 556706,
-        "path": "data/fresh-saved-v1/wire/6ae6f8f11fea9223459bf54125517c261c32440d20fea60bd32f9bce3182cce1.json",
-        "sha256": "6ae6f8f11fea9223459bf54125517c261c32440d20fea60bd32f9bce3182cce1"
+        "bytes": 554290,
+        "path": "data/fresh-saved-v1/wire/1b137743bd257f5688e04b9c6e32c057d0a3f28c48e8dba85f879ed0a3344d01.json",
+        "sha256": "1b137743bd257f5688e04b9c6e32c057d0a3f28c48e8dba85f879ed0a3344d01"
       },
       "decision": "SELECTED",
-      "reason": "Postrun source-qualified presentation selection; no hidden-answer grade or benchmark claim."
+      "reason": "Short source-derived input, separately executed and source-qualified; original result retained as an episode alias. No complete hidden-answer recovery is implied."
     }
   ]
 });

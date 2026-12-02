@@ -1,5 +1,5 @@
 // The V6.5 reporting supplement never substitutes for the frozen native record.
-import {savedSourcePolicy,sourceScopeAllows,sourceScopesEqual} from './saved-source-policy.js?v=20261201-final1';
+import {savedSourcePolicy,sourceScopeAllows,sourceScopesEqual} from './saved-source-policy.js?v=20261202-local1';
 export const labels={evidence_backed_suggestion:"Evidence-backed suggestion",partial_grounding:"Partial grounding",
   exploratory_contextual:"Exploratory / contextual",incompatible_not_viable:"Incompatible / not viable"};
 const mosaicTask=task=>task==='mosaic'||task==='reconstruction';

@@ -1,6 +1,6 @@
 // Presentation only. Eligible DOM and history inspection authority stay with their producers.
-import {deriveRecordedCandidateReviews,verifyRecordedCandidateReviewProof} from './workbench-candidate-reviews.js?v=20261201-final1';
-import {exactExcerpt} from './workbench-evidence-details.js?v=20261201-final1';
+import {deriveRecordedCandidateReviews,verifyRecordedCandidateReviewProof} from './workbench-candidate-reviews.js?v=20261202-local1';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261202-local1';
 
 const mounts=new WeakMap();
 const node=(tag,text,className)=>{
@@ -110,7 +110,7 @@ export async function mountCandidateReviewView(host,{handle,selectedReadingId,el
     host.classList.add('candidate-review');host.dataset.testid='recorded-candidate-reviews';
     host.dataset.readingId=review.readingId;host.dataset.eligibleRankingChanged='false';
     host.setAttribute('aria-label','Redaction candidates');host.replaceChildren(...children);
-    const style=new URL('./workbench-candidate-review-view.css?v=20261201-final1',import.meta.url);style.search=new URL(import.meta.url).search;
+    const style=new URL('./workbench-candidate-review-view.css?v=20261202-local1',import.meta.url);style.search=new URL(import.meta.url).search;
     if(![...document.querySelectorAll('link[rel=stylesheet]')].some(link=>link.href===style.href)){
       const link=node('link');link.rel='stylesheet';link.href=style.href;document.head.append(link);
     }

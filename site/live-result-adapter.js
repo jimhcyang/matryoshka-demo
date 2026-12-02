@@ -1,5 +1,5 @@
 /* Live never installs an /api/ replay hook and never persists a capability. */
-import {verifyLiveSourcePolicy} from './source-policy-contract.js?v=20261201-final1';
+import {verifyLiveSourcePolicy} from './source-policy-contract.js?v=20261202-local1';
 const RUN = /^live_[a-f0-9]{32}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const ordered = v => Array.isArray(v) ? v.map(ordered) : v && typeof v === 'object' ?
@@ -7,7 +7,7 @@ const ordered = v => Array.isArray(v) ? v.map(ordered) : v && typeof v === 'obje
 const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 const fail = message => { throw new Error(message); };
 export const credentialLike = value => typeof value === 'string' && /\bsk-[A-Za-z0-9_-]+|\bOPENAI_API_KEY\s*=|\bBearer\s+\S+|\bAuthorization\s*:/i.test(value);
-const loginFetch = !globalThis.PublicReplay && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
+const liveFetch = !globalThis.PublicReplay && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
 function requestError(code, status, retryAfter = 0) {
   const safe = /^[A-Z0-9_]{1,80}$/.test(code || '') ? code : 'REQUEST_REJECTED';
   const error = new Error(safe === 'LOGIN_FAILED' ? 'Password not accepted.' :
@@ -39,7 +39,7 @@ export class LiveClient {
   }
   disconnect() { this.#capability = ''; this.#expires = 0; }
   async login(password) {
-    if (!loginFetch) fail('Open the Live page to log in; saved replay cannot transport a password.');
+    if (!liveFetch) fail('Open the Live page to log in; saved replay cannot transport a password.');
     if (typeof password !== 'string' || !password || new TextEncoder().encode(password).length > 256) fail('Enter a private access password of at most 256 UTF-8 bytes.');
     if (credentialLike(password)) fail('Enter an access password, not a model API key or bearer token.');
     this.disconnect();
@@ -47,7 +47,7 @@ export class LiveClient {
     try {
       // Unlike XHR, native fetch can prohibit redirects BEFORE a password body
       // is forwarded. Live does not load the saved replay shim.
-      const response = await loginFetch(new URL('session/login', this.#backend), {method: 'POST', mode: 'cors',
+      const response = await liveFetch(new URL('session/login', this.#backend), {method: 'POST', mode: 'cors',
         credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal,
         headers: {'Content-Type': 'application/json', 'X-Live-Request': '1'}, body: JSON.stringify({password})});
       const reader = response.body.getReader(), chunks = [];
@@ -80,45 +80,66 @@ export class LiveClient {
       throw error;
     } finally { clearTimeout(timer); }
   }
-  request(path, {method = 'GET', body, signal} = {}) {
+  async request(path, {method = 'GET', body, signal} = {}) {
     if (this.#expires && Date.now() >= this.#expires) this.disconnect();
-    if (!this.#capability) return Promise.reject(new Error('The Live session is disconnected.'));
+    if (!this.#capability) throw new Error('The Live session is disconnected.');
     if (!/^(health|session(?:\/logout)?|jobs(?:\/[a-f0-9]{32}(?:\/(result|cancel|retry))?)?)$/.test(path)) {
-      return Promise.reject(new Error('Invalid Live endpoint.'));
+      throw new Error('Invalid Live endpoint.');
     }
     const url = new URL(path, this.#backend);
-    // public-runtime.js replaces ALL fetch calls, including /live-api/. XHR
-    // is deliberately scoped here, not a global transport/replay replacement.
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open(method, url.href);
-      xhr.timeout = 15000;
-      xhr.withCredentials = false;
-      xhr.setRequestHeader('Authorization', `Bearer ${this.#capability}`);
-      xhr.setRequestHeader('X-Live-Request', '1');
-      if (body !== undefined) xhr.setRequestHeader('Content-Type', 'application/json');
-      const abort = () => xhr.abort();
-      const cleanup = () => signal?.removeEventListener('abort', abort);
-      xhr.onload = () => {
-        cleanup();
-        try {
-          if (xhr.responseText.length > 24 * 1024 * 1024 ||
-              new TextEncoder().encode(xhr.responseText).length > 24 * 1024 * 1024) fail('Live result exceeded its size limit.');
-          const value = JSON.parse(xhr.responseText);
-          if (xhr.status < 200 || xhr.status >= 300) {
-            if (xhr.status === 401) this.disconnect();
-            throw requestError(value.error, xhr.status, xhr.getResponseHeader('Retry-After'));
+    // XHR includes same-origin ambient cookies even with withCredentials=false.
+    // Reuse the pre-replay capture; never route a bearer through a saved shim.
+    if (!liveFetch) fail('Open the Live page to send requests; saved replay cannot transport a capability.');
+    if (signal?.aborted) throw new DOMException('Live request cancelled', 'AbortError');
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const headers = {Authorization: `Bearer ${this.#capability}`, 'X-Live-Request': '1'};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, {once: true});
+    try {
+      if (signal?.aborted) throw new DOMException('Live request cancelled', 'AbortError');
+      const response = await liveFetch(url, {method, mode: 'cors', credentials: 'omit', redirect: 'error',
+        referrerPolicy: 'no-referrer', signal: controller.signal, headers, body: payload});
+      const reader = response.body?.getReader(), chunks = [];
+      let length = 0;
+      if (reader) try {
+        for (;;) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          length += value.length;
+          if (length > 24 * 1024 * 1024) {
+            controller.abort();
+            await reader.cancel().catch(() => {});
+            fail('Live result exceeded its size limit.');
           }
-          resolve(value);
-        } catch (error) { reject(error instanceof SyntaxError ? new Error('The backend did not return Live JSON.') : error); }
-      };
-      xhr.onerror = xhr.ontimeout = () => { cleanup(); reject(new Error('Live backend unreachable. Check its exact CORS origin, CSP and browser private-network policy.')); };
-      xhr.onprogress = event => { if(event.loaded > 24 * 1024 * 1024) xhr.abort(); };
-      xhr.onabort = () => { cleanup(); reject(new DOMException('Live request cancelled', 'AbortError')); };
-      signal?.addEventListener('abort', abort, {once: true});
-      if (signal?.aborted) { cleanup(); reject(new DOMException('Live request cancelled', 'AbortError')); return; }
-      xhr.send(body === undefined ? null : JSON.stringify(body));
-    });
+          chunks.push(value);
+        }
+      } finally { reader.releaseLock(); }
+      const raw = new Uint8Array(length);
+      let at = 0; for (const chunk of chunks) { raw.set(chunk, at); at += chunk.length; }
+      const text = new TextDecoder().decode(raw);
+      if (text.length > 24 * 1024 * 1024 || new TextEncoder().encode(text).length > 24 * 1024 * 1024)
+        fail('Live result exceeded its size limit.');
+      let value;
+      try { value = JSON.parse(text); } catch { fail('The backend did not return Live JSON.'); }
+      if (!response.ok) {
+        if (response.status === 401) this.disconnect();
+        throw requestError(value.error, response.status, response.headers.get('Retry-After'));
+      }
+      return value;
+    } catch (error) {
+      if (error.name === 'AbortError' && (!timedOut || signal?.aborted))
+        throw new DOMException('Live request cancelled', 'AbortError');
+      if (error instanceof TypeError || error.name === 'AbortError')
+        fail('Live backend unreachable. Check its exact CORS origin, CSP and browser private-network policy.');
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
   }
   health() { return this.request('health'); }
   async logout() {
@@ -323,7 +344,7 @@ export async function verifyEnvelope(value, expectedRun) {
     fail('The Live result is missing its exact task, source scope or decision artifacts.');
   }
   if(value.execution_kind==='live'&&native.version==='private-live-source-intake/1'){
-    const {verifyLiveSourceMethod}=await import('./workbench-live-source.js?v=20261201-final1');
+    const {verifyLiveSourceMethod}=await import('./workbench-live-source.js?v=20261202-local1');
     await verifyLiveSourceMethod(value);return value;
   }
   const admission = verifyLiveSourcePolicy(scope, native, q, value.execution_kind === 'fixture');
@@ -710,7 +731,7 @@ function liveRetrievedSources(envelope) {
 export async function toWorkbenchPacket(envelope, expectedRun) {
   await verifyEnvelope(envelope, expectedRun);
   const condition = envelope.condition;
-  const sourceModule=condition.source_method?await import('./workbench-live-source.js?v=20261201-final1'):null;
+  const sourceModule=condition.source_method?await import('./workbench-live-source.js?v=20261202-local1'):null;
   const verifiedSource=sourceModule?await sourceModule.verifyLiveSourceMethod(envelope):null;
   const row = {case: condition.case, configurations: {llm_readings: condition},
     resource_binding: verifiedSource?sourceModule.liveSourceInspectionBinding(verifiedSource):condition.resource_binding || null,

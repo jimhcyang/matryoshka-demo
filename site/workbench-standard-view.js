@@ -1,7 +1,7 @@
 // Presentation only: source authority, selection and scores belong to the caller.
-import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261201-final1';
-import {presentationText,presentationNames} from './workbench-text.js?v=20261201-final1';
-import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261201-final1';
+import {evidenceRoles, renderEvidenceDetails, renderExactQuotation, rankingPointsPresentation, recordedSourceIndexPresentation} from './workbench-evidence-details.js?v=20261202-local1';
+import {presentationText,presentationNames} from './workbench-text.js?v=20261202-local1';
+import {compactSourceGroups} from './workbench-evidence-layout.js?v=20261202-local1';
 export const STANDARD_WORKBENCH_VERSION = 'standard-workbench-view/1';
 let instance = 0;
 

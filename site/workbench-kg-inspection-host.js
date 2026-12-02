@@ -1,5 +1,5 @@
-import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-final1';
-import {renderPresentationText} from './workbench-text.js?v=20261201-final1';
+import {buildInspectionGuide,openInspectionGuide,assertInspectionGuide} from './workbench-evidence-navigation.js?v=20261202-local1';
+import {renderPresentationText} from './workbench-text.js?v=20261202-local1';
 
 const abort = signal => { if(signal?.aborted)throw new DOMException('Inspection cancelled','AbortError'); };
 const hash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -91,7 +91,7 @@ export async function mountEvidenceInspection(options){
   const ensure=()=>{abort(lifetime.signal);abort(signal);assertCurrent();};ensure();
   const doc=host.ownerDocument;
   if(!doc.querySelector('link[data-kg-navigation-styles]')){
-    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261201-final1',import.meta.url).href;
+    const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('./workbench-kg-navigation.css?v=20261202-local1',import.meta.url).href;
     css.dataset.kgNavigationStyles='';doc.head.append(css);
   }
   const layout=doc.createElement('div'),canvas=doc.createElement('div'),aside=doc.createElement('aside');

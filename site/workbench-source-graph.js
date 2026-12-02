@@ -1,10 +1,11 @@
 // Graph inspection consumes the verified method; it never creates evidence.
-import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-final1';
-import {savedSourceScope} from './saved-source-policy.js?v=20261201-final1';
-import {buildInspectionGuide} from './workbench-evidence-navigation.js?v=20261201-final1';
-import {loadGraphRouteCatalog,findSourceGraphPath} from './workbench-graph-route-catalog.js?v=20261201-final1';
-import {graphRouteManifestRef,methodRouteManifestRef} from './workbench-graph-route-config.js?v=20261201-final1';
-import {createMethodRouteCatalogResolver} from './workbench-method-route-catalog.js?v=20261201-final1';
+import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261202-local1';
+import {savedSourceScope} from './saved-source-policy.js?v=20261202-local1';
+import {buildInspectionGuide} from './workbench-evidence-navigation.js?v=20261202-local1';
+import {loadGraphRouteCatalog,findSourceGraphPath} from './workbench-graph-route-catalog.js?v=20261202-local1';
+import {graphRouteManifestRef,methodRouteManifestRef} from './workbench-graph-route-config.js?v=20261202-local1';
+import {createMethodRouteCatalogResolver} from './workbench-method-route-catalog.js?v=20261202-local1';
+import {createInspectionJSONCache} from './workbench-inspection-cache.js?v=20261202-local1';
 
 export const SOURCE_GRAPH_INDEXES=Object.freeze({
   iran:Object.freeze({url:'./data/source-inspection-v1/iran/manifest.json',content_sha256:'fd35f3aa6131edd0b4027ac4fbe23249ead78b0a6b97c71654ed8b7b681b7260'}),
@@ -13,6 +14,13 @@ export const SOURCE_GRAPH_INDEXES=Object.freeze({
 });
 
 const memo=new WeakMap();
+const transports=new WeakMap();
+function sharedInspectionJSON(handle,fetchJSON){
+  let byTransport=transports.get(handle);
+  if(!byTransport){byTransport=new WeakMap();transports.set(handle,byTransport);}
+  if(!byTransport.has(fetchJSON))byTransport.set(fetchJSON,createInspectionJSONCache(fetchJSON));
+  return byTransport.get(fetchJSON);
+}
 const fields=['corpus','canonical_page_id','document_id','date','page_sha256','start','end','text'];
 const proofKey=proof=>JSON.stringify(fields.map(key=>proof?.[key]));
 const check=(ok,message)=>{if(!ok)throw Error('Source graph path: '+message);};
@@ -81,13 +89,14 @@ export function prepareSourceGraphPath(handle,proof,{fetchJSON,signal,config,ass
   // Caller cancellation must not revoke a route shared by another reading.
   const options=verifiedSourceGraphOptions(handle,proof,{config});
   check(typeof fetchJSON==='function','verified graph transport is required');
+  const verifiedJSON=sharedInspectionJSON(handle,fetchJSON);
   let cache=memo.get(handle);if(!cache){cache=new Map();memo.set(handle,cache);}
   const key=JSON.stringify([config||'llm_readings',proofKey(proof)]);
   if(!cache.has(key)){
     const pending=(async()=>{
       const catalog=await sourceRouteCatalog(handle);options.assertCurrent();
       const sourceGraphPath=await findSourceGraphPath(catalog,{handle,proof,config:options.config,assertCurrent:options.assertCurrent});
-      return buildInspectionGuide({...options,proofs:[proof],fetchJSON,sourceGraphPath});
+      return buildInspectionGuide({...options,proofs:[proof],fetchJSON:verifiedJSON,sourceGraphPath});
     })();
     cache.set(key,pending);
     pending.catch(()=>{if(cache.get(key)===pending)cache.delete(key);});

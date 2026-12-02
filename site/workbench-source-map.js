@@ -1,6 +1,6 @@
 // A presentation of recorded source accounts, never a new retrieval certificate.
-import {mountEvidenceMap} from './evidence-map.js?v=20261201-final1';
-import {sourceAccountOutcomes,sourceAccountContribution} from './workbench-source-outcomes.js?v=20261201-final1';
+import {mountEvidenceMap} from './evidence-map.js?v=20261202-local1';
+import {sourceAccountOutcomes,sourceAccountContribution} from './workbench-source-outcomes.js?v=20261202-local1';
 
 export function mountSourceAccountMap(host,{data,onSource,onKG,onDetails,formatText,assertCurrent}){
   assertCurrent();const map=data.map;

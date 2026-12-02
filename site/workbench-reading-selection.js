@@ -1,5 +1,5 @@
 // An intended missing argument should not lose to an ancillary source fact.
-import {initialReading} from './workbench-standard-view.js?v=20261201-final1';
+import {initialReading} from './workbench-standard-view.js?v=20261202-local1';
 
 export function recordedInitialReading(readings, {selectedReadingId, producerSelectedReadingId} = {}) {
   const rows = Array.isArray(readings) ? readings : [];

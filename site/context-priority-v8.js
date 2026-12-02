@@ -1,5 +1,5 @@
 // Source-owned context priority only. No probability, new evidence or rank spacing.
-import {bindContextPriorityWire,v8WireHash,assertContextPriorityWire,contextPriorityWireMetadata} from './v8-json-wire.js?v=20261201-final1';
+import {bindContextPriorityWire,v8WireHash,assertContextPriorityWire,contextPriorityWireMetadata} from './v8-json-wire.js?v=20261202-local1';
 export {bindContextPriorityWire};
 export const CONTEXT_PRIORITY_VERSION='terminal-evidence-fit/8';
 const PRODUCER='phase-source-page-context-rank/8';

@@ -4,6 +4,7 @@ import hashlib
 import json
 import mimetypes
 from pathlib import Path
+import re
 import sys
 import unittest
 from unittest.mock import MagicMock, Mock
@@ -71,7 +72,7 @@ def fixture(*, task='mosaic', long=False, mode='contained'):
 
 HTML = '''<!doctype html><meta charset="utf-8"><main id="root"></main>
 <script type="module">
-import {renderStandardWorkbench} from '/site/workbench-standard-view.js?v=20261201-final1';
+import {renderStandardWorkbench} from '/site/workbench-standard-view.js?v=20261202-local1';
 import {presentationText,presentationNames} from '/site/workbench-text.js';
 import {readerText} from '/site/reader-casing.js';
 window.renderFixture=async input=>{
@@ -327,7 +328,10 @@ class CurrentStandardSourceTests(unittest.TestCase):
             self.assertIn(guard, VERIFY)
         self.assertIn("blockquote')?.textContent===e.citation.text", LEGACY_VERIFY)
         # Only local asset URL versions changed in the retained verifier.
-        legacy = LEGACY_VERIFY.replace('20261201-final1', '20261129-consistency3')
+        epochs = set(re.findall(r'\?v=([0-9]{8}-[a-z0-9._-]+)', LEGACY_VERIFY))
+        self.assertEqual(len(epochs), 1)
+        epoch = next(iter(epochs))
+        legacy = LEGACY_VERIFY.replace('?v=' + epoch, '?v=20261129-consistency3')
         self.assertEqual(hashlib.sha256(legacy.encode()).hexdigest(),
             'd74c3acf650ccbd7e862abec6919e0039796ec3419e74d0a1ca5c422dd3e30c7')
 

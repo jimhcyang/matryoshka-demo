@@ -2,6 +2,25 @@
 const rows=value=>Array.isArray(value)?value:[];
 const descriptionKey=value=>String(value??'').trim().replace(/\s+/g,' ');
 
+export const FOCAL_MARKER_LABEL='[REDACTION]';
+export const MASKED_MARKER_LABEL='[MASKED]';
+
+// Return only a literal display prefix; never rewrite the executed input.
+export function inputBoilerplatePrefix(value,{countryHeaders=[],focalMarker=''}={}){
+  const raw=String(value??'');
+  let prefix=raw.match(/^\s*(?:Comment(?:\s+on)?\s*:\s*|LATE ITEM\s*\r?\n\s*)/i)?.[0]||'';
+  if(!prefix){
+    const label=raw.match(/^\s*\*?([\p{L}][\p{L} .'/\u2013\u2014-]{0,90})\s*:\s*/u);
+    if(label){
+      const countries=new Set([...countryHeaders].map(name=>name.trim().replace(/\s+/g,' ').toLowerCase()));
+      const name=label[1].trim().replace(/\s+/g,' ').toLowerCase();
+      const pair=name.split(/\s*[-/\u2013\u2014]\s*/u);
+      if(countries.has(name)||pair.length===2&&pair.every(part=>countries.has(part)))prefix=label[0];
+    }
+  }
+  return focalMarker&&prefix.includes(focalMarker)?'':prefix;
+}
+
 export function displayReadings(values,describe,{preferredId=''}={}){
   const groups=new Map();
   for(const row of rows(values)){

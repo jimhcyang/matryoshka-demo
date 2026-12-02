@@ -1,6 +1,6 @@
 /* Finite, byte-pinned postselection source routes. No inference or ambient fetch. */
-import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261201-final1';
-import {savedSourcePolicy,savedSourceScope,sourcePagePolicyAllows} from './saved-source-policy.js?v=20261201-final1';
+import {normalizeLiveSourceMethod,liveSourceInspectionBinding} from './workbench-live-source.js?v=20261202-local1';
+import {savedSourcePolicy,savedSourceScope,sourcePagePolicyAllows} from './saved-source-policy.js?v=20261202-local1';
 
 export const GRAPH_ROUTE_CATALOG_VERSION='source-relation-catalog/1';
 const catalogs=new WeakMap(),paths=new WeakMap(),SHA=/^[a-f0-9]{64}$/;

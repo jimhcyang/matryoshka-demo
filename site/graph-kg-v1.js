@@ -27,7 +27,7 @@
       return [['community',node.community_id,2.5],['theme',node.theme_id,1.5],['domain',node.domain_id,1],['type',node.type||node.node_type,.75]]
         .filter(([,value])=>value).map(([kind,value,w])=>[kind+':'+value,w]);
     };
-    const selected=[],chosen=new Set(),reached=new Set(),facetCounts=new Map(),pages=new Set(),trace=[];
+    const selected=[],chosen=new Set(),reached=new Set(),pages=new Set(),trace=[];
     const anchors=new Set();
     for(const id of pinned){
       if(!catalog.has(id)||!contextNode(catalog.get(id)))continue;
@@ -35,35 +35,67 @@
     }
     const cap=Math.max(0,Math.min(ids.length,Math.floor(limit))),contextQuota=Math.max(1,Math.floor(cap/8));
     let contextCount=0;
-    const evaluate=id=>{
-      const node=catalog.get(id),context=contextNode(node),eligible=!node.eligibility_ineligible;
-      const reach=context||!eligible?[]:[id,...adj.get(id).keys()];
-      const newlyReached=reach.filter(other=>!reached.has(other));
-      const diversity=facets(id).reduce((sum,[key,w])=>sum+w/(1+(facetCounts.get(key)||0)),0);
-      const expansion=context?0:[...adj.get(id)].reduce((sum,[other,w])=>sum+(chosen.has(other)?w:0),0)*2;
-      const page=node.canonical_page_id||node.document_id||id;
-      const navigation=context?(.05+(pages.has(page)?0:.25)):anchors.has(id)&&!chosen.has(id)?1:0;
-      return {id,context,page,newlyReached,reach: newlyReached.length,diversity,expansion,navigation,
-        gain:round(newlyReached.length+diversity+expansion+navigation),degree:adj.get(id).size};
-    };
-    const commit=(candidate,reason,ties=[])=>{
-      const {id}=candidate;selected.push(catalog.get(id));chosen.add(id);
-      candidate.newlyReached.forEach(other=>reached.add(other));
-      facets(id).forEach(([key])=>facetCounts.set(key,1+(facetCounts.get(key)||0)));
-      if(candidate.context){contextCount++;pages.add(candidate.page);}
-      trace.push({step:trace.length+1,id,reason,gain:candidate.gain,components:{semanticReach:candidate.reach,facetDiversity:round(candidate.diversity),semanticExpansion:round(candidate.expansion),navigationOnly:round(candidate.navigation)},
-        newSemanticIds:candidate.newlyReached.sort(compare),semanticDegree:candidate.degree,tieCount:ties.length,tiedIds:ties.slice(0,16),tiesTruncated:ties.length>16,tieRule:'equal rounded gain -> semantic degree descending -> exact ID ascending'});
-    };
-    for(const id of [...new Set(pinned)])if(selected.length<cap&&catalog.has(id))commit(evaluate(id),'pinned focus');
-    while(selected.length<cap){
-      let best=null,ties=[];
-      for(const id of ids){
-        if(chosen.has(id)||contextNode(catalog.get(id))&&contextCount>=contextQuota)continue;
-        const candidate=evaluate(id);
-        if(!best||candidate.gain>best.gain){best=candidate;ties=[id];}
-        else if(candidate.gain===best.gain){ties.push(id);if(candidate.degree>best.degree||candidate.degree===best.degree&&compare(id,best.id)<0)best=candidate;}
+    const index=new Map(ids.map((id,i)=>[id,i]));
+    const contexts=ids.map(id=>contextNode(catalog.get(id)));
+    const facetIndex=new Map();
+    const nodeFacets=ids.map(id=>facets(id).map(([key,w])=>{
+      if(!facetIndex.has(key))facetIndex.set(key,facetIndex.size);
+      return [facetIndex.get(key),w];
+    }));
+    const facetCounts=new Uint32Array(facetIndex.size);
+    const nodePages=ids.map(id=>{
+      const node=catalog.get(id);return node.canonical_page_id||node.document_id||id;
+    });
+    // Map iteration order is the original reduction order, including unchosen +0 terms.
+    const neighbors=ids.map(id=>Uint32Array.from(adj.get(id).keys(),other=>index.get(other)));
+    const weights=ids.map(id=>Float64Array.from(adj.get(id).values()));
+    const closed=ids.map((id,i)=>contexts[i]||catalog.get(id).eligibility_ineligible?[]:[i,...neighbors[i]]);
+    const reachedBy=ids.map(()=>[]),unreached=new Uint32Array(ids.length);
+    for(let i=0;i<ids.length;i++){
+      unreached[i]=closed[i].length;
+      for(const other of closed[i])reachedBy[other].push(i);
+    }
+    const chosenFlags=new Uint8Array(ids.length),reachedFlags=new Uint8Array(ids.length);
+    const evaluate=(i,details=false)=>{
+      let diversity=0,expansion=0;
+      for(const [key,w] of nodeFacets[i])diversity=diversity+w/(1+facetCounts[key]);
+      if(!contexts[i]){
+        for(let j=0;j<neighbors[i].length;j++)expansion=expansion+(chosenFlags[neighbors[i][j]]?weights[i][j]:0);
+        expansion=expansion*2;
       }
-      if(!best)break;
+      const navigation=contexts[i]?(.05+(pages.has(nodePages[i])?0:.25)):anchors.has(ids[i])&&!chosenFlags[i]?1:0;
+      const gain=round(unreached[i]+diversity+expansion+navigation);
+      return details?{gain,diversity,expansion,navigation}:gain;
+    };
+    const commit=(i,reason,ties=[])=>{
+      const id=ids[i],candidate=evaluate(i,true),newlyReached=closed[i].filter(other=>!reachedFlags[other]);
+      selected.push(catalog.get(id));chosen.add(id);chosenFlags[i]=1;
+      for(const other of newlyReached){
+        if(reachedFlags[other])continue;
+        reachedFlags[other]=1;reached.add(ids[other]);
+        // Only exact integer reach counts are updated. No floating-point score deltas.
+        for(const dependent of reachedBy[other])unreached[dependent]--;
+      }
+      for(const [key] of nodeFacets[i])facetCounts[key]++;
+      if(contexts[i]){contextCount++;pages.add(nodePages[i]);}
+      trace.push({step:trace.length+1,id,reason,gain:candidate.gain,
+        components:{semanticReach:newlyReached.length,facetDiversity:round(candidate.diversity),semanticExpansion:round(candidate.expansion),navigationOnly:round(candidate.navigation)},
+        newSemanticIds:newlyReached.map(other=>ids[other]).sort(compare),semanticDegree:neighbors[i].length,tieCount:ties.length,
+        tiedIds:ties.slice(0,16),tiesTruncated:ties.length>16,tieRule:'equal rounded gain -> semantic degree descending -> exact ID ascending'});
+    };
+    for(const id of [...new Set(pinned)])if(selected.length<cap&&catalog.has(id))commit(index.get(id),'pinned focus');
+    while(selected.length<cap){
+      let best=-1,bestGain,ties=[];
+      for(let i=0;i<ids.length;i++){
+        if(chosenFlags[i]||contexts[i]&&contextCount>=contextQuota)continue;
+        const gain=evaluate(i);
+        if(best===-1||gain>bestGain){best=i;bestGain=gain;ties=[ids[i]];}
+        else if(gain===bestGain){
+          ties.push(ids[i]);
+          if(neighbors[i].length>neighbors[best].length||neighbors[i].length===neighbors[best].length&&compare(ids[i],ids[best])<0)best=i;
+        }
+      }
+      if(best===-1)break;
       commit(best,'greedy marginal gain',ties);
     }
     return {nodes:selected,audit:{version:'kg-marginal-coverage/1',cap,selectedIds:selected.map(node=>node.id||node.node_id),

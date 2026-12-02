@@ -77,9 +77,9 @@ class StudyEntryTests(unittest.TestCase):
 
     def test_cachebusted_local_script_tag_forms_keep_exact_case_binding(self):
         tags = [
-            '<script type="module" src="workbench-study-entry.js?v=20261201-final1"></script>',
-            "<script src='workbench-study-entry.js?v=20261201-final1' type='module'></script>",
-            '<SCRIPT\n SRC="workbench-study-entry.js?v=20261201-final1" TYPE="module"></SCRIPT>',
+            '<script type="module" src="workbench-study-entry.js?v=20261202-local1"></script>',
+            "<script src='workbench-study-entry.js?v=20261202-local1' type='module'></script>",
+            '<SCRIPT\n SRC="workbench-study-entry.js?v=20261202-local1" TYPE="module"></SCRIPT>',
         ]
         for tag in tags:
             with self.subTest(tag=tag), tempfile.TemporaryDirectory() as folder:
@@ -113,7 +113,7 @@ class StudyEntryTests(unittest.TestCase):
 
     def test_script_comments_text_and_duplicates_do_not_bypass_entry_detection(self):
         tags = [
-            '<!-- <script src="workbench-study-entry.js?v=20261201-final1"></script> -->',
+            '<!-- <script src="workbench-study-entry.js?v=20261202-local1"></script> -->',
             '<div>src="workbench-study-entry.js"</div>',
             '<script src="workbench-study-entry.js"></script><script src="workbench-study-entry.js?v=two"></script>',
             '<script src="foreign.js" src="workbench-study-entry.js"></script>',
@@ -133,7 +133,7 @@ class StudyEntryTests(unittest.TestCase):
                 root = Path(folder).resolve()
                 self.fixture(root, self.row())
                 page = root / 'swedish-study.html'
-                page.write_text(page.read_text().replace('workbench-study-entry.js', 'workbench-study-entry.js?v=20261201-final1'))
+                page.write_text(page.read_text().replace('workbench-study-entry.js', 'workbench-study-entry.js?v=20261202-local1'))
                 with (root / name).open('ab') as stream:
                     stream.write(b' ')
                 with self.assertRaises(AssertionError):

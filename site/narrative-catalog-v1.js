@@ -1,7 +1,7 @@
-import {validateManifest} from './narrative-trace-v1.js?v=20261201-final1';
-import {CONFIGS,savedCondition,ADDITIONAL_COLLECTION,questionCollection} from './narrative-collections-v1.js?v=20261201-final1';
-import {sidebarDecisionSummary,canonicalGateJSON} from './local-decisions-v65.js?v=20261201-final1';
-import {validatePrivacyContract} from './narrative-attempts-v1.js?v=20261201-final1';
+import {validateManifest} from './narrative-trace-v1.js?v=20261202-local1';
+import {CONFIGS,savedCondition,ADDITIONAL_COLLECTION,questionCollection} from './narrative-collections-v1.js?v=20261202-local1';
+import {sidebarDecisionSummary,canonicalGateJSON} from './local-decisions-v65.js?v=20261202-local1';
+import {validatePrivacyContract} from './narrative-attempts-v1.js?v=20261202-local1';
 export {savedCondition,ADDITIONAL_COLLECTION,questionCollection};
 
 export const CORPORA=[['iran','Iran cables'],['vietnam','Vietnam cables'],['cib','Central Intelligence Bulletins']];

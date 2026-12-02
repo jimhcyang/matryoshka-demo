@@ -1,5 +1,6 @@
 // Display only. All coordinates refer to the untouched raw Unicode code points.
-import {readerText} from './reader-casing.js?v=20261201-final1';
+import {readerText} from './reader-casing.js?v=20261202-local1';
+import {inputBoilerplatePrefix,FOCAL_MARKER_LABEL,MASKED_MARKER_LABEL} from './workbench-display.js?v=20261202-local1';
 
 export const PRESENTATION_TEXT_VERSION = 'raw-span-presentation/3';
 const MASK = /\[\[REDACTION_SLOT:[^\]]+\]\]|\[(?:REDACTION(?:[ _]\d+)?|REDACTED|STILL REDACTED|MASKED|MASK)\]/gi;
@@ -23,11 +24,7 @@ export function inputPresentationRange(value, {focalMarker = ''} = {}) {
   const raw=String(value??'');let start=0,end=raw.length;
   for(let n=0;n<6;n++){
     const rest=raw.slice(start,end);
-    let prefix=rest.match(/^\s*(?:Comment\s*:\s*|LATE ITEM\s*\r?\n\s*)/i)?.[0];
-    if(!prefix){
-      const label=rest.match(/^\s*\*?([\p{L}][\p{L} .'-]{0,55})\s*:\s*/u);
-      if(label&&[...COUNTRY_HEADERS].some(name=>name.toLowerCase()===label[1].trim().toLowerCase()))prefix=label[0];
-    }
+    let prefix=inputBoilerplatePrefix(rest,{countryHeaders:COUNTRY_HEADERS,focalMarker});
     if(!prefix){
       const title=rest.match(/^\s*(?:\d{1,3}[.)]\s+)?([^\r\n.!?:]{3,90})\r?\n[\t \r]*\n/u);
       if(title&&!title[1].match(MASK)&&(!focalMarker||!title[0].includes(focalMarker))){
@@ -59,10 +56,9 @@ export function referencePresentationText(value, {query='', focalMarker='', ...o
   if(!sentenceStart){
     const first=text.match(/\p{L}[\p{L}\p{M}\p{N}'’.-]*/u);
     if(first){
-      const hints=options.names instanceof Map?options.names:presentationNames(options.names||[]);
       const key=first[0].replace(/\.$/,'').toLowerCase();
       const acronym=ACRONYMS.has(first[0])||ACRONYMS.has(first[0].replace(/\.$/,''))||/^(?:[A-Z]\.)+$/.test(first[0]);
-      if(!acronym&&(FUNCTION_WORDS.has(key)||!hints.has(key)))
+      if(!acronym&&FUNCTION_WORDS.has(key))
         text=text.slice(0,first.index)+first[0].replace(/^\p{L}/u,c=>c.toLocaleLowerCase('en'))+text.slice(first.index+first[0].length);
     }
   }
@@ -87,7 +83,7 @@ export function presentationTokens(value, {corpus, names = [], focalMarker = '',
   const hints = names instanceof Map ? new Map(names) : presentationNames(names);
   // The installed source-letter-case registry is source-hash checked, not QA.
   if (cased !== raw) for (const [key, word] of presentationNames([cased])) hints.set(key, word);
-  const letters = raw.replace(/[^A-Za-z]/g, ''), allCaps = letters.length > 3 &&
+  const letters = raw.replace(MASK, '').replace(/[^A-Za-z]/g, ''), allCaps = letters.length > 3 &&
     letters.replace(/[^A-Z]/g, '').length / letters.length > .72;
   const exactFocal = focalMarker && raw.indexOf(focalMarker) >= 0 && raw.indexOf(focalMarker) === raw.lastIndexOf(focalMarker);
   const masks = [...raw.matchAll(MASK)].map(match => ({start:cp(raw.slice(0, match.index)).length,
@@ -112,7 +108,7 @@ export function presentationTokens(value, {corpus, names = [], focalMarker = '',
     let display=token.raw;
     if(token.end<=visible.start||token.start>=visible.end)return {...token,display:'',inputOmitted:true};
     if (token.kind !== 'text') {
-      display=token.kind==='focal'?'[REDACTION]':'[MASKED]';
+      display=token.kind==='focal'?FOCAL_MARKER_LABEL:MASKED_MARKER_LABEL;
       sentenceStart=false;
       previous=token.raw;
     }

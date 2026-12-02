@@ -1,9 +1,35 @@
 // Presentation only. Native code-point spans and indexed PDF routes are the authority.
-import {currentPDFURL} from './local-decisions-v65.js?v=20261201-final1';
-import pageLocators from './source-pdf-locators.js?v=20261201-final1';
-import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js?v=20261201-final1';
-import {exactExcerpt} from './workbench-evidence-details.js?v=20261201-final1';
-import {renderPresentationText} from './workbench-text.js?v=20261201-final1';
+import {currentPDFURL} from './local-decisions-v65.js?v=20261202-local1';
+import {isSuppliedSourcePage,registeredSuppliedPageInfo,registeredLaterPageInfo} from './saved-source-policy.js?v=20261202-local1';
+import {exactExcerpt} from './workbench-evidence-details.js?v=20261202-local1';
+import {renderPresentationText} from './workbench-text.js?v=20261202-local1';
+
+let locatorLoader;
+function sourcePDFLocatorLoader(){
+  if(!locatorLoader){
+    locatorLoader=import('./source-pdf-locator-loader.js?v=20261201-locator-shards1');
+    locatorLoader.catch(()=>{locatorLoader=null;});
+  }
+  return locatorLoader;
+}
+function sourcePDFLocatorIDs(ids){
+  const length=Array.isArray(ids)?ids.length:-1,selected=[];
+  if(!Number.isSafeInteger(length)||length<0||length>256)throw Error('Source PDF locators: expected a bounded array of exact canonical IDs.');
+  for(let index=0;index<length;index++){
+    const id=ids[index];
+    if(typeof id!=='string'||id.length>128)throw Error('Source PDF locators: expected a bounded array of exact canonical IDs.');
+    selected.push(id);
+  }
+  return Object.freeze(selected);
+}
+export async function loadSourcePDFLocators(ids){
+  const selected=ids===undefined?undefined:sourcePDFLocatorIDs(ids);
+  return (await sourcePDFLocatorLoader()).loadSourcePDFLocators(selected);
+}
+export async function loadSourcePDFLocatorSet(ids){
+  const selected=sourcePDFLocatorIDs(ids);
+  return (await sourcePDFLocatorLoader()).loadSourcePDFLocatorSet(selected);
+}
 
 export function sourceHighlightPlan(text, proofs, {totalWords = 120} = {}) {
   if (!Number.isSafeInteger(totalWords) || totalWords < 0) throw Error('Invalid source highlight budget');
@@ -96,14 +122,47 @@ export async function loadSourcePDFIndex(){
   })());
   try{return await indexRequests.get(key);}catch(error){indexRequests.delete(key);throw error;}
 }
-export async function cibPDFPair({page,proof={},binding,caseId,config,base=globalThis.location?.href,index}={}) {
-  if(!page?.document_id||proof.document_id&&proof.document_id!==page.document_id)
+function immutablePDFInvocation(value){
+  const copy=structuredClone(value);
+  const freeze=item=>{if(item&&typeof item==='object'){Object.values(item).forEach(freeze);Object.freeze(item);}return item;};
+  return freeze(copy);
+}
+export async function cibPDFPair({page:sourcePage,proof:sourceProof={},binding:sourceBinding,caseId,config,base:sourceBase=globalThis.location?.href,index,signal}={}) {
+  if(!sourcePage?.document_id||sourceProof.document_id&&sourceProof.document_id!==sourcePage.document_id)
     throw Error('The PDF locator belongs to another source document.');
-  const catalog=index??await loadSourcePDFIndex();
-  if(!catalog?.entries)return [];
-  const registered=registeredSuppliedPageInfo(page),later=registeredLaterPageInfo(page);
-  if(isSuppliedSourcePage(page)&&!registered)throw Error('The supplied PDF source has no verified native registration context.');
-  const hash=page.source_sha256||page.page_sha256,locator=pageLocators[registered?.original_canonical_page_id||page.canonical_page_id||page.id];
+  // WeakMap authority belongs to the original page, never its invocation clone.
+  const registered=registeredSuppliedPageInfo(sourcePage),later=registeredLaterPageInfo(sourcePage);
+  if(isSuppliedSourcePage(sourcePage)&&!registered)throw Error('The supplied PDF source has no verified native registration context.');
+  const originalContext=()=>JSON.stringify([sourcePage,sourceProof,sourceBinding,caseId,config,sourceBase]);
+  const context=originalContext(),{page,proof,binding}=immutablePDFInvocation({page:sourcePage,proof:sourceProof,binding:sourceBinding});
+  const base=new URL(sourceBase).href;
+  const replay=globalThis.PublicReplay,narrow=index==null&&typeof replay?.entry==='function';
+  const lookupEntry=narrow?replay.entry.bind(replay):null;
+  let catalogPin;
+  const assertCurrent=()=>{
+    if(originalContext()!==context||registeredSuppliedPageInfo(sourcePage)!==registered||registeredLaterPageInfo(sourcePage)!==later)
+      throw Error('The PDF source context changed while loading its locators.');
+    if(catalogPin!==undefined){
+      const runtime=document.querySelector('script#matryoshka-public-api')||document.querySelector('script[src$="runtime/public-runtime.js"]');
+      if(runtime?.dataset.indexSha256!==catalogPin||
+          (document.querySelector('meta[name="source-api-index-sha256"]')?.content||runtime?.dataset.indexSha256)!==catalogPin)
+        throw Error('The PDF catalog pins changed during inspection.');
+    }
+  };
+  if(narrow){
+    const runtime=document.querySelector('script#matryoshka-public-api')||document.querySelector('script[src$="runtime/public-runtime.js"]');
+    const pin=document.querySelector('meta[name="source-api-index-sha256"]')?.content||runtime?.dataset.indexSha256;
+    if(!SHA.test(pin||'')||runtime?.dataset.indexSha256!==pin)throw Error('The PDF catalog and public runtime pins differ.');
+    catalogPin=pin;
+  }
+  const loadedCatalog=narrow?null:index??await loadSourcePDFIndex();
+  assertCurrent();
+  const catalog=narrow?null:immutablePDFInvocation(loadedCatalog);
+  if(!narrow&&!catalog?.entries)return [];
+  const locatorID=registered?.original_canonical_page_id||page.canonical_page_id||page.id;
+  const pageLocators=await loadSourcePDFLocatorSet(typeof locatorID==='string'?[locatorID]:[]);
+  assertCurrent();
+  const hash=page.source_sha256||page.page_sha256,locator=pageLocators[locatorID];
   if(proof.page_sha256&&proof.page_sha256!==hash)throw Error('The PDF source hash differs from the citation.');
   // The registered full-page transcript can differ from an older excerpt.
   // Its verified original canonical mapping and exact PDF/physical page bind
@@ -123,12 +182,15 @@ export async function cibPDFPair({page,proof={},binding,caseId,config,base=globa
     let route=currentPDFURL('/api/cib-pdf?'+new URLSearchParams({doc_id:page.document_id,release}),
       {binding,caseId,config},base);
     const key=url=>url.pathname+'?'+new URLSearchParams([...url.searchParams].sort(([a],[b])=>a.localeCompare(b)));
-    let entry=catalog.entries[key(route)],scope=binding?'case-resource':'document-catalog';
+    let entry=narrow?await lookupEntry(route,signal):catalog.entries[key(route)],scope=binding?'case-resource':'document-catalog';
+    assertCurrent();
+    if(narrow&&entry)entry=immutablePDFInvocation(entry);
     // Catalog PDF inspection is not a source API fallback or an eligibility upgrade.
     if(!entry&&binding&&/^[a-f0-9]{64}$/.test(hash||'')){
       const catalogRoute=currentPDFURL('/api/cib-pdf?'+new URLSearchParams({doc_id:page.document_id,release}),{},base);
-      const published=catalog.entries[key(catalogRoute)];
-      if(published){route=catalogRoute;entry=published;scope='document-catalog';}
+      const published=narrow?await lookupEntry(catalogRoute,signal):catalog.entries[key(catalogRoute)];
+      assertCurrent();
+      if(published){route=catalogRoute;entry=narrow?immutablePDFInvocation(published):published;scope='document-catalog';}
     }
     if(!entry||entry.mime!=='application/pdf'||!/^[a-f0-9]{64}$/.test(entry.sha256||''))continue;
     if(registered?.release===release&&entry.sha256!==registered.pdf_ref.sha256)throw Error('The registered source PDF differs from its bound original file.');
@@ -151,6 +213,7 @@ export async function cibPDFPair({page,proof={},binding,caseId,config,base=globa
     result.push({release,page:number,href:route.href,asset_url:asset.href,sha256:entry.sha256,wire_sha256:entry.wire_sha256,
       document_id:page.document_id,scope,inspection_only:true,virtual_asset:virtual});
   }
+  assertCurrent();
   return result;
 }
 

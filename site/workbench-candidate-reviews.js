@@ -1,5 +1,5 @@
 // Recorded history only. No requests, new judgments, eligible ranks, or support.
-import {normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261201-final1';
+import {normalizeLiveSourceMethod} from './workbench-live-source.js?v=20261202-local1';
 
 export const CANDIDATE_REVIEWS_VERSION = 'recorded-candidate-reviews/1';
 const capabilities = new WeakMap();

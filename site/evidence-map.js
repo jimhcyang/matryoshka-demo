@@ -1,8 +1,8 @@
 // Source-bound presentation graph. Lookup/readout links never become KG edges.
-import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261201-final1';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261201-final1';
-import {bindEvidenceOutcomes,evidenceOutcomeLabel} from './evidence-outcomes.js?v=20261201-final1';
-import {compactEvidenceMap,recordedDecisionFactIds} from './evidence-map-compact.js?v=20261201-final1';
+import {sourcePageLookupLinks} from './source-lookups-v1.js?v=20261202-local1';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261202-local1';
+import {bindEvidenceOutcomes,evidenceOutcomeLabel} from './evidence-outcomes.js?v=20261202-local1';
+import {compactEvidenceMap,recordedDecisionFactIds} from './evidence-map-compact.js?v=20261202-local1';
 const rows=value=>Array.isArray(value)?value:[];
 const proofKey=p=>JSON.stringify([p?.canonical_page_id,p?.document_id,p?.date,p?.page_sha256,p?.start,p?.end,p?.text]);
 const brief=(value,limit=15)=>String(value||'').trim().split(/\s+/).slice(0,limit).join(' ');
@@ -198,7 +198,7 @@ function element(tag,text,attrs={}){
 }
 
 function ensureMapStyles(){
-  const url=new URL('./evidence-map.css?v=20261201-final1',import.meta.url);url.search=new URL(import.meta.url).search;
+  const url=new URL('./evidence-map.css?v=20261202-local1',import.meta.url);url.search=new URL(import.meta.url).search;
   if([...document.querySelectorAll('link[rel=stylesheet]')].some(link=>link.href===url.href))return;
   const link=element('link',null,{rel:'stylesheet',href:url.href,'data-evidence-map-style':'true'});
   document.head.append(link);

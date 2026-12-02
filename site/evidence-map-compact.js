@@ -1,6 +1,6 @@
 // A reversible display projection. This never admits evidence or computes a score.
-import {evidenceProofIdentity} from './evidence-outcomes.js?v=20261201-final1';
-import {evidenceRoles} from './workbench-evidence-details.js?v=20261201-final1';
+import {evidenceProofIdentity} from './evidence-outcomes.js?v=20261202-local1';
+import {evidenceRoles} from './workbench-evidence-details.js?v=20261202-local1';
 
 const rows = value => Array.isArray(value) ? value : [];
 const validWeight = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;

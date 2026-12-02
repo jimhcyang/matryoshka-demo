@@ -1,6 +1,6 @@
 // New actual postrun summaries; original study packets and availability flags stay unchanged.
-import {createDigestInputs, recoverySourcePacket, RECOVERY_STUDIES_MANIFEST} from './workbench-recovery-studies.js?v=20261201-final1';
-import {parseRaw, hash, same, check} from './r-contract.js?v=20261201-final1';
+import {createDigestInputs, recoverySourcePacket, RECOVERY_STUDIES_MANIFEST} from './workbench-recovery-studies.js?v=20261202-local1';
+import {parseRaw, hash, same, check} from './r-contract.js?v=20261202-local1';
 
 export const RECOVERY_DIGEST_VERSION='recovery-study-postrun-digest-reader/1';
 export const RECOVERY_DIGEST_MANIFEST=Object.freeze({

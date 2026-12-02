@@ -1,11 +1,11 @@
-import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261201-final1';
-import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261201-final1';
-import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261201-final1';
-import * as freshCatalogRefs from './workbench-fresh-publication-catalog.js?v=20261201-final1';
-import {sourceCuratedHomeMetadata} from './home-source-originals.js?v=20261201-final1';
-import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261201-final1';
-import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261201-final1';
-import {buildHomeCatalog} from './home-catalog-v2.js?v=20261201-final1';
+import {loadSavedCatalog} from './narrative-catalog-v1.js?v=20261202-local1';
+import {gateWalkthrough} from './narrative-guide-access-v1.js?v=20261202-local1';
+import {loadFreshPublication} from './workbench-fresh-saved.js?v=20261202-local1';
+import * as freshCatalogRefs from './workbench-fresh-publication-catalog.js?v=20261202-local1';
+import {sourceCuratedHomeMetadata} from './home-source-originals.js?v=20261202-local1';
+import {loadRecoveryStudies} from './workbench-recovery-studies.js?v=20261202-local1';
+import {casebookEpisodeGroups} from './workbench-display-catalog.js?v=20261202-local1';
+import {buildHomeCatalog} from './home-catalog-v2.js?v=20261202-local1';
 const {manifestRef,reportRef,secondaryCatalogRef,supplementaryCatalogRef=null}=freshCatalogRefs;
 
 const ABOUT={

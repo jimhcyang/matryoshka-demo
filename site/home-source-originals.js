@@ -1,6 +1,6 @@
 // Episode navigation metadata only; the canonical loader owns result authority.
-import {freshPublicationOriginals} from './workbench-fresh-saved.js?v=20261201-final1';
-import {SOURCE_CURATED_HOME_METADATA} from './home-source-curated-metadata.js?v=20261201-final1';
+import {freshPublicationOriginals} from './workbench-fresh-saved.js?v=20261202-local1';
+import {SOURCE_CURATED_HOME_METADATA} from './home-source-curated-metadata.js?v=20261202-local1';
 
 export const SOURCE_CURATED_HOME_KIND='SOURCE_CURATED_ORIGINALS';
 const SHA=/^[a-f0-9]{64}$/;

@@ -6,7 +6,7 @@ export const graphRouteManifestRef=Object.freeze({
 });
 // Parent activation only, after actual method shards and the root are reviewed.
 export const methodRouteManifestRef=Object.freeze({
-  path:'data/graph-route-catalog-v1/manifests/43a0ac61d374bfee1f9898d0be6024376508bb21f6825e2ee01b0586c94bd9ed.json',
-  sha256:'43a0ac61d374bfee1f9898d0be6024376508bb21f6825e2ee01b0586c94bd9ed',
-  bytes:14041
+  path:'data/graph-route-catalog-v1/manifests/a411ff3fd20f52b9408bb2ac880ef369c772d6ed36f58418c33a0a50ccc00fda.json',
+  sha256:'a411ff3fd20f52b9408bb2ac880ef369c772d6ed36f58418c33a0a50ccc00fda',
+  bytes:15003
 });

@@ -1,6 +1,6 @@
 // Presentation snapshots only. No selected reading, rank, QA grade or Live state.
-import {sidebarDecisionSummary,canonicalGateJSON} from './local-decisions-v65.js?v=20261201-final1';
-import {hash} from './r-contract.js?v=20261201-final1';
+import {sidebarDecisionSummary,canonicalGateJSON} from './local-decisions-v65.js?v=20261202-local1';
+import {hash} from './r-contract.js?v=20261202-local1';
 
 export const CASEBOOK_STATUS_VERSION='casebook-display-status/1';
 const SHA=/^[a-f0-9]{64}$/;

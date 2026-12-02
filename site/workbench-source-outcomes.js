@@ -1,5 +1,5 @@
 // Outcomes repeat verified source accounts; they do not recompute decisions.
-import {evidenceProofIdentity,outcomeDirection} from './evidence-outcomes.js?v=20261201-final1';
+import {evidenceProofIdentity,outcomeDirection} from './evidence-outcomes.js?v=20261202-local1';
 
 const list=value=>Array.isArray(value)?value:[];
 const numeric=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0;

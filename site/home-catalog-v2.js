@@ -1,7 +1,7 @@
 // Home navigation only. No output, status, rank or source-policy changes.
-import {HOME_CURATION,HOME_CURATION_PREDECESSOR} from './home-curation-v1.js?v=20261201-final1';
-import {freshPublicationOriginals} from './workbench-fresh-saved.js?v=20261201-final1';
-import {SOURCE_CURATED_HOME_KIND} from './home-source-originals.js?v=20261201-final1';
+import {HOME_CURATION,HOME_CURATION_PREDECESSOR} from './home-curation-v1.js?v=20261202-local1';
+import {freshPublicationOriginals} from './workbench-fresh-saved.js?v=20261202-local1';
+import {SOURCE_CURATED_HOME_KIND} from './home-source-originals.js?v=20261202-local1';
 export const CIB_STARTER_ORIGINAL_CASE_ID='refine_cib_r_burma_agreement_short_v1';
 export const HOME_CORPORA=[['iran','Iran cables'],['vietnam','Vietnam cables'],['cib','Central Intelligence Bulletins']];
 export const HOME_TASKS=[['mosaic','Mosaic'],['hypothesis','Hypothesis'],['redaction','Redaction']];

@@ -1,9 +1,9 @@
 // Private Live source-method receiver. No requests, provider calls or saved fallback.
-import * as transport from './live-result-adapter.js?v=20261201-final1';
-import {verifyLiveSourcePolicy} from './source-policy-contract.js?v=20261201-final1';
-import {savedSourcePolicy, bindLaterSourceResponse, isSuppliedSourcePage} from './saved-source-policy.js?v=20261201-final1';
-import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261201-final1';
-import {verifyProposalReviewWires,verifyReviewedProposalCandidate,verifyCoordinatedNominalGrammar,verifyPropertyContextProjection,verifyDeclaredFormWork,verifyLocalSourceContext} from './workbench-source-protocol9.js?v=20261201-final1';
+import * as transport from './live-result-adapter.js?v=20261202-local1';
+import {verifyLiveSourcePolicy} from './source-policy-contract.js?v=20261202-local1';
+import {savedSourcePolicy, bindLaterSourceResponse, isSuppliedSourcePage} from './saved-source-policy.js?v=20261202-local1';
+import {renderStandardWorkbench} from './workbench-standard-view.js?v=20261202-local1';
+import {verifyProposalReviewWires,verifyReviewedProposalCandidate,verifyCoordinatedNominalGrammar,verifyPropertyContextProjection,verifyDeclaredFormWork,verifyLocalSourceContext} from './workbench-source-protocol9.js?v=20261202-local1';
 
 export const LIVE_SOURCE_METHOD = 'private-live-reviewed-source-pipeline/1';
 const INTAKE = 'private-live-source-intake/1', VIEW = 'private-live-source-workbench-view/1';

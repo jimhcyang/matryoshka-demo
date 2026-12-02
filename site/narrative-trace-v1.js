@@ -1,6 +1,6 @@
-import {validateAdditionalCollection} from './narrative-collections-v1.js?v=20261201-final1';
-import {scenePhases,scenePhase,renderScene} from './narrative-scene-v2.js?v=20261201-final1';
-import {savedSourcePolicy,sourceScopeAllows} from './saved-source-policy.js?v=20261201-final1';
+import {validateAdditionalCollection} from './narrative-collections-v1.js?v=20261202-local1';
+import {scenePhases,scenePhase,renderScene} from './narrative-scene-v2.js?v=20261202-local1';
+import {savedSourcePolicy,sourceScopeAllows} from './saved-source-policy.js?v=20261202-local1';
 
 const rows = value => Array.isArray(value) ? value : [];
 const hash = value => /^[a-f0-9]{64}$/.test(value || "");

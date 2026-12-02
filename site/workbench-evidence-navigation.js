@@ -1,6 +1,6 @@
 /* Postselection source inspection. This never manufactures a retrieval trace. */
-import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261201-final1';
-import {assertSourceGraphPath,excludeSourceGraphEdges} from './workbench-graph-route-catalog.js?v=20261201-final1';
+import {savedSourcePolicy, savedSourceScope, sourcePagePolicyAllows} from './saved-source-policy.js?v=20261202-local1';
+import {assertSourceGraphPath,excludeSourceGraphEdges} from './workbench-graph-route-catalog.js?v=20261202-local1';
 
 export const INSPECTION_VERSION = 'workbench-evidence-navigation/2';
 const SHA = /^[a-f0-9]{64}$/;
