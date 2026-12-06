@@ -1,0 +1,22 @@
+{
+  "authority": "Project owner requested publication after independent review. Lead accepts this scoped editorial change only.",
+  "backend_code_sha256": "a01767c13e7d46af79dd62f2337c21c82445a9377b3a04101ea9c4c0ed6d6c1f",
+  "candidate_manifest_sha256": "bb58bf027e518c3575adad96ded8a1b689bcdc57aaa4a87509c4613c1f9a7d28",
+  "fresh_solver_results_published": false,
+  "licensing_review_accepted": true,
+  "new_data_qa_accepted": true,
+  "privacy_and_rights_ref": {
+    "path": "privacy-casebook-editorial-20261206.json",
+    "sha256": "fbe9d48aa9e47b9612a2934feaa2e35bb59f750fad23ff183b05219d0b6f18f7"
+  },
+  "privacy_review_accepted": true,
+  "publish_authorized": true,
+  "qualified_data_qa_ref": {
+    "path": "qa-casebook-editorial-20261206.json",
+    "sha256": "515f800a0050ac5f00a4cab2fde9cda9e6ecd726c3f37444d3b281fdf5ce4750"
+  },
+  "scope": "diagnostic_demo_with_declared_limitations",
+  "source_report_sha256": "35a8e5bd03a1bb597bb6bf6bb50a059ef69013574c9d1ea17d88a177bf8d6fb8",
+  "user_manually_reviewed_this_delta": false,
+  "version": "source-bound-release-authorization/1"
+}

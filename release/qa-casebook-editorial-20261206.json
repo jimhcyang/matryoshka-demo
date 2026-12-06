@@ -1,0 +1,17 @@
+{
+  "browser_check_sha256": "f1891d32d457bd95b2839d8a40b67ab2620aa4b48eaebc19909787692dce83a5",
+  "candidate_manifest_sha256": "bb58bf027e518c3575adad96ded8a1b689bcdc57aaa4a87509c4613c1f9a7d28",
+  "change": "Reading guide and navigation only. All saved results and solver assets unchanged.",
+  "changed_public_files": [
+    "site/cib-casebook.css",
+    "site/cib-casebook.html",
+    "site/index.html",
+    "site/publication.json",
+    "site/release-manifest.json"
+  ],
+  "independent_editorial_review_sha256": "ed3150acbba3b784cd74e3f29bd745d64c4ef3c080da4258f52569338a5e76df",
+  "manifest_check_sha256": "f8d41098fe4ee3f489d049e8119e28425ea0a54eec4c81ec0b1dd24d8a4c36b3",
+  "previously_approved_base": "fa288f5a3ebe01fa0967f0a4684209260f7c9b64",
+  "recovery_or_benchmark_claim": false,
+  "status": "SCOPED_PASS"
+}
