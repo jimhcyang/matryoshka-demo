@@ -1,0 +1,20 @@
+{
+  "authority": "Project owner's request for publication after independent review. No submission to a journal or distribution of private archival data.",
+  "backend_code_sha256": "a01767c13e7d46af79dd62f2337c21c82445a9377b3a04101ea9c4c0ed6d6c1f",
+  "candidate_manifest_sha256": "e0b99d0749cfafb14dd27550dec035f0d46b455acad22a6eeeed3d86bcb4df96",
+  "licensing_review_accepted": true,
+  "new_data_qa_accepted": true,
+  "privacy_and_rights_ref": {
+    "path": "rights-cib-locked91.json",
+    "sha256": "eaaaa053e393489cc77d2be6621c5d2d516e577760c7ce9b3d0975eab46e824d"
+  },
+  "privacy_review_accepted": true,
+  "publish_authorized": true,
+  "qualified_data_qa_ref": {
+    "path": "qa-cib-locked91.json",
+    "sha256": "d4061ede44af04819cf35dc535c235cd231277a20bf6d02c1029fd5b487681dc"
+  },
+  "scope": "diagnostic_demo_with_declared_limitations",
+  "source_report_sha256": "35a8e5bd03a1bb597bb6bf6bb50a059ef69013574c9d1ea17d88a177bf8d6fb8",
+  "version": "source-bound-release-authorization/1"
+}

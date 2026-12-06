@@ -1,0 +1,17 @@
+{
+  "browser_receipt_sha256": "ebc2c044380e10e240120d607ed623c2fb72f2bfd56739a48c764132d6e4d093",
+  "build_attestation_sha256": "588065fc78a436135bc511e0f4d158dd50e3573b15982618888de7304e553ce2",
+  "candidate_manifest_sha256": "e0b99d0749cfafb14dd27550dec035f0d46b455acad22a6eeeed3d86bcb4df96",
+  "changed_public_files": [
+    "site/cib-analyst.css",
+    "site/cib-analyst.html",
+    "site/index.html",
+    "site/publication.json",
+    "site/release-manifest.json"
+  ],
+  "independent_review_sha256": "3d86e656c14cc090a23d1a0b3c0ac1ebe89ff66d805e48da5890c41797767044",
+  "previous_base": "029e1b9ad678afcc93cdb13fcdc615c07070fa7d",
+  "scope": "Retrospective exposed CIB census, aggregate results and reviewed editorial text only. No private packet distribution.",
+  "staging_receipt_sha256": "eea5c5cb79f1adc78f9a9dab5d2bb5c1fa199a836ab73e531d5d9cb7b5bf3655",
+  "status": "SCOPED_PASS"
+}
