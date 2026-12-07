@@ -1,0 +1,11 @@
+{
+  "status": "SCOPED_PASS",
+  "candidate_manifest_sha256": "1842f3f6ba51fb10ad5839ccab908d9e57ee32f04eddafc24bf88f7319d1a90d",
+  "changed_public_files": [
+    "site/cib-analyst.html",
+    "site/cib-study-note.html",
+    "site/publication.json",
+    "site/release-manifest.json"
+  ],
+  "scope": "Verified the screening counts and aggregate outcome as stated. The historical benchmark is distinct from the current cohort. Seven of nine enrolled slots completed inference; completion need not return an option. The separate post-run model review found no returned option meeting both whole meaning and direct support from its own passage. The registered automated assessment differed on that combined criterion and was not replaced."
+}

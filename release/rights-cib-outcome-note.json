@@ -1,0 +1,12 @@
+{
+  "status": "SCOPED_PASS",
+  "candidate_manifest_sha256": "1842f3f6ba51fb10ad5839ccab908d9e57ee32f04eddafc24bf88f7319d1a90d",
+  "changed_public_files": [
+    "site/cib-analyst.html",
+    "site/cib-study-note.html",
+    "site/publication.json",
+    "site/release-manifest.json"
+  ],
+  "no_additional_corpus_license": true,
+  "scope": "The standalone note reports cohort-wide findings without identifying current cases or options. The change adds no archive excerpts, source files, case links, per-rank or subgroup outcomes. It does not associate an individual finding with the named historical gallery. This review covers only the exact editorial delta."
+}

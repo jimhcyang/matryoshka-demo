@@ -1,0 +1,20 @@
+{
+  "version": "source-bound-release-authorization/1",
+  "authority": "Project owner's instruction to publish the checked CIB study after independent review. Limited to the aggregate editorial note and its entry link. No new case, corpus, solver, manuscript or private evidence is authorized for release.",
+  "scope": "diagnostic_demo_with_declared_limitations",
+  "candidate_manifest_sha256": "1842f3f6ba51fb10ad5839ccab908d9e57ee32f04eddafc24bf88f7319d1a90d",
+  "source_report_sha256": "35a8e5bd03a1bb597bb6bf6bb50a059ef69013574c9d1ea17d88a177bf8d6fb8",
+  "backend_code_sha256": "a01767c13e7d46af79dd62f2337c21c82445a9377b3a04101ea9c4c0ed6d6c1f",
+  "qualified_data_qa_ref": {
+    "path": "qa-cib-outcome-note.json",
+    "sha256": "2bf35ce2187e2818cca7aacbfbbf177114e938b6284ea8537c7ff7e7cdda4bd7"
+  },
+  "privacy_and_rights_ref": {
+    "path": "rights-cib-outcome-note.json",
+    "sha256": "c8c141f68297befd587530c59fe2d4dc485ac441aee7f1fae565e27209cd6db5"
+  },
+  "new_data_qa_accepted": true,
+  "privacy_review_accepted": true,
+  "licensing_review_accepted": true,
+  "publish_authorized": true
+}
