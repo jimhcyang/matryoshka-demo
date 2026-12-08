@@ -32,6 +32,8 @@ Open [the local demo](http://127.0.0.1:8977/matryoshka-demo/). Under **Central I
 
 **Public replay vs. fresh processing.** The [local server](release-tools/serve_static.py) reads released files. It cannot ingest documents, rebuild the graph or run inference. A fresh run requires a separately authenticated backend, the matching source data and resource registry, and the engine dependencies. Models can plan, assess sources and write summaries. Code checks eligibility and quotations, scores evidence and orders results. The [code snapshot](site/downloads/matryoshka-code.zip) documents execution, not a hosted service. No credentials or private session history are included.
 
+**Scoring.** Use the [implemented scoring guide](site/docs/source-bound-scoring.md) to interpret workbench scores. The [Scoring Rules memo (PDF)](docs/Matryoshka_Scoring_Rules.pdf) explains the November 2026 design, including proposed formulas and calibration steps. Each saved case retains the rules and outputs of its own run.
+
 ## Test the replay
 
 Leave the server running. In a second shell, install the [test dependencies](requirements-dev.txt) and managed browser once in a virtual environment: `python3 -m pip install -r requirements-dev.txt` and `python3 -m playwright install chromium --only-shell`. This optional check reads only from loopback and tests the rendered verdict.
